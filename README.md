@@ -127,7 +127,9 @@ For older chats, export them: WhatsApp's *Export chat* `.txt`, or the Instagram 
 `message_1.json` from *Settings > Your activity > Download your information* (JSON format).
 Drop either into the inbox folder and it is split into one message per burst from each other
 sender; the person's own messages are skipped, and the garbled Hindi in Instagram exports is
-repaired.
+repaired. Photo, voice-note and "deleted" placeholders are dropped, and a post or link shared in
+an Instagram DM is checked like any other link. If the person appears under a different name
+in their chats than `personName`, list it in the profile: `"selfNames": ["Ramesh Kumar"]`.
 
 ### Add a model (optional)
 
