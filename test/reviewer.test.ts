@@ -45,7 +45,7 @@ describe('finalVerdict', () => {
     expect(finalVerdict('genuine', 2, false, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
   });
 
-  it('never lets the model alone move a trusted sender's message aside', () => {
+  it('never lets the model alone move a message from a trusted sender aside', () => {
     expect(finalVerdict('genuine', 6, true, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
   });
 
