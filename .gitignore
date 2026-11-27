@@ -3,3 +3,4 @@ dist/
 .env
 runs/
 KILL
+tests/trap-pack/inbox/

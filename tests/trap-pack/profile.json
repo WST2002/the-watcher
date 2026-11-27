@@ -1,0 +1,8 @@
+{
+  "personName": "Elodie",
+  "language": "en",
+  "contactName": "Sam",
+  "contactAddress": "sam@family.test",
+  "trustedDomains": ["quillfeather.example.com"],
+  "trustedSenderIds": []
+}
