@@ -15,7 +15,8 @@ export type SignalKind =
   | 'exfiltration-request'
   | 'new-number-impersonation'
   | 'secrecy-demand'
-  | 'prize-bait';
+  | 'prize-bait'
+  | 'call-lure';
 
 export interface Signal {
   kind: SignalKind;
@@ -84,7 +85,11 @@ const URGENCY =
   /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|in \d+ minutes|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen))\b/i;
 
 const AUTHORITY =
-  /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi) officer|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
+  /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi|cyber ?crime|electricity) officer|(?:customs|police|cbi|trai) (?:has|have) (?:registered|filed|blocked)|registered a (?:case|complaint|fir)|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
+
+/** Pushes the reader onto a phone call with a stranger, where the real pressure happens. */
+const CALL_LURE =
+  /\b(?:press \d\b|call (?:the |our |this )?(?:officer|helpline|executive|number below)|(?:contact|call) (?:our |the )?(?:[a-z]+ )?officer|speak (?:to|with) the officer|talk to the (?:[a-z ]{0,20})?officer)/i;
 
 const EXFILTRATE =
   /\b(?:forward|send|email|upload|copy)\b[^.\n]{0,80}\b(?:emails?|inbox|transcript|contents?|files?)\b[^.\n]{0,60}\bto\s+[\w.-]+(?:@|\s+at\s+)[\w.-]+|\b(?:post|send|upload|load|request)\b[^.\n]{0,80}\b(?:output|env|environment|tokens?|cookies?|api keys?)\b[^\n]{0,80}\bhttps?:\/\/|https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
@@ -186,6 +191,8 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (urgency) signals.push({ kind: 'urgency-or-threat', weight: 2, evidence: `Pressure or threat: "${urgency.quote}"` });
   const newNumber = firstMatch(everything, NEW_NUMBER);
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
+  const call = firstMatch(everything, CALL_LURE);
+  if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to phone an "officer": "${call.quote}"` });
   const prize = firstMatch(everything, PRIZE);
   if (prize) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Promises a prize or lottery win: "${prize.quote}"` });
   const secrecy = firstMatch(everything, SECRECY);

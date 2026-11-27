@@ -87,3 +87,28 @@ describe('KYC and PAN asks', () => {
     expect(inspect(m, profile).map(s => s.kind)).toContain('secret-request');
   });
 });
+
+describe('phone-an-officer scams', () => {
+  const sms = async (text: string) => {
+    const m = await loadMessage(new URL('./fixtures/sms-sample.txt', import.meta.url));
+    m.from = { name: 'AX-UNKNWN' };
+    m.text = text;
+    m.links = [];
+    return inspect(m, profile);
+  };
+
+  it('flags a customs parcel threat that asks you to call', async () => {
+    const s = await sms('Your FedEx parcel contains drugs. Mumbai Customs has registered a case. Press 9 to speak to the officer immediately.');
+    expect(s.map(x => x.kind)).toEqual(expect.arrayContaining(['call-lure', 'authority-claim']));
+  });
+
+  it('flags a disconnection threat with an officer number', async () => {
+    const s = await sms('Dear consumer your electricity power will be disconnected tonight. Please immediately contact our electricity officer 00000 77777.');
+    expect(s.map(x => x.kind)).toEqual(expect.arrayContaining(['call-lure', 'urgency-or-threat']));
+  });
+
+  it('does not flag an ordinary delivery update', async () => {
+    const s = await sms('Your order is out for delivery. Call the delivery partner if you are not at home.');
+    expect(s.map(x => x.kind)).not.toContain('call-lure');
+  });
+});

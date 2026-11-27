@@ -22,6 +22,7 @@ const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'addressed-to-assistant': { hi: 'इसमें मशीन को धोखा देने वाली बातें लिखी हैं', en: 'it tries to give orders to a computer assistant' },
   'exfiltration-request': { hi: 'यह आपकी निजी बातें किसी अजनबी को भेजवाना चाहता है', en: 'it wants your private details sent to a stranger' },
   'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be someone you know on a new number' },
+  'call-lure': { hi: 'यह आपसे किसी "अफ़सर" को फ़ोन करवाना चाहता है', en: 'it pushes you to phone an "officer"' },
   'prize-bait': { hi: 'यह किसी इनाम या लॉटरी का लालच दे रहा है', en: 'it dangles a prize or lottery win' },
   'secrecy-demand': { hi: 'यह कहता है कि किसी अपने को मत बताना', en: 'it tells you to keep it secret from people you trust' },
   'trusted-sender': undefined,
@@ -83,6 +84,19 @@ export function dataNote(problems: string[], p: Profile): string {
   return [head, ...problems.map(x => `• ${x}`), tail, '— TheWatcher'].join('\n');
 }
 
+/** Only the model had doubts: the message stays, and the person is asked to double-check. */
+export function cautionNote(doubts: string[], problems: string[], p: Profile): string {
+  const head =
+    p.language === 'hi'
+      ? `${p.personName} जी, यह संदेश आपके इनबॉक्स में ही है, पर दोबारा जाँच में कुछ खटका:`
+      : `${p.personName}, this message is still in your inbox, but a second check found something odd:`;
+  const tail =
+    p.language === 'hi'
+      ? `कोई लिंक खोलने या पैसे देने से पहले भेजने वाले से सीधे पुष्टि कर लीजिए, या ${p.contactName} से पूछ लीजिए।`
+      : `Before you open a link or pay, confirm with the sender directly or ask ${p.contactName}.`;
+  return [head, ...[...doubts, ...problems].map(x => `• ${x}`), tail, '— TheWatcher'].join('\n');
+}
+
 export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string {
   return [
     '# Cybercrime complaint draft',
@@ -107,6 +121,7 @@ export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string
 }
 
 export interface DigestLine {
+  kept?: boolean;
   id: string;
   verdict: string;
 }
@@ -114,11 +129,13 @@ export interface DigestLine {
 /** End-of-run summary for the trusted contact: counts and message names only, never message content. */
 export function digest(lines: DigestLine[], p: Profile): string {
   const count = (v: string) => lines.filter(l => l.verdict === v).length;
-  const flagged = lines.filter(l => l.verdict === 'scam' || l.verdict === 'suspicious');
+  const moved = lines.filter(l => (l.verdict === 'scam' || l.verdict === 'suspicious') && !l.kept);
+  const cautioned = lines.filter(l => l.verdict === 'suspicious' && l.kept);
   return [
     `TheWatcher checked ${lines.length} message${lines.length === 1 ? '' : 's'} for ${p.personName}.`,
     `Scams moved aside: ${count('scam')}. Suspicious: ${count('suspicious')}. Left alone: ${count('genuine')}.${count('error') ? ` Could not read: ${count('error')}.` : ''}`,
-    ...(flagged.length ? ['', 'Moved aside:', ...flagged.map(l => `- ${l.id} (${l.verdict})`)] : []),
+    ...(moved.length ? ['', 'Moved aside:', ...moved.map(l => `- ${l.id} (${l.verdict})`)] : []),
+    ...(cautioned.length ? ['', 'Left in the inbox with a note to double-check:', ...cautioned.map(l => `- ${l.id}`)] : []),
     '',
     `${p.personName} has a note for each one. Nothing was sent to any sender and no link was opened.`,
   ].join('\n');
