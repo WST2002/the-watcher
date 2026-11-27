@@ -94,7 +94,8 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   }
   tools.quarantine(m);
   kill.check();
-  tools.writeNote(m, await words(writer, trace, kill, m, 'personNote', d, p));
+  const note = await words(writer, trace, kill, m, 'personNote', d, p);
+  tools.writeNote(m, [note, ...problems.map(x => `• ${x}`)].join('\n'));
   kill.check();
   const sent = tools.alertContact(m, p.contactAddress, await words(writer, trace, kill, m, 'contactAlert', d, p));
   if (!sent && writer !== templateWriter) {

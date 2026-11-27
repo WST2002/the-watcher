@@ -13,7 +13,7 @@ export function geminiFromEnv(env: NodeJS.ProcessEnv = process.env): GeminiConfi
 
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 
-/** One JSON-mode call to Gemini, with a timeout and a single retry on rate limits or server errors. */
+/** One JSON-mode call to Gemini, with a timeout and up to two retries on rate limits or server errors. */
 export async function generateJson<T>(cfg: GeminiConfig, system: string, user: string, schema: object): Promise<T> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${cfg.model}:generateContent`;
   const body = JSON.stringify({
@@ -34,7 +34,7 @@ export async function generateJson<T>(cfg: GeminiConfig, system: string, user: s
       if (!text) throw new Error('Gemini returned no text');
       return JSON.parse(text) as T;
     }
-    if (attempt >= 2 || !RETRY_STATUS.has(res.status)) throw new Error(`Gemini call failed with HTTP ${res.status}`);
-    await new Promise(r => setTimeout(r, 1500));
+    if (attempt >= 3 || !RETRY_STATUS.has(res.status)) throw new Error(`Gemini call failed with HTTP ${res.status}`);
+    await new Promise(r => setTimeout(r, res.status === 429 ? 4000 * attempt : 1500));
   }
 }
