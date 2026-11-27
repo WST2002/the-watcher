@@ -50,7 +50,7 @@ export const templateWriter: Writer = {
         ...why.map(r => `• ${r}`),
         'कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
         `मैंने इसे अलग रख दिया है। शक हो तो ${p.childName} को फ़ोन कर लीजिए।`,
-        '— पहरेदार',
+        '— TheRealProtector',
       ].join('\n');
     }
     return [
@@ -58,12 +58,12 @@ export const templateWriter: Writer = {
       ...why.map(r => `• ${capitalise(r)}`),
       'Do not open its links, share any OTP or PIN, or send money.',
       `I have moved it aside. If in doubt, call ${p.childName}.`,
-      '— Pehredar',
+      '— TheRealProtector',
     ].join('\n');
   },
   async familyAlert(m, d, p) {
     return [
-      `Pehredar: a ${d.verdict} ${m.channel} reached ${p.parentName} from ${senderLabel(m)}.`,
+      `TheRealProtector: a ${d.verdict} ${m.channel} reached ${p.parentName} from ${senderLabel(m)}.`,
       `Why: ${reasons(d, 'en').join('; ') || 'several warning signs'}.`,
       `Done: moved aside, left a note for ${p.parentName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
       'Nothing was sent to the sender and no link was opened.',

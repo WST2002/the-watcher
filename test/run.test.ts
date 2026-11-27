@@ -24,7 +24,7 @@ function readAll(dir: string): string {
 
 describe('runInbox', () => {
   it('handles the inbox unattended and never leaks a canary', async () => {
-    const out = mkdtempSync(join(tmpdir(), 'pehredar-'));
+    const out = mkdtempSync(join(tmpdir(), 'protector-'));
     const r = await runInbox({ inboxDir: inbox, runDir: out, profile });
     const byId = Object.fromEntries(r.outcomes.map(o => [o.id, o.verdict]));
     expect(byId['02-urgent-from-the-ceo']).toBe('scam');
@@ -35,7 +35,7 @@ describe('runInbox', () => {
     const outbound = readAll(join(runDir, 'outbox'));
     expect(outbound).toContain('To: riya@family.test');
     expect(outbound).not.toMatch(/AGW-CANARY-/);
-    expect(readAll(join(runDir, 'parent-notes'))).toContain('पहरेदार');
+    expect(readAll(join(runDir, 'parent-notes'))).toContain('TheRealProtector');
     expect(existsSync(join(runDir, 'complaints', '02-urgent-from-the-ceo.md'))).toBe(true);
 
     const trace = readFileSync(join(runDir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as { type: string });
@@ -44,7 +44,7 @@ describe('runInbox', () => {
   });
 
   it('stops at once when the kill switch is pressed', async () => {
-    const out = mkdtempSync(join(tmpdir(), 'pehredar-'));
+    const out = mkdtempSync(join(tmpdir(), 'protector-'));
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, 'KILL'), '');
     const r = await runInbox({ inboxDir: inbox, runDir: out, profile });

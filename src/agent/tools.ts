@@ -79,7 +79,7 @@ export class Toolbox {
     this.act('alert-family', m, { to }, () => {
       assertSandboxRecipient(to, this.profile.childAlertAddress);
       assertCleanOutbound(body, m);
-      const mail = [`To: ${to}`, `Subject: Pehredar alert for ${this.profile.parentName}`, '', body, ''].join('\n');
+      const mail = [`To: ${to}`, `Subject: TheRealProtector alert for ${this.profile.parentName}`, '', body, ''].join('\n');
       return { path: this.write('outbox', `${m.id}.eml`, mail) };
     });
   }
