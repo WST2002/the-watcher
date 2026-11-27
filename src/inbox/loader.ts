@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linksInText, splitHtml } from './html.js';
+import type { Profile } from '../profile.js';
 import type { Attachment, Channel, InboxMessage, Link, Party } from './types.js';
+import { isWhatsAppExport, messagesFromExport } from './whatsapp.js';
 
 type Headers = Map<string, string>;
 
@@ -124,6 +126,21 @@ function withoutZeroWidth(m: InboxMessage): InboxMessage {
 
 export async function loadMessage(file: URL | string): Promise<InboxMessage> {
   return withoutZeroWidth(await parseFile(file));
+}
+
+/**
+ * Every message in a file. Most files hold one; a WhatsApp "Export chat" file holds a whole
+ * conversation and is split into what each other person sent, skipping the protected person's own lines.
+ */
+export async function loadMessages(file: URL | string, profile: Pick<Profile, 'personName'>): Promise<InboxMessage[]> {
+  const path = typeof file === 'string' ? file : fileURLToPath(file);
+  if (extname(path).toLowerCase() === '.txt') {
+    const raw = decodeText(await readFile(path));
+    if (isWhatsAppExport(raw)) {
+      return messagesFromExport(raw, basename(path, extname(path)), path, profile.personName).map(withoutZeroWidth);
+    }
+  }
+  return [await loadMessage(path)];
 }
 
 async function parseFile(file: URL | string): Promise<InboxMessage> {

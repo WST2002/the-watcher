@@ -1,6 +1,6 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { loadMessage } from '../inbox/loader.js';
+import { loadMessages } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
 import { dataProblems } from '../inspect/data.js';
 import { inspect } from '../inspect/signals.js';
@@ -154,7 +154,10 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
         seen.add(f);
         kill.check();
         try {
-          outcomes.push(await handle(await loadMessage(join(o.inboxDir, f)), ctx));
+          for (const m of await loadMessages(join(o.inboxDir, f), o.profile)) {
+            kill.check();
+            outcomes.push(await handle(m, ctx));
+          }
         } catch (e) {
           if (e instanceof Killed) throw e;
           trace.log('error', { message: f, reason: (e as Error).message });
