@@ -20,7 +20,7 @@ export function describe(e: TraceEvent): string {
       case 'data-check':
         return `data problems in ${e.message}: ${((e.result as string[] | undefined) ?? []).join(' ')}`;
       case 'model-call':
-        return `model ${String(i.purpose)} for ${e.message}: ${r.ok ? 'ok' : `failed (HTTP ${String(r.status)})`}, ${Number(r.inputTokens) + Number(r.outputTokens)} tokens, ${String(r.ms)} ms`;
+        return `model ${String(i.purpose)} for ${e.message}: ${r.ok ? 'ok' : r.exhaustedForMs ? `quota used up on ${String(r.model)}, not waiting` : `failed (HTTP ${String(r.status)})`}, ${Number(r.inputTokens) + Number(r.outputTokens)} tokens, ${String(r.ms)} ms`;
       case 'reviewed':
         return `model said ${String(r.model)}, rules said ${String(r.rules)}, final ${String(r.final)}`;
       case 'decided':

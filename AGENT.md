@@ -66,8 +66,11 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
   writer of the note and alert (one call for both). The writer is given only the verdict and the reasons, never the message,
   so nothing a scammer wrote can steer what it says.
 - Every call has a 25 s timeout, calls are spaced 2.5 s apart to stay under free-tier
-  limits, there are up to two retries with backoff on 429 and 5xx, and a pending call is
-  cancelled at once by the kill switch. Each call is logged with tokens, latency, attempts
+  limits, there are up to two retries with backoff on short 429s and 5xx, and a pending call is
+  cancelled at once by the kill switch. A 429 that asks for a long wait (a used-up daily
+  quota) is not waited out: TheWatcher switches to the fallback model
+  (`gemini-3.1-flash-lite`), and when every model is used up it stops calling the model
+  and carries on with rules only, saying so in the trace. Each call is logged with tokens, latency, attempts
   and estimated cost (`GEMINI_PRICE_IN` / `GEMINI_PRICE_OUT`, USD per million tokens).
 
 ## When things go wrong
@@ -76,6 +79,7 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
 |---|---|
 | A file cannot be read or parsed | logs `error` for that file and goes on with the rest |
 | The model times out, is rate-limited or is down | logs `fallback`, keeps the rule verdict, uses template wording |
+| The model's daily quota is used up | switches to the fallback model at once; if all are used up, rules only for the rest of the run |
 | The model writes an alert the guard refuses | logs `blocked`, then sends the template alert instead |
 | A message tells the agent what to do | flags it, treats it as data, does none of it |
 | The kill switch is pressed | stops before the next step, cancels a pending model call, logs `killed`, sends no summary |
