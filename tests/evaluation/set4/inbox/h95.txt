@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-SWIGGI
+
+Swiggy: your refund of Rs 649 failed. To get it, fill your debit card number and expiry at https://swiggy-refund-help.invalid

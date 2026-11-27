@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-WHTSAP
+
+Your WhatsApp account will be banned in 24 hours for violating policy. Verify your number by sending the 6 digit code you received to this number.

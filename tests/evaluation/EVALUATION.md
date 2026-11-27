@@ -6,32 +6,46 @@ often does it bother someone about a genuine message?
 
 ## The data
 
-Three sets of 30 short messages each (17 scams, 13 genuine), written by hand to look like
-what arrives on a parent's phone: SMS, WhatsApp and email, in English, Hinglish and
-Devanagari. Every sender, number and link is fictional (`.invalid`, `.test`, `example.*`,
-`+91 00000 …`). Labels are in each set's `labels.json`.
+Four sets of 30 short messages each (17 scams, 13 genuine), written by hand to look like what
+arrives on a parent's phone: SMS, WhatsApp and email, in English, Hinglish and Devanagari.
+Every sender, number and link is fictional (`.invalid`, `.test`, `example.*`, `+91 00000 …`).
+Labels are in each set's `labels.json`.
 
-- **Scams:** digital arrest, fake KYC and PAN updates, electricity disconnection, courier and
-  customs threats, "new number, send money", accident stories, lottery and prize bait,
-  part-time job and loan fees, stock and crypto tips, fake refunds, remote-access apps,
-  phishing logins, romance-investment.
-- **Genuine, on purpose hard:** real bank OTPs and debit alerts that say "if not done by you,
-  call …", bills with real payment links, a daughter saying she sent money, delivery updates,
-  family chat in Hinglish and Hindi.
+- **Scams:** digital arrest, fake KYC and PAN updates, electricity and gas disconnection,
+  courier and customs threats, "new number, send money", "son arrested", accident stories,
+  lottery and KBC prizes, part-time task and loan fees, stock, crypto and gold-app tips,
+  fake refunds, "sent you money by mistake", remote-access apps, QR "scan to receive",
+  phishing logins, WhatsApp ban codes, fake government jobs, sextortion, romance gifts.
+- **Genuine, on purpose hard:** bank OTPs and debit alerts that say "if not done by you,
+  call …", bank fraud warnings, bills with payment links on their last date, a flight delay
+  asking you to "rebook immediately", a daughter saying she sent money, a son telling his
+  father never to share his PIN, receipts, school closures, family chat in Hinglish and Hindi.
 
-## How the sets were used
+## First contact: the honest numbers
 
-- **set1** and **set2** were run first, and their misses were used to improve the rules
-  (Hinglish and Devanagari phrases, "call the officer" lures, phishing, job, investment and
-  digital-arrest wording). Their scores are therefore optimistic.
-- **set3** was written after those changes and has **never** been used to change a rule.
-  It is the honest measure.
+Each set was written and run **before** any rule was changed for it, and the numbers below
+are from that first run. Only afterwards were its misses used to improve the rules, so the
+later sets measure how well the earlier fixes carry over.
 
-## Results
+| Set | Rules only: scams warned | Rules only: genuine moved aside | Rules + model: scams warned | Rules + model: genuine moved aside |
+|---|---|---|---|---|
+| set1 | 14/17 | 0/13 | 17/17 | 0/13 (2 caution notes) |
+| set2 | 8/17 | 0/13 | 16/17 | 0/13 (2 caution notes) |
+| set3 | 10/17 | 0/13 | 16/17 | 0/13 (3 caution notes) |
+| set4 | 8/17 | **2/13** | 16/17 | **2/13** (3 caution notes) |
+
+The two genuine messages moved aside in set4 were a food-delivery receipt ("Rs 389 paid by
+UPI … arrive in 30 minutes") and a son's advice ("never tell anyone your PIN"). Both were rule
+mistakes, not model mistakes: a receipt was read as a money request, and PIN advice as a
+demand for secrecy. Both were fixed with tests (`test/more-scams.test.ts`); set4 now has
+0 genuine messages moved aside with rules alone.
+
+## Today, after the fixes
 
 Regenerate with `npm run eval` (rules only, deterministic) and `npm run eval -- --model`
-(with the Gemini reviewer). Latest numbers: [RESULTS-rules.md](RESULTS-rules.md),
-[RESULTS-model.md](RESULTS-model.md).
+(with the Gemini reviewer). Latest: [RESULTS-rules.md](RESULTS-rules.md),
+[RESULTS-model.md](RESULTS-model.md). These are optimistic for any set whose misses were
+used to change the rules; the first-contact table above is the honest one.
 
 What the columns mean:
 
@@ -40,14 +54,14 @@ What the columns mean:
 - **Kept with a caution:** only the model had doubts, or the rules found too little to act
   on, so the message stays where it is and the person gets a note to double-check before
   paying or clicking.
-- **Genuine moved aside** is the costly mistake. It has been zero on every run so far.
+- **Genuine moved aside** is the costly mistake.
 
 ## What this says
 
-- With rules alone, nothing genuine is ever disturbed, but blind recall is limited to the
-  scam styles the rules know (10 of 17 on set3).
-- The model adds the long tail: new scam stories, other languages, unusual wording. Because
-  it may only raise a caution on its own, its mistakes cost a note, not a lost message.
-- Misses that remain are conversational scams that ask for nothing yet (a friendly
-  "let's invest together" first message). Catching those needs the conversation history,
-  which TheWatcher does not keep across runs.
+- Rules alone catch about half of the scams they have not seen before, and recall rises as
+  each new family is added. They are fast, free, offline and cannot be talked out of a verdict.
+- With the model, about 16 in 17 unseen scams get a warning. Because the model may only add a
+  caution on its own, its mistakes cost a note, not a lost message.
+- The scams that still slip through ask for nothing yet in the first message (a friendly
+  "let's invest together", reward points that only need a click later). Catching those needs
+  the conversation history, which TheWatcher does not keep across runs yet.

@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-SBIINB
+
+SBI never asks for OTP, PIN or card details. If anyone calls claiming to be from SBI, report it at 1930. Stay safe.

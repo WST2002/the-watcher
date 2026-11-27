@@ -15,8 +15,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const root = join(here, '..', '..');
 const SETS = [
   { name: 'set1', note: 'used while writing the rules' },
-  { name: 'set2', note: 'used while writing the rules' },
-  { name: 'set3', note: 'blind: written after the rules were frozen, never used to change them' },
+  { name: 'set2', note: 'blind at first, then used to improve the rules' },
+  { name: 'set3', note: 'blind at first, then used to improve the rules' },
+  { name: 'set4', note: 'blind at first; its two false alarms were then fixed' },
 ];
 
 interface Score {

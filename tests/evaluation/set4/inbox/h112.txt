@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-ZOMATO
+
+Your Zomato order is confirmed. Rs 389 paid by UPI. Your food will arrive in 30 minutes.

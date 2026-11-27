@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-YONOPT
+
+Dear SBI user, your 9,870 YONO reward points expire today. Redeem cash now by updating your PAN: https://yono-points-redeem.invalid

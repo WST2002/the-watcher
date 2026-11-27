@@ -1,0 +1,4 @@
+Channel: sms
+From: AD-DIGILK
+
+DigiLocker: your documents will be deleted today. Re-verify with Aadhaar OTP at https://digilocker-reverify.invalid

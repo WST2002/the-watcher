@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-INDIGO
+
+IndiGo: your flight 6E 2141 is delayed by 3 hours. Please rebook immediately on the app if the new time does not suit you. No charge for changes.

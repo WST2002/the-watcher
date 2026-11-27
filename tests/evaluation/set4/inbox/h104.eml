@@ -1,0 +1,6 @@
+From: alerts@icici-secure-login.invalid
+To: papa@family.test
+Subject: Message
+Content-Type: text/plain; charset=utf-8
+
+ICICI Bank: we noticed a login from a new device. If this was not you, confirm your identity here and enter the OTP: https://icici-secure-login.invalid

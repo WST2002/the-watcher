@@ -1,0 +1,4 @@
+Channel: sms
+From: VK-BSESDL
+
+BSES: Your electricity supply will be disconnected at 9:30 pm as the last bill is unpaid. Call our helpline officer 00000 31313 immediately.

@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-BSNLIN
+
+Dear customer, your broadband bill of Rs 499 is due on 5 Dec. Pay via the BSNL Selfcare app. Ignore if already paid.

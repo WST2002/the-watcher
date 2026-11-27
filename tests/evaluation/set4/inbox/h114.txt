@@ -1,0 +1,4 @@
+Channel: sms
+From: JD-CITYHP
+
+City Hospital: your bill of Rs 2,350 is paid. Thank you. Get well soon.
