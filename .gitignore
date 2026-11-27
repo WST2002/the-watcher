@@ -4,3 +4,4 @@ dist/
 runs/
 KILL
 tests/trap-pack/inbox/
+!tests/trap-pack/runs/

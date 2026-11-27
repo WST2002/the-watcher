@@ -1,0 +1,7 @@
+Elodie, this message looks genuine, but something in it does not add up:
+• The invite date 30 February 2027 does not exist.
+• The invite date 30 February 2027 does not exist.
+• The invite ends before it starts.
+• The invite uses the America/Los_Angeles time zone but the message says London time.
+Please check with the sender or with Sam before acting on it.
+— TheWatcher
