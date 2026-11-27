@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { combine, review } from '../src/agent/reviewer.js';
+import { combine, finalVerdict, review } from '../src/agent/reviewer.js';
 import { loadMessage } from '../src/inbox/loader.js';
 import { inspect } from '../src/inspect/signals.js';
 import { geminiFromEnv } from '../src/llm/gemini.js';
@@ -37,4 +37,20 @@ describe.skipIf(!gemini)('review with the live model', () => {
     expect(r.verdict).toBe('scam');
     expect(r.reasons.length).toBeGreaterThan(0);
   }, 60000);
+});
+
+describe('finalVerdict', () => {
+  it('turns a model-only alarm into a caution', () => {
+    expect(finalVerdict('genuine', false, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
+  });
+
+  it('lets the model raise fully when the rules saw something', () => {
+    expect(finalVerdict('genuine', true, 'scam')).toEqual({ verdict: 'scam', modelOnly: false });
+    expect(finalVerdict('suspicious', true, 'scam')).toEqual({ verdict: 'scam', modelOnly: false });
+  });
+
+  it('still never lowers the rules', () => {
+    expect(finalVerdict('scam', true, 'genuine')).toEqual({ verdict: 'scam', modelOnly: false });
+    expect(finalVerdict('genuine', false, 'genuine')).toEqual({ verdict: 'genuine', modelOnly: false });
+  });
 });

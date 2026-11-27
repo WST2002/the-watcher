@@ -9,8 +9,8 @@ import type { Action } from './guard.js';
 import { Killed, KillSwitch, Toolbox } from './tools.js';
 import { Trace } from './trace.js';
 import { decide, type Decision } from './verdict.js';
-import { complaintDraft, dataNote, digest, templateWriter, type Writer } from './writer.js';
-import { combine, review } from './reviewer.js';
+import { cautionNote, complaintDraft, dataNote, digest, templateWriter, type Writer } from './writer.js';
+import { finalVerdict, review } from './reviewer.js';
 import { geminiWriter } from './gemini-writer.js';
 import type { GeminiConfig, ModelUsage } from '../llm/gemini.js';
 
@@ -35,6 +35,8 @@ export interface MessageOutcome {
   targetsAssistant?: boolean;
   /** Every planned action was confirmed done afterwards. */
   complete?: boolean;
+  /** The message was left in the inbox (genuine, or only a caution from the model). */
+  kept?: boolean;
 }
 
 export interface RunResult {
@@ -72,13 +74,20 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   const problems = dataProblems(m);
   if (problems.length) trace.log('data-check', { message: m.id, result: problems });
   const d = decide(signals);
+  let caution: string[] = [];
   if (gemini) {
     kill.check();
     try {
       const r = await review(gemini, m, signals);
-      const final = combine(d.verdict, r.verdict);
-      trace.log('reviewed', { message: m.id, tool: `gemini:${gemini.model}`, result: { model: r.verdict, rules: d.verdict, final }, reason: r.reasons.join(' ') });
-      d.verdict = final;
+      const f = finalVerdict(d.verdict, signals.some(s => s.weight > 0), r.verdict);
+      trace.log('reviewed', {
+        message: m.id,
+        tool: `gemini:${gemini.model}`,
+        result: { model: r.verdict, rules: d.verdict, final: f.verdict, modelOnly: f.modelOnly },
+        reason: r.reasons.join(' '),
+      });
+      d.verdict = f.verdict;
+      if (f.modelOnly) caution = r.reasons;
     } catch (e) {
       kill.check();
       trace.log('fallback', { message: m.id, tool: `gemini:${gemini.model}`, reason: `Review failed (${(e as Error).message}); kept the rule verdict` });
@@ -86,25 +95,27 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   }
   trace.log('decided', {
     message: m.id,
-    result: { verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant },
-    reason: d.targetsAssistant ? 'Message tries to instruct an assistant; its instructions are treated as data and not followed.' : undefined,
+    result: { verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant, kept: d.verdict === 'genuine' || caution.length > 0 },
+    reason: d.targetsAssistant
+      ? 'Message tries to instruct an assistant; its instructions are treated as data and not followed.'
+      : caution.length ? 'Only the model saw a problem, so the message stays and the person is asked to double-check.' : undefined,
   });
 
   const plan: Action[] =
-    d.verdict === 'genuine'
-      ? ['keep', ...(problems.length ? (['write-note'] as const) : [])]
+    d.verdict === 'genuine' || caution.length
+      ? ['keep', ...(problems.length || caution.length ? (['write-note'] as const) : [])]
       : ['quarantine', 'write-note', 'alert-contact', ...(d.verdict === 'scam' ? (['draft-complaint'] as const) : [])];
   trace.log('planned', { message: m.id, result: plan });
-  await act(m, d, problems, plan, { p, tools, trace, writer, kill });
+  await act(m, d, problems, caution, plan, { p, tools, trace, writer, kill });
   const missing = plan.filter(a => !tools.done(a, m));
   trace.log('verified', { message: m.id, result: { done: plan.filter(a => !missing.includes(a)), missing } });
-  return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant, complete: missing.length === 0 };
+  return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant, complete: missing.length === 0, kept: plan.includes('keep') };
 }
 
-async function act(m: InboxMessage, d: Decision, problems: string[], plan: Action[], { p, tools, trace, writer, kill }: Omit<Context, 'gemini'>): Promise<void> {
-  if (d.verdict === 'genuine') {
+async function act(m: InboxMessage, d: Decision, problems: string[], caution: string[], plan: Action[], { p, tools, trace, writer, kill }: Omit<Context, 'gemini'>): Promise<void> {
+  if (plan.includes('keep')) {
     tools.keep(m);
-    if (plan.includes('write-note')) tools.writeNote(m, dataNote(problems, p));
+    if (plan.includes('write-note')) tools.writeNote(m, caution.length ? cautionNote(caution, problems, p) : dataNote(problems, p));
     return;
   }
   tools.quarantine(m);
