@@ -54,8 +54,22 @@
   @keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
   .pm-pupils { transition: transform .3s; }
   .pm-orb { fill: var(--glow); }
-  .pm-badge, .pm-check, .pm-z { opacity: 0; transform-origin: 96px 22px; transition: opacity .25s, transform .25s; }
+  .pm-badge, .pm-check, .pm-z { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity .25s, transform .25s; }
   .pm-mouth-happy, .pm-mouth-o { opacity: 0; }
+  .pm-arm-right, .pm-arm-left, .pm-shield { transform-box: fill-box; transition: transform .35s; }
+  .pm-arm-right { transform-origin: 0% 0%; }
+  .pm-arm-left { transform-origin: 100% 0%; }
+  .pm-shield-check { opacity: 0; transition: opacity .25s; }
+  .pm-legs rect { transform-box: fill-box; transform-origin: 50% 0%; }
+  .protemon[data-state="reading"] .pm-legs rect:first-child, .protemon[data-state="thinking"] .pm-legs rect:first-child { animation: tap .6s ease-in-out infinite alternate; }
+  @keyframes tap { to { transform: scaleY(.85); } }
+  .protemon[data-state="alert"] .pm-arm-right { transform: translate(-2px, -12px) rotate(-8deg); }
+  .protemon[data-state="alert"] .pm-shield path:first-child { filter: drop-shadow(0 0 6px #ff5a4e); }
+  .protemon[data-state="safe"] .pm-shield-check, .protemon[data-state="done"] .pm-shield-check { opacity: 1; }
+  .protemon[data-state="safe"] .pm-shield-mark, .protemon[data-state="done"] .pm-shield-mark { opacity: 0; }
+  .protemon[data-state="done"] .pm-arm-left { animation: wave .7s ease-in-out 4; }
+  @keyframes wave { 50% { transform: rotate(-35deg); } }
+  .protemon[data-state="stopped"] .pm-arm-right { transform: translate(0, 6px) rotate(10deg); }
   .protemon[data-state="watching"] .pm-pupils { animation: look 5s ease-in-out infinite; }
   @keyframes look { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
   .protemon[data-state="reading"] .pm-pupils { animation: scan .9s ease-in-out infinite alternate; }
@@ -152,16 +166,22 @@
   <div class="bar">
     <div class="hero">
       <div class="protemon" id="protemon" data-state="watching" title="Protemon, TheWatcher's guardian">
-        <svg viewBox="0 0 120 120" role="img" aria-label="Protemon">
+        <svg viewBox="-16 -4 156 134" role="img" aria-label="Protemon, holding a shield">
           <defs>
             <linearGradient id="pmBody" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="var(--pm-a)"/><stop offset="1" stop-color="var(--pm-b)"/>
             </linearGradient>
             <linearGradient id="pmAlert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7e"/><stop offset="1" stop-color="#d22a1e"/></linearGradient>
             <linearGradient id="pmSafe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0a0"/><stop offset="1" stop-color="#1f9a4c"/></linearGradient>
+            <linearGradient id="pmShield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a21b"/></linearGradient>
           </defs>
-          <ellipse cx="60" cy="114" rx="30" ry="5" fill="#000" opacity=".12"/>
+          <ellipse cx="60" cy="126" rx="34" ry="5" fill="#000" opacity=".12"/>
           <g class="pm-float">
+            <g class="pm-legs" fill="var(--pm-b)">
+              <rect x="40" y="100" width="12" height="18" rx="6"/><rect x="68" y="100" width="12" height="18" rx="6"/>
+              <ellipse cx="45" cy="119" rx="9" ry="4.5"/><ellipse cx="75" cy="119" rx="9" ry="4.5"/>
+            </g>
+            <g class="pm-arm-left"><path d="M20 62 Q4 70 2 84" stroke="var(--pm-b)" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="2" cy="86" r="6" fill="var(--pm-b)"/></g>
             <line x1="60" y1="14" x2="60" y2="4" stroke="var(--pm-b)" stroke-width="3" stroke-linecap="round"/>
             <circle class="pm-orb" cx="60" cy="4" r="5"/>
             <path class="pm-body" id="pmBodyPath" d="M60 12 C88 12 104 27 104 52 C104 82 85 102 60 110 C35 102 16 82 16 52 C16 27 32 12 60 12 Z" fill="url(#pmBody)"/>
@@ -174,10 +194,18 @@
             <path class="pm-mouth" d="M52 66 Q60 69 68 66" stroke="var(--pm-ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
             <path class="pm-mouth-happy" d="M50 64 Q60 73 70 64" stroke="var(--pm-ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
             <ellipse class="pm-mouth-o" cx="60" cy="66" rx="3.5" ry="4" fill="var(--pm-ink)"/>
-            <path d="M60 80 l9 4 v7 c0 6 -4 10 -9 12 c-5 -2 -9 -6 -9 -12 v-7 z" fill="#fff" opacity=".9"/>
-            <circle cx="60" cy="91" r="3" fill="var(--pm-b)"/>
+            <circle cx="60" cy="90" r="5" fill="#fff" opacity=".85"/>
+            <g class="pm-arm-right">
+              <path d="M100 62 Q114 66 116 76" stroke="var(--pm-b)" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <circle cx="116" cy="78" r="6" fill="var(--pm-b)"/>
+              <g class="pm-shield">
+                <path d="M118 58 l18 7 v14 c0 12 -8 20 -18 24 c-10 -4 -18 -12 -18 -24 v-14 z" fill="url(#pmShield)" stroke="#a8740c" stroke-width="2"/>
+                <g class="pm-shield-mark"><path d="M107 78 Q118 68 129 78 Q118 88 107 78 Z" fill="#fff8e1" stroke="#7a5408" stroke-width="2.2"/><circle cx="118" cy="78" r="3.6" fill="#7a5408"/></g>
+                <path class="pm-shield-check" d="M110 81 l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </g>
           </g>
-          <g class="pm-badge"><circle cx="96" cy="22" r="11" fill="#d62a1e"/><text x="96" y="28" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">!</text></g>
+          <g class="pm-badge"><circle cx="22" cy="20" r="11" fill="#d62a1e"/><text x="22" y="26" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">!</text></g>
           <g class="pm-check"><circle cx="96" cy="22" r="11" fill="#1f9a4c"/><path d="M90 22 l4 4 l8 -8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
           <g class="pm-z"><text x="92" y="24" font-size="15" font-weight="800" fill="var(--muted)">z</text><text x="101" y="14" font-size="11" font-weight="800" fill="var(--muted)">z</text></g>
         </svg>
