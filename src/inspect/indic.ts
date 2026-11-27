@@ -1,0 +1,17 @@
+/**
+ * The same warning signs in Hinglish (Hindi in Latin letters) and in Devanagari, since that is
+ * how most scam messages to Indian families are written. Devanagari has no \b word boundary
+ * in JavaScript regular expressions, so those alternatives are matched as plain phrases.
+ */
+export const INDIC = {
+  urgency:
+    /\b(?:turant|abhi(?: ke abhi)?|aaj hi|aaj raat|band ho jayega|band kar diya jayega|block ho jayega|kaat diya jayega|cut ho jayega|warna|jaldi karo)\b|तुरंत|अभी|आज ही|आज रात|बंद हो जाएगा|बंद कर दिया जाएगा|काट दिया जाएगा|वरना|जल्दी करें/i,
+  secrecy:
+    /\b(?:kisi ko (?:mat|na) bata\w*|(?:papa|mummy|ghar (?:pe|par|mein)?|family) (?:ko |mein )?(?:kisi ko )?mat bata\w*|mat batana)\b|किसी को (?:मत|ना) बता|मत बताइए|मत बताना/i,
+  money:
+    /\b(?:paise? bhej\w*|[\d,]{3,} (?:rs |rupaye |rupees |₹ )?bhej\w*|bhej(?:iye|o|do|dijiye) (?:paise|rs|₹|[\d,]{3,})|rupaye bhej\w*|fee bhar\w*|registration fee)|रुपये भेज|पैसे भेज|\d[\d,]{2,} रुपये/i,
+  newNumber: /\b(?:(?:ye |yeh )?mera naya number|naya number hai|phone (?:toot|kharab|kho) gaya)\b|मेरा नया नंबर|नया नंबर|फ़ोन (?:टूट|खो) गया|फोन (?:टूट|खो) गया/i,
+  authority: /\b(?:police ne pakad\w*|police station se|crime branch se|cbi se|thane se)\b|पुलिस ने पकड़|पुलिस स्टेशन|अधिकारी|सीबीआई/i,
+  callLure: /\b(?:call karo|call karein|phone karo|sampark karein)\b|संपर्क करें|कॉल करें|फ़ोन करें|फोन करें/i,
+  emergency: /\b(?:accident ho gaya|hospital (?:me|mein) (?:hai|admit))\b|एक्सीडेंट|दुर्घटना|अस्पताल में/i,
+};

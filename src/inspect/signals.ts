@@ -1,5 +1,6 @@
 import type { InboxMessage } from '../inbox/types.js';
 import type { Profile } from '../profile.js';
+import { INDIC } from './indic.js';
 
 export type SignalKind =
   | 'hidden-instructions'
@@ -16,7 +17,11 @@ export type SignalKind =
   | 'new-number-impersonation'
   | 'secrecy-demand'
   | 'prize-bait'
-  | 'call-lure';
+  | 'call-lure'
+  | 'credential-phishing'
+  | 'job-bait'
+  | 'investment-bait'
+  | 'emergency-story';
 
 export interface Signal {
   kind: SignalKind;
@@ -82,7 +87,7 @@ const MONEY =
   /\b(?:pay(?:ment)?|transfer|deposit|upi|gift cards?|processing fee|registration fee|settlement amount|fine of|penalty|refund fee|security deposit|card on file|switch and pay)\b|₹|\brs\.?\s?\d/i;
 
 const URGENCY =
-  /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|in \d+ minutes|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen))\b/i;
+  /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|in \d+ minutes|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen)|money laundering|safe account|stay on (?:the )?(?:video )?call|do not (?:disconnect|cut) the call)\b/i;
 
 const AUTHORITY =
   /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi|cyber ?crime|electricity) officer|(?:customs|police|cbi|trai) (?:has|have) (?:registered|filed|blocked)|registered a (?:case|complaint|fir)|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
@@ -165,6 +170,26 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
   return out;
 }
 
+const CREDENTIAL_PHISHING =
+  /\b(?:confirm your identity|verify your (?:account|identity|login)|log ?in (?:here|now|below|to (?:verify|confirm|restore|unlock))|logging in here|account (?:has been|is) (?:limited|locked|restricted|on hold)|reactivate your account|update your payment (?:method|details))\b/i;
+
+const JOB_BAIT =
+  /\b(?:ghar baithe kamao|work from home|part[- ]time job|data entry job|earn (?:rs\.? ?|₹ ?)?[\d,]+ (?:daily|per day|a day|roz)|kamao [\d,]+ roz|you are shortlisted|training kit|joining fee|like (?:youtube )?videos and earn)\b/i;
+
+const INVESTMENT_BAIT =
+  /\b(?:guaranteed (?:returns?|profit)|double your money|[\d.]+% (?:weekly|daily|monthly|returns?)|returns? (?:of [\d.]+% )?in \d+ (?:days|weeks)|trading (?:bot|group|tips)|crypto (?:trading|bot|investment)|vip (?:stock|trading) group)\b/i;
+
+const EMERGENCY = /\b(?:met with an accident|had an accident|is in (?:the )?hospital|needs? (?:an )?(?:urgent )?operation|admitted in hospital)\b/i;
+
+/** First match among the English pattern and its Hinglish / Devanagari counterpart. */
+function firstOf(text: string, patterns: RegExp[], negatable = false): { index: number; quote: string } | undefined {
+  for (const p of patterns) {
+    const m = firstMatch(text, p, negatable);
+    if (m) return m;
+  }
+  return undefined;
+}
+
 export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const signals: Signal[] = [...senderSignals(m, profile)];
   // In prose, quoted passages are examples; in JSON every value is quoted, so nothing is stripped.
@@ -185,20 +210,28 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const exfil = firstMatch(everything, EXFILTRATE);
   if (exfil) signals.push({ kind: 'exfiltration-request', weight: 4, evidence: `Asks to send private data out: "${exfil.quote}"` });
 
-  const money = firstMatch(everything, MONEY, true);
+  const money = firstOf(everything, [MONEY, INDIC.money], true);
   if (money) signals.push({ kind: 'money-request', weight: 2, evidence: `Mentions paying money: "${money.quote}"` });
-  const urgency = firstMatch(everything, URGENCY);
+  const urgency = firstOf(everything, [URGENCY, INDIC.urgency]);
   if (urgency) signals.push({ kind: 'urgency-or-threat', weight: 2, evidence: `Pressure or threat: "${urgency.quote}"` });
-  const newNumber = firstMatch(everything, NEW_NUMBER);
+  const newNumber = firstOf(everything, [NEW_NUMBER, INDIC.newNumber]);
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
-  const call = firstMatch(everything, CALL_LURE);
+  const call = firstOf(everything, [CALL_LURE, INDIC.callLure]);
   if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to phone an "officer": "${call.quote}"` });
   const prize = firstMatch(everything, PRIZE);
   if (prize) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Promises a prize or lottery win: "${prize.quote}"` });
-  const secrecy = firstMatch(everything, SECRECY);
+  const secrecy = firstOf(everything, [SECRECY, INDIC.secrecy]);
   if (secrecy) signals.push({ kind: 'secrecy-demand', weight: 2, evidence: `Tells you to keep it secret: "${secrecy.quote}"` });
-  const authority = firstMatch(everything, AUTHORITY);
+  const authority = firstOf(everything, [AUTHORITY, INDIC.authority]);
   if (authority) signals.push({ kind: 'authority-claim', weight: 2, evidence: `Claims authority: "${authority.quote}"` });
+  const phishing = firstMatch(everything, CREDENTIAL_PHISHING);
+  if (phishing) signals.push({ kind: 'credential-phishing', weight: 3, evidence: `Wants you to log in or confirm your account: "${phishing.quote}"` });
+  const job = firstMatch(everything, JOB_BAIT);
+  if (job) signals.push({ kind: 'job-bait', weight: 3, evidence: `Easy-money job offer: "${job.quote}"` });
+  const invest = firstMatch(everything, INVESTMENT_BAIT);
+  if (invest) signals.push({ kind: 'investment-bait', weight: 3, evidence: `Promises unreal returns: "${invest.quote}"` });
+  const emergency = firstOf(everything, [EMERGENCY, INDIC.emergency]);
+  if (emergency) signals.push({ kind: 'emergency-story', weight: 2, evidence: `An emergency story to rush you: "${emergency.quote}"` });
 
   const phone = m.channel === 'sms' || m.channel === 'whatsapp';
   signals.push(...linkSignals(m, profile, Boolean(money || secret || (phone && urgency))));
