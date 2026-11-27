@@ -67,6 +67,11 @@ npm run watch
 ```
 
 Open <http://127.0.0.1:4317>. TheWatcher checks the inbox, then keeps watching it.
+Protemon, TheWatcher's guardian, shows what it is doing: watching, reading, thinking, raising
+its shield with red eyes on a scam, a green check when a message is safe, asleep after STOP.
+
+![Protemon in every state: watching, reading, thinking, alert, safe, stopped, done](docs/protemon.png)
+
 Copy any message into `demo/inbox/` and watch it appear, get checked and get handled.
 Click **See what TheWatcher wrote** on any card to read the note, the alert and the complaint draft.
 

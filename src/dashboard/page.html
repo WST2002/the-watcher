@@ -6,19 +6,17 @@
 <title>TheWatcher</title>
 <style>
   :root {
-    --bg: #f4f2ec; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e6e3da;
-    --scam: #c2281d; --scam-bg: #fdecea; --sus: #a35b00; --sus-bg: #fff3df; --ok: #1f7a3c; --ok-bg: #e4f4e8;
-    --accent: #3157a4; --glow: #6aa7ff;
-    --pm-a: #7fb8ff; --pm-b: #3d6fd8; --pm-face: #f3f8ff; --pm-ink: #16233f;
-    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 20px rgba(30,30,20,.06);
+    --bg: #f4f6fb; --panel: #ffffff; --ink: #141a2e; --muted: #5f6680; --line: #e3e7f1;
+    --scam: #dc2646; --scam-bg: #fde8ec; --sus: #b45309; --sus-bg: #fff4e0; --ok: #15803d; --ok-bg: #e3f6ea;
+    --accent: #4f46e5; --glow: #818cf8;
+    --shadow: 0 1px 2px rgba(20,26,46,.05), 0 8px 24px rgba(79,70,229,.08);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #121211; --panel: #1c1c1a; --ink: #f0efe9; --muted: #a3a29b; --line: #31312d;
-      --scam: #ff7a6e; --scam-bg: #3a1714; --sus: #ffb85c; --sus-bg: #372811; --ok: #7ad692; --ok-bg: #15301d;
-      --accent: #8fb3ea; --glow: #4d8dff;
-      --pm-face: #e7f0ff;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+      --bg: #0b1324; --panel: #131d33; --ink: #eef2fb; --muted: #9aa6c2; --line: #243150;
+      --scam: #ff6b6b; --scam-bg: #3a1622; --sus: #ffbe55; --sus-bg: #35290f; --ok: #4ade80; --ok-bg: #12301f;
+      --accent: #f5b942; --glow: #f5b942;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     }
   }
   * { box-sizing: border-box; }
@@ -45,15 +43,19 @@
   #stop:disabled { background: #8a8a85; box-shadow: none; cursor: default; }
 
   /* Protemon */
-  .protemon { width: 92px; height: 92px; flex: none; }
+  .protemon { width: 104px; height: 104px; flex: none; --pm-eye-hi: #e0fbff; --pm-eye: #38d5f5; --pm-eye-deep: #0e7490; }
+  .protemon[data-state="alert"] { --pm-eye-hi: #ffe0e3; --pm-eye: #ff4d5e; --pm-eye-deep: #9f1239; }
+  .protemon[data-state="safe"], .protemon[data-state="done"] { --pm-eye-hi: #e3ffe9; --pm-eye: #4ade80; --pm-eye-deep: #15803d; }
+  .pm-eye-hi { stop-color: var(--pm-eye-hi); } .pm-eye-main { stop-color: var(--pm-eye); } .pm-eye-deep { stop-color: var(--pm-eye-deep); }
+  .pm-glow-stroke { stroke: var(--pm-eye); fill-opacity: 0; } .pm-glow-fill { fill: var(--pm-eye); }
+  .pm-eye-hi, .pm-eye-main, .pm-eye-deep, .pm-glow-stroke, .pm-glow-fill, .pm-orb { transition: stop-color .4s, stroke .4s, fill .4s; }
   .protemon svg { width: 100%; height: 100%; overflow: visible; }
   .pm-float { animation: float 3.2s ease-in-out infinite; transform-origin: 60px 60px; }
   @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-  .pm-body { transition: fill .4s; }
-  .pm-lids { transform-origin: 60px 52px; transform: scaleY(0); animation: blink 4.5s infinite; fill: var(--pm-b); }
+  .pm-lids { transform-origin: 60px 46px; transform: scaleY(0); animation: blink 4.5s infinite; fill: #111833; }
   @keyframes blink { 0%, 94%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
   .pm-pupils { transition: transform .3s; }
-  .pm-orb { fill: var(--glow); }
+  .pm-orb { fill: var(--pm-eye); }
   .pm-badge, .pm-check, .pm-z { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity .25s, transform .25s; }
   .pm-mouth-happy, .pm-mouth-o { opacity: 0; }
   .pm-arm-right, .pm-arm-left, .pm-shield { transform-box: fill-box; transition: transform .35s; }
@@ -73,20 +75,16 @@
   .protemon[data-state="watching"] .pm-pupils { animation: look 5s ease-in-out infinite; }
   @keyframes look { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
   .protemon[data-state="reading"] .pm-pupils { animation: scan .9s ease-in-out infinite alternate; }
-  @keyframes scan { from { transform: translate(-5px, 2px); } to { transform: translate(5px, 2px); } }
-  .protemon[data-state="thinking"] .pm-pupils { transform: translate(2px, -4px); }
+  @keyframes scan { from { transform: translate(-4px, 1px); } to { transform: translate(4px, 1px); } }
+  .protemon[data-state="thinking"] .pm-pupils { transform: translate(2px, -3px); }
   .protemon[data-state="thinking"] .pm-orb { animation: pulse .8s ease-in-out infinite; }
-  @keyframes pulse { 0%, 100% { opacity: .5; r: 5; } 50% { opacity: 1; r: 8; } }
+  @keyframes pulse { 0%, 100% { opacity: .5; r: 4.5; } 50% { opacity: 1; r: 7; } }
   .protemon[data-state="alert"] .pm-float { animation: shake .45s ease-in-out 3; }
   @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
-  .protemon[data-state="alert"] .pm-body { fill: url(#pmAlert); }
-  .protemon[data-state="safe"] .pm-body { fill: url(#pmSafe); }
   .protemon[data-state="alert"] .pm-badge { opacity: 1; transform: scale(1.1); }
   .protemon[data-state="alert"] .pm-mouth-o { opacity: 1; } .protemon[data-state="alert"] .pm-mouth { opacity: 0; }
-  .protemon[data-state="alert"] .pm-orb { fill: #ff5a4e; }
   .protemon[data-state="safe"] .pm-check { opacity: 1; transform: scale(1.1); }
   .protemon[data-state="safe"] .pm-mouth-happy { opacity: 1; } .protemon[data-state="safe"] .pm-mouth { opacity: 0; }
-  .protemon[data-state="safe"] .pm-orb { fill: #3ccf6e; }
   .protemon[data-state="stopped"] { filter: grayscale(1) opacity(.75); }
   .protemon[data-state="stopped"] .pm-float { animation: none; }
   .protemon[data-state="stopped"] .pm-lids { animation: none; transform: scaleY(1); }
@@ -146,7 +144,7 @@
     .bar { grid-template-columns: 1fr auto; padding: 10px 16px; }
     .speech { grid-column: 1 / -1; grid-row: 2; max-width: none; }
     .speech::before { display: none; }
-    .protemon { width: 64px; height: 64px; }
+    .protemon { width: 76px; height: 76px; }
     .titles h1 { font-size: 19px; }
     .titles .tagline { font-size: 12px; }
     .right .status { display: none; }
@@ -168,46 +166,71 @@
       <div class="protemon" id="protemon" data-state="watching" title="Protemon, TheWatcher's guardian">
         <svg viewBox="-16 -4 156 134" role="img" aria-label="Protemon, holding a shield">
           <defs>
-            <linearGradient id="pmBody" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="var(--pm-a)"/><stop offset="1" stop-color="var(--pm-b)"/>
-            </linearGradient>
-            <linearGradient id="pmAlert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7e"/><stop offset="1" stop-color="#d22a1e"/></linearGradient>
-            <linearGradient id="pmSafe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0a0"/><stop offset="1" stop-color="#1f9a4c"/></linearGradient>
-            <linearGradient id="pmShield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a21b"/></linearGradient>
+            <radialGradient id="pmPearl" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f1f4fb"/><stop offset=".78" stop-color="#d3d9e8"/><stop offset="1" stop-color="#a9b3c9"/></radialGradient>
+            <radialGradient id="pmPearlBody" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#eef1f8"/><stop offset=".85" stop-color="#c8cfe0"/><stop offset="1" stop-color="#9ca6bd"/></radialGradient>
+            <linearGradient id="pmVisor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25305a"/><stop offset=".55" stop-color="#111833"/><stop offset="1" stop-color="#060914"/></linearGradient>
+            <linearGradient id="pmRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f9bb8"/><stop offset="1" stop-color="#e9edf6"/></linearGradient>
+            <radialGradient id="pmIris" cx=".42" cy=".38" r=".62"><stop offset="0" class="pm-eye-hi"/><stop offset=".5" class="pm-eye-main"/><stop offset="1" class="pm-eye-deep"/></radialGradient>
+            <radialGradient id="pmGlow"><stop offset="0" class="pm-eye-main" stop-opacity=".85"/><stop offset="1" class="pm-eye-main" stop-opacity="0"/></radialGradient>
+            <linearGradient id="pmShield" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#f5b942"/><stop offset="1" stop-color="#c98a12"/></linearGradient>
+            <clipPath id="pmVisorClip"><rect x="30.5" y="29.5" width="59" height="37" rx="18"/></clipPath>
+            <filter id="pmSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
           </defs>
-          <ellipse cx="60" cy="126" rx="34" ry="5" fill="#000" opacity=".12"/>
+          <ellipse cx="60" cy="127" rx="30" ry="4.5" fill="#0b1324" opacity=".22"/>
           <g class="pm-float">
-            <g class="pm-legs" fill="var(--pm-b)">
-              <rect x="40" y="100" width="12" height="18" rx="6"/><rect x="68" y="100" width="12" height="18" rx="6"/>
-              <ellipse cx="45" cy="119" rx="9" ry="4.5"/><ellipse cx="75" cy="119" rx="9" ry="4.5"/>
+            <g class="pm-legs">
+              <rect x="47" y="104" width="11" height="16" rx="5.5" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/><rect x="62" y="104" width="11" height="16" rx="5.5" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+              <path d="M47 114 H58 M62 114 H73" class="pm-glow-stroke" stroke-width="1.8" stroke-linecap="round"/>
+              <ellipse cx="51" cy="121" rx="8.5" ry="4.8" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/><ellipse cx="69" cy="121" rx="8.5" ry="4.8" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+              <ellipse cx="48.5" cy="119" rx="3" ry="1.3" fill="#fff" opacity=".9"/><ellipse cx="66.5" cy="119" rx="3" ry="1.3" fill="#fff" opacity=".9"/>
             </g>
-            <g class="pm-arm-left"><path d="M20 62 Q4 70 2 84" stroke="var(--pm-b)" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="2" cy="86" r="6" fill="var(--pm-b)"/></g>
-            <line x1="60" y1="14" x2="60" y2="4" stroke="var(--pm-b)" stroke-width="3" stroke-linecap="round"/>
-            <circle class="pm-orb" cx="60" cy="4" r="5"/>
-            <path class="pm-body" id="pmBodyPath" d="M60 12 C88 12 104 27 104 52 C104 82 85 102 60 110 C35 102 16 82 16 52 C16 27 32 12 60 12 Z" fill="url(#pmBody)"/>
-            <rect x="28" y="34" width="64" height="38" rx="19" fill="var(--pm-face)"/>
-            <g class="pm-eyes">
-              <ellipse cx="46" cy="52" rx="9" ry="10" fill="#fff"/><ellipse cx="74" cy="52" rx="9" ry="10" fill="#fff"/>
-              <g class="pm-pupils"><circle cx="46" cy="53" r="5" fill="var(--pm-ink)"/><circle cx="74" cy="53" r="5" fill="var(--pm-ink)"/><circle cx="48" cy="51" r="1.6" fill="#fff"/><circle cx="76" cy="51" r="1.6" fill="#fff"/></g>
-              <g class="pm-lids"><ellipse cx="46" cy="52" rx="9.5" ry="10.5"/><ellipse cx="74" cy="52" rx="9.5" ry="10.5"/></g>
+            <g class="pm-arm-left">
+              <rect x="32" y="80" width="10" height="20" rx="5" transform="rotate(22 37 82)" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+              <circle cx="29" cy="101" r="6.2" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
             </g>
-            <path class="pm-mouth" d="M52 66 Q60 69 68 66" stroke="var(--pm-ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <path class="pm-mouth-happy" d="M50 64 Q60 73 70 64" stroke="var(--pm-ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <ellipse class="pm-mouth-o" cx="60" cy="66" rx="3.5" ry="4" fill="var(--pm-ink)"/>
-            <circle cx="60" cy="90" r="5" fill="#fff" opacity=".85"/>
-            <g class="pm-arm-right">
-              <path d="M100 62 Q114 66 116 76" stroke="var(--pm-b)" stroke-width="8" fill="none" stroke-linecap="round"/>
-              <circle cx="116" cy="78" r="6" fill="var(--pm-b)"/>
-              <g class="pm-shield">
-                <path d="M118 58 l18 7 v14 c0 12 -8 20 -18 24 c-10 -4 -18 -12 -18 -24 v-14 z" fill="url(#pmShield)" stroke="#a8740c" stroke-width="2"/>
-                <g class="pm-shield-mark"><path d="M107 78 Q118 68 129 78 Q118 88 107 78 Z" fill="#fff8e1" stroke="#7a5408" stroke-width="2.2"/><circle cx="118" cy="78" r="3.6" fill="#7a5408"/></g>
-                <path class="pm-shield-check" d="M110 81 l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="pm-body" d="M60 76 C80 76 86 89 85 100 C84 110 74 114 60 114 C46 114 36 110 35 100 C34 89 40 76 60 76Z" fill="url(#pmPearlBody)" stroke="#a9b2c7" stroke-width=".6"/>
+            <ellipse cx="52" cy="86" rx="7" ry="3.5" fill="#fff" opacity=".85" filter="url(#pmSoft)"/>
+            <circle cx="60" cy="97" r="6.5" fill="url(#pmGlow)"/><circle cx="60" cy="97" r="2.8" class="pm-glow-fill"/>
+            <line x1="60" y1="21" x2="60" y2="9" stroke="#b6bfd3" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="60" cy="6" r="9" fill="url(#pmGlow)" opacity=".7"/>
+            <circle class="pm-orb" cx="60" cy="6" r="4.5"/>
+            <ellipse cx="60" cy="21" rx="7" ry="3.4" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+            <ellipse cx="20" cy="48" rx="5.5" ry="10" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/><ellipse cx="100" cy="48" rx="5.5" ry="10" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+            <ellipse cx="18.5" cy="48" rx="2.2" ry="5.5" fill="none" class="pm-glow-stroke" stroke-width="1.6"/><ellipse cx="101.5" cy="48" rx="2.2" ry="5.5" fill="none" class="pm-glow-stroke" stroke-width="1.6"/>
+            <rect x="22" y="21" width="76" height="56" rx="27" fill="url(#pmPearl)" stroke="#a3adc4" stroke-width=".7"/>
+            <ellipse cx="44" cy="28" rx="15" ry="4.2" fill="#fff" opacity=".95" filter="url(#pmSoft)" transform="rotate(-10 44 28)"/>
+            <rect x="29" y="28" width="62" height="40" rx="19" fill="url(#pmRim)"/>
+            <rect x="30.5" y="29.5" width="59" height="37" rx="18" fill="url(#pmVisor)"/>
+            <g clip-path="url(#pmVisorClip)">
+              <g class="pm-eyes">
+                <g class="pm-pupils">
+                  <circle cx="47" cy="46" r="12" fill="url(#pmGlow)" opacity=".75"/><circle cx="73" cy="46" r="12" fill="url(#pmGlow)" opacity=".75"/>
+                  <circle cx="47" cy="46" r="8.6" fill="url(#pmIris)"/><circle cx="73" cy="46" r="8.6" fill="url(#pmIris)"/>
+                  <circle cx="47.3" cy="46.6" r="3.7" fill="#0a0f24"/><circle cx="73.3" cy="46.6" r="3.7" fill="#0a0f24"/>
+                  <circle cx="44.3" cy="43" r="2.2" fill="#fff"/><circle cx="70.3" cy="43" r="2.2" fill="#fff"/>
+                  <circle cx="49.8" cy="49.4" r="1" fill="#fff" opacity=".85"/><circle cx="75.8" cy="49.4" r="1" fill="#fff" opacity=".85"/>
+                </g>
+                <g class="pm-lids"><rect x="36" y="33" width="22" height="26" rx="10"/><rect x="62" y="33" width="22" height="26" rx="10"/></g>
               </g>
+              <path class="pm-mouth pm-glow-stroke" d="M56 59.5 Q60 62.5 64 59.5" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <path class="pm-mouth-happy pm-glow-stroke" d="M54 58.5 Q60 65 66 58.5" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <ellipse class="pm-mouth-o pm-glow-stroke" cx="60" cy="60.5" rx="2.6" ry="2.2" fill="none" stroke-width="1.6"/>
+              <path d="M37 37 Q49 32 66 33 Q53 35 41 43 Q37 44 37 37Z" fill="#fff" opacity=".16"/>
+            </g>
+            <g class="pm-arm-right">
+              <rect x="85" y="82" width="10" height="18" rx="5" transform="rotate(-42 90 82)" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+              <g class="pm-shield">
+                <path d="M111 70 l18 7 v14 c0 12 -8 20 -18 24 c-10 -4 -18 -12 -18 -24 v-14 z" fill="url(#pmShield)" stroke="#a8740c" stroke-width="1.6"/>
+                <path d="M111 74 l14 5.5 v11 c0 9 -6 15 -14 18.5" fill="none" stroke="#fff6d6" stroke-width="1.2" opacity=".7"/>
+                <g class="pm-shield-mark"><path d="M100 91 Q111 81 122 91 Q111 101 100 91 Z" fill="#fff8e1" stroke="#7a5408" stroke-width="1.8"/><circle cx="111" cy="91" r="3.4" fill="#7a5408"/></g>
+                <path class="pm-shield-check" d="M103 93 l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <circle cx="96" cy="95" r="6.2" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
             </g>
           </g>
-          <g class="pm-badge"><circle cx="22" cy="20" r="11" fill="#d62a1e"/><text x="22" y="26" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">!</text></g>
-          <g class="pm-check"><circle cx="96" cy="22" r="11" fill="#1f9a4c"/><path d="M90 22 l4 4 l8 -8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
-          <g class="pm-z"><text x="92" y="24" font-size="15" font-weight="800" fill="var(--muted)">z</text><text x="101" y="14" font-size="11" font-weight="800" fill="var(--muted)">z</text></g>
+          <g class="pm-badge"><circle cx="8" cy="14" r="10" fill="#e11d48"/><text x="8" y="20" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>
+          <g class="pm-check"><circle cx="104" cy="14" r="10" fill="#16a34a"/><path d="M98.5 14 l4 4 l7.5 -8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+          <g class="pm-z"><text x="100" y="20" font-size="15" font-weight="800" fill="var(--muted)">z</text><text x="109" y="10" font-size="11" font-weight="800" fill="var(--muted)">z</text></g>
         </svg>
       </div>
       <div class="titles">
