@@ -13,6 +13,7 @@ describe('WhatsApp chat export', () => {
     expect(isWhatsAppExport('27/11/26, 7:02 pm - Asha: hi\n27/11/26, 7:03 pm - Asha: there')).toBe(true);
     expect(isWhatsAppExport('[27/11/26, 7:02:10 PM] Asha: hi\n[27/11/26, 7:03:11 PM] Ravi: hello')).toBe(true);
     expect(isWhatsAppExport('Channel: sms\nFrom: VM-ELECTR\n\nhello')).toBe(false);
+    expect(isWhatsAppExport('')).toBe(false);
   });
 
   it('groups bursts by sender and skips what the protected person wrote', () => {

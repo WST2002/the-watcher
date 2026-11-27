@@ -8,6 +8,7 @@ const LINE =
 /** True when the text looks like a WhatsApp "Export chat" file. */
 export function isWhatsAppExport(raw: string): boolean {
   const lines = raw.split(/\r?\n/).filter(Boolean).slice(0, 8);
+  if (!lines.length) return false;
   return lines.filter(l => LINE.test(l.replace(/^‎/, ''))).length >= Math.min(2, lines.length);
 }
 
