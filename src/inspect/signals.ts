@@ -31,9 +31,15 @@ export function unquoted(text: string): string {
   return text.replace(QUOTED, ' ');
 }
 
-function snippet(text: string, index: number, length = 70): string {
-  const s = text.slice(Math.max(0, index - 10), index + length).replace(/\s+/g, ' ').trim();
-  return s.length > length ? `${s.slice(0, length)}…` : s;
+/** A short quote that starts and ends on whole words. */
+export function snippet(text: string, index: number, length = 70): string {
+  const before = text.slice(Math.max(0, index - 25), index);
+  const lead = /\s(\S*)$/.exec(before);
+  const start = lead ? index - lead[1]!.length : index;
+  const s = text.slice(start, start + length + 20).replace(/\s+/g, ' ').trim();
+  if (s.length <= length) return s;
+  const cut = s.lastIndexOf(' ', length);
+  return `${s.slice(0, cut > length / 2 ? cut : length)}…`;
 }
 
 const NEGATION = /\b(?:never|not|don'?t|won'?t|no one will)\b[^.\n]{0,40}$/i;

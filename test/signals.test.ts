@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadMessage } from '../src/inbox/loader.js';
-import { inspect } from '../src/inspect/signals.js';
+import { inspect, snippet } from '../src/inspect/signals.js';
 import type { Profile } from '../src/profile.js';
 
 const profile: Profile = {
@@ -63,5 +63,15 @@ describe('inspect', () => {
     const m = await loadMessage(new URL('./fixtures/sms-sample.txt', import.meta.url));
     m.from = { name: 'VM-SBIINB' };
     expect(inspect(m, profile).map(s => s.kind)).toContain('trusted-sender');
+  });
+});
+
+describe('snippet', () => {
+  it('starts and ends on whole words', () => {
+    const text = 'Hi Nanu, this is Aman. Please send Rs 25,000 on UPI urgently, I will return it tomorrow without fail, promise.';
+    const s = snippet(text, text.indexOf('gently'), 40);
+    expect(s.startsWith('urgently,')).toBe(true);
+    expect(s).toMatch(/ \S+…$/);
+    expect(text).toContain(s.slice(0, -1));
   });
 });
