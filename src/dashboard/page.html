@@ -51,6 +51,10 @@
   #log .t { color: var(--accent); font-weight: 700; }
   #log .killed, #log .blocked { color: var(--scam); }
   .empty { color: var(--muted); font-size: 14px; }
+  .open { margin-top: 10px; font: 600 13px system-ui, sans-serif; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .written { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .written h3 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+  .written pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 system-ui, "Noto Sans Devanagari", sans-serif; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 </style>
 </head>
 <body>
@@ -87,6 +91,19 @@
   const cards = new Map();
   const count = { all: 0, scam: 0, sus: 0, ok: 0, blocked: 0 };
   const usage = { calls: 0, failed: 0, tokens: 0, cost: 0, ms: 0 };
+  let run = '';
+  const KINDS = [['note', 'Note for the protected person'], ['alert', 'Alert to the trusted contact'], ['complaint', 'Complaint draft (not filed)']];
+
+  async function showWritten(id, el) {
+    const box = el.querySelector('.written');
+    if (!box.hidden) { box.hidden = true; return; }
+    const parts = await Promise.all(KINDS.map(async ([kind, label]) => {
+      const res = await fetch(`/artifact?run=${encodeURIComponent(run)}&kind=${kind}&id=${encodeURIComponent(id)}`);
+      return res.ok ? `<h3>${label}</h3><pre>${esc(await res.text())}</pre>` : '';
+    }));
+    box.innerHTML = parts.join('') || '<p class="empty">Nothing written for this message.</p>';
+    box.hidden = false;
+  }
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const TOOL = { quarantine: 'moved aside', 'write-note': 'note left', 'alert-contact': 'trusted contact alerted', 'draft-complaint': 'complaint drafted', keep: 'kept in inbox' };
@@ -96,7 +113,8 @@
       if (!cards.size) $('cards').innerHTML = '';
       const el = document.createElement('div');
       el.className = 'card';
-      el.innerHTML = `<div class="top"><span class="who"></span><span class="chip pending">checking</span></div><div class="meta"></div><ul class="signs"></ul><div class="done"></div>`;
+      el.innerHTML = `<div class="top"><span class="who"></span><span class="chip pending">checking</span></div><div class="meta"></div><ul class="signs"></ul><div class="done"></div><button type="button" class="open" hidden>See what TheWatcher wrote</button><div class="written" hidden></div>`;
+      el.querySelector('.open').onclick = () => showWritten(id, el);
       $('cards').prepend(el);
       cards.set(id, el);
     }
@@ -150,6 +168,8 @@
       li.textContent = `Model (${e.result?.model}): ${e.reason}`;
       card(e.message).querySelector('.signs').append(li);
     }
+    if (e.type === 'run-start') run = e.run;
+    if (e.type === 'action' && ['write-note', 'alert-contact', 'draft-complaint'].includes(e.tool)) card(e.message).querySelector('.open').hidden = false;
     if (e.type === 'saw') {
       const c = card(e.message);
       c.querySelector('.who').textContent = e.input?.from || e.message;

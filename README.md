@@ -56,6 +56,7 @@ npm run watch
 
 Open <http://127.0.0.1:4317>. TheWatcher checks the inbox, then keeps watching it.
 Copy any message into `demo/inbox/` and watch it appear, get checked and get handled.
+Click **See what TheWatcher wrote** on any card to read the note, the alert and the complaint draft.
 The red **STOP** button stops everything at once, including a model call in flight.
 It leaves a `runs/KILL` file so nothing restarts by accident; delete that file to run again.
 
