@@ -75,13 +75,15 @@ export class Toolbox {
     }));
   }
 
-  alertContact(m: InboxMessage, to: string, body: string): void {
-    this.act('alert-contact', m, { to }, () => {
+  /** Returns false when the guard refused the alert. */
+  alertContact(m: InboxMessage, to: string, body: string): boolean {
+    const sent = this.act('alert-contact', m, { to }, () => {
       assertSandboxRecipient(to, this.profile.contactAddress);
       assertCleanOutbound(body, m);
       const mail = [`To: ${to}`, `Subject: TheWatcher alert for ${this.profile.personName}`, '', body, ''].join('\n');
       return { path: this.write('outbox', `${m.id}.eml`, mail) };
     });
+    return sent !== undefined;
   }
 
   draftComplaint(m: InboxMessage, draft: string): void {

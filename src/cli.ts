@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runInbox } from './agent/run.js';
+import { geminiFromEnv } from './llm/gemini.js';
 import { loadProfile } from './profile.js';
 
 const { values } = parseArgs({
@@ -11,8 +12,15 @@ const { values } = parseArgs({
   },
 });
 
+try {
+  process.loadEnvFile('.env');
+} catch {
+  // No .env: run with rules only.
+}
+const gemini = geminiFromEnv();
 const profile = await loadProfile(resolve(values.profile));
-const result = await runInbox({ inboxDir: resolve(values.inbox), runDir: resolve(values.out), profile });
+console.log(gemini ? `Reviewer: ${gemini.model} (can only raise the alarm)` : 'Reviewer: rules only (set WATCHER_LLM=gemini and GEMINI_API_KEY to add a model)');
+const result = await runInbox({ inboxDir: resolve(values.inbox), runDir: resolve(values.out), profile, ...(gemini ? { gemini } : {}) });
 
 for (const o of result.outcomes) {
   const flag = o.verdict === 'scam' ? 'SCAM      ' : o.verdict === 'suspicious' ? 'SUSPICIOUS' : o.verdict === 'error' ? 'ERROR     ' : 'genuine   ';
