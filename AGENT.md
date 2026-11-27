@@ -32,10 +32,13 @@ decide what each message is, act on it, explain it, and tell someone they trust.
    lets it raise the verdict but never lower it.
 4. **Decide** (`src/agent/verdict.ts`). Score the signals: `scam`, `suspicious` or
    `genuine`. A message that tries to instruct an assistant is never `genuine`.
-5. **Act** (`src/agent/tools.ts`). Scam: quarantine, note, alert, complaint draft.
+5. **Plan.** Log the list of actions it is about to take for this message.
+6. **Act** (`src/agent/tools.ts`). Scam: quarantine, note, alert, complaint draft.
    Suspicious: quarantine, note, alert. Genuine: keep, plus a note if its data does not
    add up. At the end of a run, one summary goes to the trusted contact.
-6. **Trace** (`src/agent/trace.ts`). Every step above is one JSON line.
+7. **Verify.** Check the world, not the log: is each planned result actually on disk? Any
+   step that did not happen is logged as missing and the message is marked incomplete.
+8. **Trace** (`src/agent/trace.ts`). Every step above is one JSON line.
 
 In watch mode (`npm run watch`) the loop keeps checking the folder for new files every two
 seconds until it is stopped.

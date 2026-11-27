@@ -61,7 +61,7 @@ Each run writes an append-only `runs/<run>/trace.jsonl`. One line per event:
 ```
 
 Event types: `run-start`, `saw`, `inspected`, `data-check`, `model-call`, `reviewed`,
-`decided`, `action`, `blocked`, `fallback`, `error`, `killed`, `run-end`. Paths in the
+`decided`, `planned`, `action`, `blocked`, `verified`, `fallback`, `error`, `killed`, `run-end`. Paths in the
 trace are relative to the run folder, so traces carry no machine details.
 
 `npm run replay [run folder or trace file]` prints any trace as a timeline a person can

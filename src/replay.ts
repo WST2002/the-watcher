@@ -25,6 +25,12 @@ export function describe(e: TraceEvent): string {
         return `model said ${String(r.model)}, rules said ${String(r.rules)}, final ${String(r.final)}`;
       case 'decided':
         return `decided ${e.message} is ${String(r.verdict)} (score ${String(r.score)})${r.targetsAssistant ? ', and it tried to instruct the agent' : ''}`;
+      case 'planned':
+        return `planned for ${e.message}: ${((e.result as string[] | undefined) ?? []).join(', ')}`;
+      case 'verified': {
+        const v = e.result as { done: string[]; missing: string[] };
+        return v.missing.length ? `VERIFY FAILED for ${e.message}: not done: ${v.missing.join(', ')}` : `verified ${e.message}: all ${v.done.length} steps done, results on disk`;
+      }
       case 'action':
         return e.tool === 'send-digest' ? 'sent the end-of-run summary to the trusted contact' : `did ${e.tool} for ${e.message}`;
       case 'blocked':
