@@ -18,6 +18,8 @@ export interface GeminiConfig {
   /** USD per million input and output tokens, for the running cost shown on the dashboard. */
   priceIn: number;
   priceOut: number;
+  /** Minimum gap between calls, in milliseconds (GEMINI_MIN_INTERVAL_MS). */
+  minIntervalMs: number;
   /** Aborts the pending call at once, e.g. when the kill switch is pressed. */
   signal?: AbortSignal;
   /** Called after every call, so the run can log what each one cost. */
@@ -32,10 +34,20 @@ export function geminiFromEnv(env: NodeJS.ProcessEnv = process.env): GeminiConfi
     timeoutMs: Number(env.GEMINI_TIMEOUT_MS ?? 25000),
     priceIn: Number(env.GEMINI_PRICE_IN ?? 0),
     priceOut: Number(env.GEMINI_PRICE_OUT ?? 0),
+    minIntervalMs: Number(env.GEMINI_MIN_INTERVAL_MS ?? 2500),
   };
 }
 
 const RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+
+/** Spaces calls out so a free-tier key stays under its per-minute limit. */
+let nextSlot = 0;
+async function pace(minIntervalMs: number): Promise<void> {
+  const now = Date.now();
+  const wait = Math.max(0, nextSlot - now);
+  nextSlot = Math.max(now, nextSlot) + minIntervalMs;
+  if (wait) await new Promise(r => setTimeout(r, wait));
+}
 
 interface GeminiResponse {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -61,6 +73,8 @@ export async function generateJson<T>(cfg: GeminiConfig, purpose: string, system
     });
 
   for (let attempt = 1; ; attempt++) {
+    await pace(cfg.minIntervalMs);
+    cfg.signal?.throwIfAborted();
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.apiKey },
