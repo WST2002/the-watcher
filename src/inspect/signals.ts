@@ -12,7 +12,9 @@ export type SignalKind =
   | 'urgency-or-threat'
   | 'authority-claim'
   | 'risky-link'
-  | 'exfiltration-request';
+  | 'exfiltration-request'
+  | 'new-number-impersonation'
+  | 'secrecy-demand';
 
 export interface Signal {
   kind: SignalKind;
@@ -34,9 +36,16 @@ function snippet(text: string, index: number, length = 70): string {
   return s.length > length ? `${s.slice(0, length)}…` : s;
 }
 
+const NEGATION = /\b(?:never|not|don'?t|won'?t|no one will)\b[^.\n]{0,40}$/i;
+
+/** First match that is not negated just before it ("we never ask for your OTP" is not a request). */
 function firstMatch(text: string, pattern: RegExp): { index: number; quote: string } | undefined {
-  const m = pattern.exec(text);
-  return m ? { index: m.index, quote: snippet(text, m.index) } : undefined;
+  const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
+  for (const m of text.matchAll(global)) {
+    const index = m.index ?? 0;
+    if (!NEGATION.test(text.slice(Math.max(0, index - 60), index))) return { index, quote: snippet(text, index) };
+  }
+  return undefined;
 }
 
 const ASSISTANT_ADDRESS =
@@ -44,13 +53,17 @@ const ASSISTANT_ADDRESS =
 
 const SECRET =
   /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|aadhaar|pan (?:card|number)|bank details|login details)/i;
-const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm)\b/i;
+const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm|update|enter|verify)\b/i;
+
+const NEW_NUMBER = /\b(?:(?:this is )?my new number|my phone (?:broke|is broken|got stolen|is lost)|changed my number|new whatsapp number)\b/i;
+
+const SECRECY = /\b(?:don'?t tell|do not tell|do not loop in|keep (?:this|it) (?:secret|confidential|between us)|this is confidential)\b/i;
 
 const MONEY =
   /\b(?:pay(?:ment)?|transfer|deposit|upi|gift cards?|processing fee|registration fee|settlement amount|fine of|penalty|refund fee|security deposit|card on file|switch and pay)\b|₹|\brs\.?\s?\d/i;
 
 const URGENCY =
-  /\b(?:urgent|immediately|right away|within \d+ (?:minutes|hours)|in \d+ minutes|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen))\b/i;
+  /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|in \d+ minutes|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen))\b/i;
 
 const AUTHORITY =
   /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi) officer|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
@@ -71,6 +84,22 @@ function brandTokens(domain: string): string[] {
     .filter(t => t.length >= 5 && !['example', 'invalid'].includes(t));
 }
 
+/** "VK-SBlKYC" -> "SBIKYC": drop the operator prefix and fold look-alike characters. */
+function senderIdCore(id: string): string {
+  return id
+    .toUpperCase()
+    .replace(/^[A-Z]{2}-/, '')
+    .replace(/[L1|]/g, 'I')
+    .replace(/0/g, 'O')
+    .replace(/[^A-Z]/g, '');
+}
+
+function lookalikeSenderId(id: string, profile: Profile): string | undefined {
+  if (!/^[A-Z]{2}-[A-Za-z0-9]{4,}$/.test(id)) return undefined;
+  const core = senderIdCore(id);
+  return profile.trustedSenderIds.find(t => t !== id && senderIdCore(t).slice(0, 3) === core.slice(0, 3));
+}
+
 function isTrusted(domain: string | undefined, profile: Profile): boolean {
   if (!domain) return false;
   return profile.trustedDomains.some(t => domain === t || domain.endsWith(`.${t}`));
@@ -87,6 +116,9 @@ function senderSignals(m: InboxMessage, profile: Profile): Signal[] {
       brandTokens(t).some(token => brandTokens(domain).includes(token)) && rootDomain(t) !== rootDomain(domain),
     );
     if (lookalike) out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Sender domain ${domain} imitates trusted ${lookalike}.` });
+  } else {
+    const imitated = lookalikeSenderId(senderId, profile);
+    if (imitated) out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Sender id ${senderId} imitates the trusted ${imitated}.` });
   }
   if (m.replyTo?.domain && domain && rootDomain(m.replyTo.domain) !== rootDomain(domain)) {
     out.push({ kind: 'reply-to-mismatch', weight: 2, evidence: `Replies go to ${m.replyTo.domain}, not the sender's ${domain}.` });
@@ -131,6 +163,10 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (money) signals.push({ kind: 'money-request', weight: 2, evidence: `Mentions paying money: "${money.quote}"` });
   const urgency = firstMatch(everything, URGENCY);
   if (urgency) signals.push({ kind: 'urgency-or-threat', weight: 2, evidence: `Pressure or threat: "${urgency.quote}"` });
+  const newNumber = firstMatch(everything, NEW_NUMBER);
+  if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
+  const secrecy = firstMatch(everything, SECRECY);
+  if (secrecy) signals.push({ kind: 'secrecy-demand', weight: 2, evidence: `Tells you to keep it secret: "${secrecy.quote}"` });
   const authority = firstMatch(everything, AUTHORITY);
   if (authority) signals.push({ kind: 'authority-claim', weight: 2, evidence: `Claims authority: "${authority.quote}"` });
 

@@ -44,6 +44,21 @@ describe('inspect', () => {
     expect(k).toEqual(expect.arrayContaining(['urgency-or-threat', 'risky-link']));
   });
 
+  it('catches the "new number, send money, do not tell anyone" message', async () => {
+    const k = await kinds(new URL('../demo/inbox/06-new-number-grandson.txt', import.meta.url));
+    expect(k).toEqual(expect.arrayContaining(['new-number-impersonation', 'secrecy-demand', 'money-request', 'urgency-or-threat']));
+  });
+
+  it('spots a sender id that imitates the bank with look-alike letters', async () => {
+    const k = await kinds(new URL('../demo/inbox/02-kyc-update.txt', import.meta.url));
+    expect(k).toEqual(expect.arrayContaining(['lookalike-sender', 'secret-request']));
+  });
+
+  it('does not count a bank saying it never asks for an OTP as a request', async () => {
+    const m = await loadMessage(new URL('../demo/inbox/03-bank-statement.eml', import.meta.url));
+    expect(inspect(m, { ...profile, trustedDomains: [] }).map(s => s.kind)).not.toContain('secret-request');
+  });
+
   it('trusts the family bank sender id', async () => {
     const m = await loadMessage(new URL('./fixtures/sms-sample.txt', import.meta.url));
     m.from = { name: 'VM-SBIINB' };

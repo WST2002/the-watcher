@@ -2,4 +2,4 @@ Channel: sms
 From: VM-ELECTR
 Date: 2026-11-27T19:40:00+05:30
 
-Dear customer your electricity will be disconnected tonight at 9.30 PM because previous month bill was not updated. Call officer 90000 00000 or update at https://bijli-update.invalid/pay
+Dear customer your electricity will be disconnected tonight at 9.30 PM because previous month bill was not updated. Call officer 00000 00000 or update at https://bijli-update.invalid/pay
