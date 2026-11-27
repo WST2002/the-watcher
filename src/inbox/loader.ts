@@ -141,14 +141,15 @@ export async function loadMessage(file: URL | string): Promise<InboxMessage> {
  * Every message in a file. Most files hold one; a WhatsApp "Export chat" file holds a whole
  * conversation and is split into what each other person sent, skipping the protected person's own lines.
  */
-export async function loadMessages(file: URL | string, profile: Pick<Profile, 'personName'>): Promise<InboxMessage[]> {
+export async function loadMessages(file: URL | string, profile: Pick<Profile, 'personName' | 'selfNames'>): Promise<InboxMessage[]> {
+  const self = [profile.personName, ...(profile.selfNames ?? []), 'You'];
   const path = typeof file === 'string' ? file : fileURLToPath(file);
   const ext = extname(path).toLowerCase();
   if (ext === '.txt' || ext === '.json') {
     const raw = decodeText(await readFile(path));
     const base = basename(path, ext);
-    if (ext === '.txt' && isWhatsAppExport(raw)) return messagesFromExport(raw, base, path, profile.personName).map(withoutZeroWidth);
-    if (ext === '.json' && isInstagramExport(raw)) return messagesFromInstagram(raw, base, path, profile.personName).map(withoutZeroWidth);
+    if (ext === '.txt' && isWhatsAppExport(raw)) return messagesFromExport(raw, base, path, self).map(withoutZeroWidth);
+    if (ext === '.json' && isInstagramExport(raw)) return messagesFromInstagram(raw, base, path, self).map(withoutZeroWidth);
   }
   return [await loadMessage(path)];
 }

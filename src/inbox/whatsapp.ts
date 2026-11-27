@@ -12,6 +12,10 @@ export function isWhatsAppExport(raw: string): boolean {
   return lines.filter(l => LINE.test(l.replace(/^‎/, ''))).length >= Math.min(2, lines.length);
 }
 
+/** What the export writes instead of a photo, voice note or deleted message: nothing to check. */
+const PLACEHOLDER =
+  /^(?:<media omitted>|(?:image|video|audio|sticker|document|gif|contact card) omitted|<attached: [^>]+>|this message was deleted|you deleted this message|null)$/i;
+
 interface ChatLine {
   date: string;
   sender: string;
@@ -32,15 +36,17 @@ function parse(raw: string): ChatLine[] {
  * Splits a chat export into one message per burst: consecutive lines from the same sender.
  * Lines written by the protected person are skipped; only what others sent is checked.
  */
-export function messagesFromExport(raw: string, baseId: string, source: string, self: string): InboxMessage[] {
+export function messagesFromExport(raw: string, baseId: string, source: string, self: string | string[]): InboxMessage[] {
+  const me = new Set([self].flat().map(s => s.toLowerCase()));
   const bursts: ChatLine[] = [];
   let replied = false;
   for (const line of parse(raw)) {
-    if (line.sender.toLowerCase() === self.toLowerCase()) {
+    if (me.has(line.sender.toLowerCase())) {
       replied = true;
       continue;
     }
-    if (/^<media omitted>$/i.test(line.text)) continue;
+    line.text = line.text.replace(/‎/g, '').trim();
+    if (PLACEHOLDER.test(line.text)) continue;
     const last = bursts[bursts.length - 1];
     if (last && last.sender === line.sender && !replied) last.text += `\n${line.text}`;
     else bursts.push({ ...line });

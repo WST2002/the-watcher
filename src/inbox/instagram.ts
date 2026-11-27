@@ -3,7 +3,7 @@ import type { InboxMessage } from './types.js';
 
 interface InstagramThread {
   participants?: { name?: string }[];
-  messages?: { sender_name?: string; timestamp_ms?: number; content?: string }[];
+  messages?: { sender_name?: string; timestamp_ms?: number; content?: string; share?: { link?: string; share_text?: string } }[];
 }
 
 /** True when the JSON looks like a thread from Instagram's "Download your information" export. */
@@ -27,20 +27,29 @@ export function fixExportText(s: string): string {
   return fixed.includes('�') ? s : fixed;
 }
 
+/** Lines Instagram writes about a message rather than the message itself. */
+const NOTICE = /^(?:.{0,60} sent an attachment\.|reacted .{1,12} to your message|liked a message|.{0,60} unsent a message\.?|this message was unsent\.?)$/i;
+
 /**
  * Splits an Instagram DM thread into what each other person sent, burst by burst, oldest
  * first, skipping the protected person's own messages, as for a WhatsApp export.
  */
-export function messagesFromInstagram(raw: string, baseId: string, source: string, self: string): InboxMessage[] {
+export function messagesFromInstagram(raw: string, baseId: string, source: string, self: string | string[]): InboxMessage[] {
+  const me = new Set([self].flat().map(s => s.toLowerCase()));
   const thread = JSON.parse(raw) as InstagramThread;
   const lines = (thread.messages ?? [])
-    .filter(m => typeof m.content === 'string' && m.content.trim())
     .sort((a, b) => (a.timestamp_ms ?? 0) - (b.timestamp_ms ?? 0))
-    .map(m => ({ sender: fixExportText(m.sender_name ?? 'unknown'), text: fixExportText(m.content!.trim()), date: new Date(m.timestamp_ms ?? 0).toISOString() }));
+    .map(m => {
+      const content = fixExportText(m.content?.trim() ?? '');
+      // A shared post or link arrives as "X sent an attachment." with the link beside it.
+      const text = [NOTICE.test(content) ? '' : content, fixExportText(m.share?.share_text ?? ''), m.share?.link ?? ''].filter(Boolean).join('\n');
+      return { sender: fixExportText(m.sender_name ?? 'unknown'), text, date: new Date(m.timestamp_ms ?? 0).toISOString() };
+    })
+    .filter(l => l.text);
   const bursts: { sender: string; text: string; date: string }[] = [];
   let replied = false;
   for (const line of lines) {
-    if (line.sender.toLowerCase() === self.toLowerCase()) {
+    if (me.has(line.sender.toLowerCase())) {
       replied = true;
       continue;
     }

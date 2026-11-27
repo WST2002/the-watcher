@@ -22,6 +22,13 @@ describe('WhatsApp chat export', () => {
     expect(msgs.map(m => m.id)).toEqual(['chat#1', 'chat#2']);
   });
 
+  it('reads a new Android export and an iPhone export, skipping media placeholders and every name the person goes by', () => {
+    const android = '12/11/26, 9:41\u202fpm - +91 98111 22334: Parcel atak gaya hai\n12/11/26, 9:42\u202fpm - Ramesh Kumar: kaunsa?\n12/11/26, 9:43\u202fpm - +91 98111 22334: <Media omitted>';
+    expect(messagesFromExport(android, 'a', 'a.txt', ['Papa', 'Ramesh Kumar']).map(m => m.text)).toEqual(['Parcel atak gaya hai']);
+    const ios = '\u200e[12/11/26, 9:41:05 PM] Riya: dinner?\n\u200e[12/11/26, 9:46:00 PM] Riya: \u200eimage omitted\n\u200e[12/11/26, 9:47:00 PM] Riya: \u200e<attached: 00000012-PHOTO-2026-11-12.jpg>';
+    expect(messagesFromExport(ios, 'i', 'i.txt', 'Papa').map(m => m.text)).toEqual(['dinner?']);
+  });
+
   it('loads the demo export and flags the lottery scam', async () => {
     const p = await loadProfile(fileURLToPath(new URL('../demo/profile.json', import.meta.url)));
     const msgs = await loadMessages(exportFile, p);

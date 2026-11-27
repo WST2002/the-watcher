@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 /** The person TheWatcher protects, the contact it alerts, and the senders it trusts. */
 export interface Profile {
   personName: string;
+  /** Other names the person appears under in chat exports, e.g. their full name. Their own lines are skipped. */
+  selfNames?: string[];
   /** Language for the note to the protected person, e.g. "hi" or "en". */
   language: 'hi' | 'en';
   contactName: string;
@@ -19,6 +21,7 @@ export async function loadProfile(path: string): Promise<Profile> {
   }
   return {
     personName: p.personName,
+    ...(p.selfNames?.length ? { selfNames: p.selfNames } : {}),
     language: p.language ?? 'en',
     contactName: p.contactName,
     contactAddress: p.contactAddress,

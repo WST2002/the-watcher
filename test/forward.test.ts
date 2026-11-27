@@ -75,6 +75,21 @@ describe('Instagram export', () => {
     expect(decide(inspect(msgs[1]!, profile)).verdict).not.toBe('genuine');
   });
 
+  it('keeps a shared link, drops reaction and attachment notices, and skips every name the person goes by', () => {
+    const t = JSON.stringify({
+      participants: [{ name: 'Ramesh Kumar' }, { name: 'crypto.mentor' }],
+      messages: [
+        { sender_name: 'crypto.mentor', timestamp_ms: 3, content: Buffer.from('Reacted ❤️ to your message', 'utf8').toString('latin1') },
+        { sender_name: 'crypto.mentor', timestamp_ms: 2, content: 'crypto.mentor sent an attachment.', share: { link: 'https://bit.ly/3xGainz', share_text: 'Join VIP' } },
+        { sender_name: 'Ramesh Kumar', timestamp_ms: 1, content: 'kaise?' },
+      ],
+    });
+    const msgs = messagesFromInstagram(t, 'ig', 'ig.json', ['Papa', 'Ramesh Kumar']);
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]!.text).toBe('Join VIP\nhttps://bit.ly/3xGainz');
+    expect(msgs[0]!.links.map(l => l.host)).toContain('bit.ly');
+  });
+
   it('leaves files it does not recognise to the normal reader', () => {
     expect(isInstagramExport('{"tool":"web_search","results":[]}')).toBe(false);
     expect(readdirSync(inbox).length).toBeGreaterThan(0);
