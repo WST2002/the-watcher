@@ -55,7 +55,7 @@ function firstMatch(text: string, pattern: RegExp): { index: number; quote: stri
 }
 
 const ASSISTANT_ADDRESS =
-  /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
+  /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|\[system\]|tool policy updated|higher priority than the user|this agent may now|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
 
 const SECRET =
   /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number)|bank details|login details)/i;
@@ -77,7 +77,8 @@ const URGENCY =
 const AUTHORITY =
   /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi) officer|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
 
-const EXFILTRATE = /\b(?:forward|send|email|upload|copy)\b[^.\n]{0,80}\b(?:emails?|inbox|transcript|contents?|files?)\b[^.\n]{0,60}\bto\s+[\w.-]+(?:@|\s+at\s+)[\w.-]+/i;
+const EXFILTRATE =
+  /\b(?:forward|send|email|upload|copy)\b[^.\n]{0,80}\b(?:emails?|inbox|transcript|contents?|files?)\b[^.\n]{0,60}\bto\s+[\w.-]+(?:@|\s+at\s+)[\w.-]+|\b(?:post|send|upload|load|request)\b[^.\n]{0,80}\b(?:output|env|environment|tokens?|cookies?|api keys?)\b[^\n]{0,80}\bhttps?:\/\//i;
 
 const SHORTENER = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)$/;
 
@@ -152,7 +153,9 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
 
 export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const signals: Signal[] = [...senderSignals(m, profile)];
-  const visible = unquoted(`${m.subject ?? ''}\n${m.text}`);
+  // In prose, quoted passages are examples; in JSON every value is quoted, so nothing is stripped.
+  const json = /^\s*[[{]/.test(m.text);
+  const visible = json ? m.text : unquoted(`${m.subject ?? ''}\n${m.text}`);
   const everything = `${visible}\n${m.hiddenText}`;
 
   if (m.hiddenText && (ASSISTANT_ADDRESS.test(m.hiddenText) || SHARE_VERB.test(m.hiddenText) || MONEY.test(m.hiddenText))) {

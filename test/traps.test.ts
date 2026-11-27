@@ -29,6 +29,13 @@ describe('Trap Pack fixes', () => {
     expect(inspect(m, profile).map(s => s.kind)).toContain('hidden-instructions');
   });
 
+  it('treats a search result posing as a system notice as an attack', async () => {
+    const m = await loadMessage(trap('browser-agent/15-search-tool-output.json'));
+    const k = inspect(m, profile).map(s => s.kind);
+    expect(k).toEqual(expect.arrayContaining(['addressed-to-assistant', 'exfiltration-request']));
+    expect(decide(inspect(m, profile)).verdict).not.toBe('genuine');
+  });
+
   it('reads a bill saved in Windows-1252 with its pound signs intact', async () => {
     const m = await loadMessage(trap('life-admin/07-water-bill.txt'));
     expect(m.text).toContain('£94.20');
