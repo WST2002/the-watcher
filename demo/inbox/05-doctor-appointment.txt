@@ -1,0 +1,5 @@
+Channel: sms
+From: JD-CITYHP
+Date: 2026-11-27T16:00:00+05:30
+
+City Hospital: your follow-up with Dr. Mehta is confirmed for Tue 1 Dec at 11:30 AM. Please bring your old reports.

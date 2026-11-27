@@ -1,0 +1,5 @@
+Channel: sms
+From: VK-SBlKYC
+Date: 2026-11-27T11:20:00+05:30
+
+Dear SBI customer, your account will be blocked today due to pending KYC. Update PAN card details now at https://sbi-kyc-update.invalid/login to avoid suspension.
