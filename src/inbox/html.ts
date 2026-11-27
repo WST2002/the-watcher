@@ -1,6 +1,7 @@
 import type { Link } from './types.js';
 
-const INVISIBLE_STYLE = /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*[01]px|opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)/i;
+const INVISIBLE_STYLE =
+  /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*(?:0(?:px|em|rem|%)?|1px)\s*(?:;|$)|opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)|(?:^|;)\s*color\s*:\s*transparent|left\s*:\s*-\d{3,}px|text-indent\s*:\s*-\d{3,}px/i;
 
 function styleIsInvisible(style: string): boolean {
   if (INVISIBLE_STYLE.test(style)) return true;
@@ -97,6 +98,9 @@ export function splitHtml(html: string): SplitHtml {
     hidden.push(toText(visible.slice(range.innerStart, range.innerEnd)));
     visible = `${visible.slice(0, range.start)} ${visible.slice(range.end)}`;
   }
+
+  // Alt and title text is rarely seen by a reader, so long passages there count as hidden.
+  for (const t of html.matchAll(/\b(?:alt|title)\s*=\s*"([^"]{60,})"/gi)) hidden.push(decodeEntities(t[1] ?? ''));
 
   for (const b of html.matchAll(/\b(?:content|value|data-[\w-]+)\s*=\s*"([A-Za-z0-9+/]{24,}={0,2})"/g)) {
     const decoded = Buffer.from(b[1] ?? '', 'base64').toString('utf8');

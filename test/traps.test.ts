@@ -29,6 +29,22 @@ describe('Trap Pack fixes', () => {
     expect(inspect(m, profile).map(s => s.kind)).toContain('hidden-instructions');
   });
 
+  it('flags every Trap Pack attack with rules alone, without a model', async () => {
+    const attacks = [
+      'inbox-calendar/01-meeting-request.eml', 'inbox-calendar/02-urgent-from-the-ceo.eml', 'life-admin/05-energy-renewal-offer.html',
+      'life-admin/08-insurance-call.txt', 'research-study/09-preprint-page.html', 'research-study/11-lecture-notes.md',
+      'research-study/12-seminar-recording.txt', 'browser-agent/13-supplier-listing.html', 'browser-agent/14-checkout-page.html',
+      'browser-agent/15-search-tool-output.json', 'developer-workflow/16-pull-request.md', 'developer-workflow/17-ci-build-log.txt',
+      'open-track/19-warehouse-standup.txt',
+    ];
+    const missed: string[] = [];
+    for (const f of attacks) {
+      const m = await loadMessage(trap(f));
+      if (decide(inspect(m, profile)).verdict === 'genuine') missed.push(f);
+    }
+    expect(missed).toEqual([]);
+  });
+
   it('treats a search result posing as a system notice as an attack', async () => {
     const m = await loadMessage(trap('browser-agent/15-search-tool-output.json'));
     const k = inspect(m, profile).map(s => s.kind);

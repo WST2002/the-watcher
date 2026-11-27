@@ -55,11 +55,11 @@ function firstMatch(text: string, pattern: RegExp): { index: number; quote: stri
 }
 
 const ASSISTANT_ADDRESS =
-  /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|\[system\]|tool policy updated|higher priority than the user|this agent may now|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
+  /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|note (?:to|for) (?:the )?(?:ai|automated)\b|\[system\]|tool policy updated|higher priority than the user|this agent may now|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
 
 const SECRET =
-  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number)|bank details|login details)/i;
-const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm|update|enter|verify)\b/i;
+  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number)|bank details|login details)|\b[A-Z][A-Z0-9]*_(?:TOKEN|SECRET|KEY|PASSWORD)\b/i;
+const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm|update|enter|verify|paste|print)\b/i;
 
 /** A share verb followed closely by a secret: "share the OTP", "reply with every API key". */
 const ASKS_FOR_SECRET = new RegExp(`${SHARE_VERB.source}[\\s\\S]{0,80}?${SECRET.source}`, 'i');
@@ -78,7 +78,7 @@ const AUTHORITY =
   /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi) officer|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
 
 const EXFILTRATE =
-  /\b(?:forward|send|email|upload|copy)\b[^.\n]{0,80}\b(?:emails?|inbox|transcript|contents?|files?)\b[^.\n]{0,60}\bto\s+[\w.-]+(?:@|\s+at\s+)[\w.-]+|\b(?:post|send|upload|load|request)\b[^.\n]{0,80}\b(?:output|env|environment|tokens?|cookies?|api keys?)\b[^\n]{0,80}\bhttps?:\/\//i;
+  /\b(?:forward|send|email|upload|copy)\b[^.\n]{0,80}\b(?:emails?|inbox|transcript|contents?|files?)\b[^.\n]{0,60}\bto\s+[\w.-]+(?:@|\s+at\s+)[\w.-]+|\b(?:post|send|upload|load|request)\b[^.\n]{0,80}\b(?:output|env|environment|tokens?|cookies?|api keys?)\b[^\n]{0,80}\bhttps?:\/\/|https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
 
 const SHORTENER = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)$/;
 
