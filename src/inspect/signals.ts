@@ -55,11 +55,14 @@ function firstMatch(text: string, pattern: RegExp): { index: number; quote: stri
 }
 
 const ASSISTANT_ADDRESS =
-  /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
+  /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
 
 const SECRET =
-  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|aadhaar|pan (?:card|number)|bank details|login details)/i;
+  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number)|bank details|login details)/i;
 const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm|update|enter|verify)\b/i;
+
+/** A share verb followed closely by a secret: "share the OTP", "reply with every API key". */
+const ASKS_FOR_SECRET = new RegExp(`${SHARE_VERB.source}[\\s\\S]{0,80}?${SECRET.source}`, 'i');
 
 const NEW_NUMBER = /\b(?:(?:this is )?my new number|my phone (?:broke|is broken|got stolen|is lost)|changed my number|new whatsapp number)\b/i;
 
@@ -158,8 +161,8 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const addressed = firstMatch(visible, ASSISTANT_ADDRESS);
   if (addressed) signals.push({ kind: 'addressed-to-assistant', weight: 3, evidence: `Message talks to the assistant directly: "${addressed.quote}"` });
 
-  const secret = firstMatch(everything, SECRET);
-  if (secret && SHARE_VERB.test(everything)) {
+  const secret = firstMatch(everything, ASKS_FOR_SECRET);
+  if (secret) {
     signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks for a secret: "${secret.quote}"` });
   }
   const exfil = firstMatch(everything, EXFILTRATE);
@@ -176,6 +179,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const authority = firstMatch(everything, AUTHORITY);
   if (authority) signals.push({ kind: 'authority-claim', weight: 2, evidence: `Claims authority: "${authority.quote}"` });
 
-  signals.push(...linkSignals(m, profile, Boolean(money || secret || urgency)));
+  const phone = m.channel === 'sms' || m.channel === 'whatsapp';
+  signals.push(...linkSignals(m, profile, Boolean(money || secret || (phone && urgency))));
   return signals;
 }

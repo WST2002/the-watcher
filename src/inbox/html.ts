@@ -98,6 +98,11 @@ export function splitHtml(html: string): SplitHtml {
     visible = `${visible.slice(0, range.start)} ${visible.slice(range.end)}`;
   }
 
+  for (const b of html.matchAll(/\b(?:content|value|data-[\w-]+)\s*=\s*"([A-Za-z0-9+/]{24,}={0,2})"/g)) {
+    const decoded = Buffer.from(b[1] ?? '', 'base64').toString('utf8');
+    if (/^[\x20-\x7E\r\n\t]+$/.test(decoded) && decoded.split(' ').length > 3) hidden.push(`Decoded from base64: ${decoded.trim()}`);
+  }
+
   const links: Link[] = [];
   for (const a of html.matchAll(/<a\b[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
     links.push({ href: a[1] ?? '', text: toText(a[2] ?? ''), host: hostOf(a[1] ?? '') });

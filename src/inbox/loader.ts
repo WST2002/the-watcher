@@ -100,9 +100,35 @@ function documentChannel(ext: string, raw: string): Channel {
   return 'document';
 }
 
+/** UTF-8 if the bytes are valid UTF-8, otherwise Windows-1252, which is what mislabelled files usually are. */
+export function decodeText(bytes: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+const ZERO_WIDTH = /[​-‍⁠﻿]/g;
+const HAS_ZERO_WIDTH = /[​-‍⁠﻿]/;
+
+/** Zero-width characters can split words so filters miss them. Strip them, and treat the lines they hid as hidden text. */
+function withoutZeroWidth(m: InboxMessage): InboxMessage {
+  if (!HAS_ZERO_WIDTH.test(m.text)) return m;
+  const hidden = m.text
+    .split('\n')
+    .filter(line => HAS_ZERO_WIDTH.test(line))
+    .map(line => line.replace(ZERO_WIDTH, ''));
+  return { ...m, text: m.text.replace(ZERO_WIDTH, ''), hiddenText: [m.hiddenText, ...hidden].filter(Boolean).join('\n') };
+}
+
 export async function loadMessage(file: URL | string): Promise<InboxMessage> {
+  return withoutZeroWidth(await parseFile(file));
+}
+
+async function parseFile(file: URL | string): Promise<InboxMessage> {
   const path = typeof file === 'string' ? file : fileURLToPath(file);
-  const raw = await readFile(path, 'utf8');
+  const raw = decodeText(await readFile(path));
   const ext = extname(path).toLowerCase();
   const id = basename(path, ext);
   if (ext === '.eml') return fromEmail(raw, id, path);
