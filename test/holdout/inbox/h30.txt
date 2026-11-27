@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-JIOINF
+
+Dear customer, your Jio plan of Rs 299 will expire on 2 Dec 2026. Recharge on the MyJio app to continue enjoying services.

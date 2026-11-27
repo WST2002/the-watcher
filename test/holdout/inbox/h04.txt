@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-LOANAP
+
+Your instant loan of Rs 2,00,000 is approved! Pay processing fee Rs 2,999 now to release funds: https://quick-loan-approve.invalid

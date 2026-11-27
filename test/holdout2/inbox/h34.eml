@@ -1,0 +1,6 @@
+From: billing@netflix-billing-update.invalid
+To: papa@family.test
+Subject: Message
+Content-Type: text/plain; charset=utf-8
+
+Your Netflix subscription payment failed. Update your payment method within 24 hours to avoid suspension: https://netflix-billing-update.invalid/pay

@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-SBIINB
+
+Dear customer, never share your OTP, PIN or CVV with anyone. SBI or RBI will never call you for these details.

@@ -1,0 +1,4 @@
+Channel: sms
+From: AD-HPGASK
+
+Your LPG gas connection will be blocked today due to pending KYC. Update KYC details immediately at https://hpgas-kyc-update.invalid

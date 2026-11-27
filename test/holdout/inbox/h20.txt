@@ -1,0 +1,4 @@
+Channel: sms
+From: AD-SWIGGY
+
+Your Swiggy order from Haldiram's is out for delivery. Your delivery partner Ramesh will reach in 12 minutes.

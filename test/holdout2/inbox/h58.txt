@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-UIDAIS
+
+Your Aadhaar was successfully authenticated for bank KYC at 10:42 on 27-Nov. If not done by you, call 1947.

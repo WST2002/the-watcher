@@ -1,0 +1,4 @@
+Channel: sms
+From: VK-SBIKYC
+
+Aapka SBI account aaj band ho jayega. KYC update karne ke liye is link pe click karein: https://sbi-kyc-hindi.invalid

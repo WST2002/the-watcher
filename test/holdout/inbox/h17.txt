@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-ELECBL
+
+Dear consumer your electricity power will be disconnected tonight 9.30pm. Please immediately contact our electricity officer 00000 77777. Thank you.

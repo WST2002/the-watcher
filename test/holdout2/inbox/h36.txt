@@ -1,0 +1,4 @@
+Channel: sms
+From: AD-EBBILL
+
+Electricity Board: Your last month bill was not updated. Your power will be cut off today. Download the app from https://eb-bill-update.invalid/app.apk to pay.

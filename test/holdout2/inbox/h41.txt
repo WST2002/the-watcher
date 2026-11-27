@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-CRDALT
+
+Your credit card ending 4421 has been charged Rs 49,999. If not done by you, call our helpline 00000 99999 immediately to cancel.

@@ -1,0 +1,4 @@
+Channel: sms
+From: JM-AMZREF
+
+Amazon: A refund of Rs 3,450 is pending for your order. To receive it, verify your card details at https://amzn-refund-help.invalid within 24 hours.

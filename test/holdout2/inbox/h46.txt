@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-JIOKYC
+
+Your Jio SIM will be blocked in 24 hours as your eKYC is incomplete. Share the OTP you receive with our executive to complete eKYC.

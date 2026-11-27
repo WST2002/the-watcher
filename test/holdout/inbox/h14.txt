@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-TRAIIX
+
+TRAI: Your mobile number will be disconnected in 2 hours due to illegal activity. Press 1 to talk to the cyber crime officer.

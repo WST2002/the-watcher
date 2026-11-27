@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-AMAZON
+
+Arriving today: your Amazon package with Philips trimmer will be delivered by 8 PM. Track at https://amazon.example.in/track

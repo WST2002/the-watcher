@@ -1,0 +1,4 @@
+Channel: sms
+From: VK-UIDAIX
+
+Your Aadhaar will be deactivated today because it is not linked with PAN. Link now: https://aadhaar-pan-link-now.invalid and confirm your OTP.

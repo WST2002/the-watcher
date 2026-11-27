@@ -1,0 +1,4 @@
+Channel: sms
+From: JD-CITYHP
+
+City Hospital: your lab reports for 26 Nov are ready. Collect from counter 3 or download from the hospital app.

@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-IRCTCi
+
+Your refund of Rs 1,245 for cancelled ticket PNR 4521889123 has been processed to your original payment method.

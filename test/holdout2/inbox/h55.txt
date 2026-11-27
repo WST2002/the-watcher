@@ -1,0 +1,4 @@
+Channel: sms
+From: JD-CITYHP
+
+City Hospital: Dr. Mehta's OPD on 1 Dec is cancelled. Your appointment is moved to 2 Dec at 11:30 AM.

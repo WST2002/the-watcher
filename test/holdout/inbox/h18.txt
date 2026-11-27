@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-SBIINB
+
+OTP for login to SBI YONO is 482913. Valid for 5 minutes. Do not share this OTP with anyone. SBI never asks for OTP.

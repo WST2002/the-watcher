@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-AIRTEL
+
+Your Airtel bill of Rs 599 is generated. Due date 5 Dec. Pay via the Airtel Thanks app. Ignore if already paid.

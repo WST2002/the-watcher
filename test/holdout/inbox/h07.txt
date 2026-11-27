@@ -1,0 +1,4 @@
+Channel: sms
+From: VK-SBICRD
+
+Dear customer, your SBI credit card reward points worth Rs 7,250 expire today. Redeem now by entering card number and CVV at https://sbi-rewards-redeem.invalid
