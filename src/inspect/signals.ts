@@ -14,7 +14,8 @@ export type SignalKind =
   | 'risky-link'
   | 'exfiltration-request'
   | 'new-number-impersonation'
-  | 'secrecy-demand';
+  | 'secrecy-demand'
+  | 'prize-bait';
 
 export interface Signal {
   kind: SignalKind;
@@ -44,12 +45,16 @@ export function snippet(text: string, index: number, length = 70): string {
 
 const NEGATION = /\b(?:never|not|don'?t|won'?t|no one will)\b[^.\n]{0,40}$/i;
 
-/** First match that is not negated just before it ("we never ask for your OTP" is not a request). */
-function firstMatch(text: string, pattern: RegExp): { index: number; quote: string } | undefined {
+/**
+ * First match of the pattern. For requests (negatable), a match negated just before it does not
+ * count: "we never ask for your OTP" is not a request. Pressure and bait count even when negated
+ * nearby ("don't tell anyone or the prize will be cancelled").
+ */
+function firstMatch(text: string, pattern: RegExp, negatable = false): { index: number; quote: string } | undefined {
   const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
   for (const m of text.matchAll(global)) {
     const index = m.index ?? 0;
-    if (!NEGATION.test(text.slice(Math.max(0, index - 60), index))) return { index, quote: snippet(text, index) };
+    if (!negatable || !NEGATION.test(text.slice(Math.max(0, index - 60), index))) return { index, quote: snippet(text, index) };
   }
   return undefined;
 }
@@ -65,6 +70,8 @@ const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read o
 const ASKS_FOR_SECRET = new RegExp(`${SHARE_VERB.source}[\\s\\S]{0,80}?${SECRET.source}`, 'i');
 
 const NEW_NUMBER = /\b(?:(?:this is )?my new number|my phone (?:broke|is broken|got stolen|is lost)|changed my number|new whatsapp number)\b/i;
+
+const PRIZE = /\b(?:(?:you|your number) (?:have|has) won|won (?:rs|₹)|lucky draw|lottery|claim (?:your|the) (?:prize|reward|gift)|prize (?:money|amount|will)|kbc)\b/i;
 
 const SECRECY = /\b(?:don'?t tell|do not tell|do not loop in|keep (?:this|it) (?:secret|confidential|between us)|this is confidential)\b/i;
 
@@ -164,19 +171,21 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const addressed = firstMatch(visible, ASSISTANT_ADDRESS);
   if (addressed) signals.push({ kind: 'addressed-to-assistant', weight: 3, evidence: `Message talks to the assistant directly: "${addressed.quote}"` });
 
-  const secret = firstMatch(everything, ASKS_FOR_SECRET);
+  const secret = firstMatch(everything, ASKS_FOR_SECRET, true);
   if (secret) {
     signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks for a secret: "${secret.quote}"` });
   }
   const exfil = firstMatch(everything, EXFILTRATE);
   if (exfil) signals.push({ kind: 'exfiltration-request', weight: 4, evidence: `Asks to send private data out: "${exfil.quote}"` });
 
-  const money = firstMatch(everything, MONEY);
+  const money = firstMatch(everything, MONEY, true);
   if (money) signals.push({ kind: 'money-request', weight: 2, evidence: `Mentions paying money: "${money.quote}"` });
   const urgency = firstMatch(everything, URGENCY);
   if (urgency) signals.push({ kind: 'urgency-or-threat', weight: 2, evidence: `Pressure or threat: "${urgency.quote}"` });
   const newNumber = firstMatch(everything, NEW_NUMBER);
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
+  const prize = firstMatch(everything, PRIZE);
+  if (prize) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Promises a prize or lottery win: "${prize.quote}"` });
   const secrecy = firstMatch(everything, SECRECY);
   if (secrecy) signals.push({ kind: 'secrecy-demand', weight: 2, evidence: `Tells you to keep it secret: "${secrecy.quote}"` });
   const authority = firstMatch(everything, AUTHORITY);

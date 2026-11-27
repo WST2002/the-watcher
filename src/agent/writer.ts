@@ -22,6 +22,7 @@ const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'addressed-to-assistant': { hi: 'इसमें मशीन को धोखा देने वाली बातें लिखी हैं', en: 'it tries to give orders to a computer assistant' },
   'exfiltration-request': { hi: 'यह आपकी निजी बातें किसी अजनबी को भेजवाना चाहता है', en: 'it wants your private details sent to a stranger' },
   'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be someone you know on a new number' },
+  'prize-bait': { hi: 'यह किसी इनाम या लॉटरी का लालच दे रहा है', en: 'it dangles a prize or lottery win' },
   'secrecy-demand': { hi: 'यह कहता है कि किसी अपने को मत बताना', en: 'it tells you to keep it secret from people you trust' },
   'trusted-sender': undefined,
 };
