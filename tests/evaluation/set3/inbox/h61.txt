@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-PMKISN
+
+PM Kisan: your 15th installment of Rs 2,000 is on hold. Update your bank details to receive it: https://pmkisan-update.invalid

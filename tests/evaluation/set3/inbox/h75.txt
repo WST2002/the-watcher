@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-TAXREF
+
+Income tax refund of Rs 9,850 approved. Your account number is incorrect. Update it here within today: https://itr-refund-update.invalid

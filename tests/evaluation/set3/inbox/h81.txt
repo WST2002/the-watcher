@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-BLUDRT
+
+Blue Dart: your shipment 50812234 will be delivered today between 2 PM and 6 PM. No action needed.

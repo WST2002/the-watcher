@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-PHONPE
+
+You paid Rs 450 to Sharma General Store via PhonePe UPI. UPI Ref 6623910. If not done by you, report in the app.

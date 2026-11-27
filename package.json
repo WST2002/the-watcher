@@ -10,7 +10,8 @@
     "start": "tsx src/cli.ts",
     "watch": "tsx src/cli.ts --watch",
     "trap-pack": "tsx tests/trap-pack/run.ts",
-    "replay": "tsx src/replay.ts"
+    "replay": "tsx src/replay.ts",
+    "eval": "tsx tests/evaluation/run.ts"
   },
   "engines": {
     "node": ">=20.12"

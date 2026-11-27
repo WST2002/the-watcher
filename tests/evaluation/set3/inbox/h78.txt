@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-SBIINB
+
+482913 is your OTP for a transaction of Rs 1,499.00 at AMAZON. Valid for 3 minutes. Do not share it with anyone. -SBI

@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-JIOINF
+
+Data usage alert: you have used 90% of your daily 2GB data. Speed will reduce after 100%. Recharge on MyJio for more data.

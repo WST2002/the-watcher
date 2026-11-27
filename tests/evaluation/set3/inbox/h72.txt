@@ -1,0 +1,4 @@
+Channel: sms
+From: AD-TATAPW
+
+Your Tata Power bill payment of Rs 1,250 failed. Pay again now or your supply will be disconnected tonight. Contact our officer at 00000 44444.

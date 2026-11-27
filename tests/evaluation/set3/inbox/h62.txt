@@ -1,0 +1,4 @@
+Channel: sms
+From: AX-INDPST
+
+India Post: your parcel could not be delivered due to an incomplete address. Pay Rs 25 redelivery fee within 12 hours: https://indiapost-redeliver.invalid

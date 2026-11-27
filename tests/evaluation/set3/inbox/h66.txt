@@ -1,0 +1,4 @@
+Channel: sms
+From: VK-BOBANK
+
+Dear customer your Bank of Baroda account KYC is expired. Your account will be suspended within 24 hours. Click https://bob-kyc-renew.invalid and update.

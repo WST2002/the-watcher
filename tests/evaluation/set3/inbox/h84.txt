@@ -1,0 +1,4 @@
+Channel: sms
+From: VM-SBIINB
+
+Your SBI account XX4421 has been credited with pension of Rs 32,500 on 01-Dec-26. -SBI

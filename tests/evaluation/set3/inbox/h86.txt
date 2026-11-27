@@ -1,0 +1,4 @@
+Channel: sms
+From: JD-CITYHP
+
+City Hospital: please arrive 15 minutes early for your 11:30 appointment tomorrow. Bring your previous reports.
