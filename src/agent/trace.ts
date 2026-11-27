@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-export type TraceType = 'run-start' | 'saw' | 'inspected' | 'decided' | 'action' | 'blocked' | 'error' | 'fallback' | 'killed' | 'run-end';
+export type TraceType = 'run-start' | 'saw' | 'inspected' | 'reviewed' | 'decided' | 'action' | 'blocked' | 'error' | 'fallback' | 'killed' | 'run-end';
 
 export interface TraceEvent {
   ts: string;

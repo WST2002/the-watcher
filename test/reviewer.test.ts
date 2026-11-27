@@ -1,0 +1,40 @@
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { combine, review } from '../src/agent/reviewer.js';
+import { loadMessage } from '../src/inbox/loader.js';
+import { inspect } from '../src/inspect/signals.js';
+import { geminiFromEnv } from '../src/llm/gemini.js';
+import { loadProfile } from '../src/profile.js';
+
+describe('combine', () => {
+  it('lets the model raise the alarm', () => {
+    expect(combine('genuine', 'suspicious')).toBe('suspicious');
+    expect(combine('suspicious', 'scam')).toBe('scam');
+  });
+
+  it('never lets the model lower it', () => {
+    expect(combine('scam', 'genuine')).toBe('scam');
+    expect(combine('suspicious', 'genuine')).toBe('suspicious');
+  });
+
+  it('keeps the rule verdict when there is no model', () => {
+    expect(combine('suspicious')).toBe('suspicious');
+  });
+});
+
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
+} catch {
+  // No .env: the live test below is skipped.
+}
+const gemini = geminiFromEnv();
+
+describe.skipIf(!gemini)('review with the live model', () => {
+  it('calls the digital arrest message a scam', async () => {
+    const m = await loadMessage(fileURLToPath(new URL('../demo/inbox/01-digital-arrest.txt', import.meta.url)));
+    const p = await loadProfile(fileURLToPath(new URL('../demo/profile.json', import.meta.url)));
+    const r = await review(gemini!, m, inspect(m, p));
+    expect(r.verdict).toBe('scam');
+    expect(r.reasons.length).toBeGreaterThan(0);
+  }, 60000);
+});
