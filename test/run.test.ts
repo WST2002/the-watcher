@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +41,20 @@ describe('runInbox', () => {
     const trace = readFileSync(join(runDir, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as { type: string });
     expect(trace[0]?.type).toBe('run-start');
     expect(trace.at(-1)?.type).toBe('run-end');
+  });
+
+  it('keeps watching and catches a message that arrives later, until stopped', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const box = mkdtempSync(join(tmpdir(), 'watcher-inbox-'));
+    const stop = new AbortController();
+    const running = runInbox({ inboxDir: box, runDir: out, profile, watchMs: 200, signal: stop.signal });
+    await new Promise(r => setTimeout(r, 300));
+    copyFileSync(join(inbox, '02-urgent-from-the-ceo.eml'), join(box, 'late.eml'));
+    await new Promise(r => setTimeout(r, 900));
+    stop.abort();
+    const r = await running;
+    expect(r.killed).toBe(true);
+    expect(r.outcomes).toEqual([expect.objectContaining({ id: 'late', verdict: 'scam' })]);
   });
 
   it('stops at once when the kill switch is pressed', async () => {

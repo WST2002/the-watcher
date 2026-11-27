@@ -2,6 +2,8 @@ export interface GeminiConfig {
   apiKey: string;
   model: string;
   timeoutMs: number;
+  /** Aborts the pending call at once, e.g. when the kill switch is pressed. */
+  signal?: AbortSignal;
 }
 
 export function geminiFromEnv(env: NodeJS.ProcessEnv = process.env): GeminiConfig | undefined {
@@ -24,7 +26,7 @@ export async function generateJson<T>(cfg: GeminiConfig, system: string, user: s
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.apiKey },
       body,
-      signal: AbortSignal.timeout(cfg.timeoutMs),
+      signal: cfg.signal ? AbortSignal.any([AbortSignal.timeout(cfg.timeoutMs), cfg.signal]) : AbortSignal.timeout(cfg.timeoutMs),
     });
     if (res.ok) {
       const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };

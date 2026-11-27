@@ -22,6 +22,8 @@ export interface RunOptions {
   gemini?: GeminiConfig;
   signal?: AbortSignal;
   onTrace?: (t: Trace) => void;
+  /** Keep watching the inbox for new messages, checking every this many milliseconds, until killed. */
+  watchMs?: number;
 }
 
 export interface MessageOutcome {
@@ -37,10 +39,11 @@ export interface RunResult {
   killed: boolean;
 }
 
-async function words(writer: Writer, trace: Trace, m: InboxMessage, kind: 'personNote' | 'contactAlert', d: Decision, p: Profile): Promise<string> {
+async function words(writer: Writer, trace: Trace, kill: KillSwitch, m: InboxMessage, kind: 'personNote' | 'contactAlert', d: Decision, p: Profile): Promise<string> {
   try {
     return await writer[kind](m, d, p);
   } catch (e) {
+    kill.check();
     trace.log('fallback', { message: m.id, tool: writer.name, reason: `${kind} failed (${(e as Error).message}); used templates` });
     return templateWriter[kind](m, d, p);
   }
@@ -71,6 +74,7 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
       trace.log('reviewed', { message: m.id, tool: `gemini:${gemini.model}`, result: { model: r.verdict, rules: d.verdict, final }, reason: r.reasons.join(' ') });
       d.verdict = final;
     } catch (e) {
+      kill.check();
       trace.log('fallback', { message: m.id, tool: `gemini:${gemini.model}`, reason: `Review failed (${(e as Error).message}); kept the rule verdict` });
     }
   }
@@ -86,15 +90,27 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   }
   tools.quarantine(m);
   kill.check();
-  tools.writeNote(m, await words(writer, trace, m, 'personNote', d, p));
+  tools.writeNote(m, await words(writer, trace, kill, m, 'personNote', d, p));
   kill.check();
-  const sent = tools.alertContact(m, p.contactAddress, await words(writer, trace, m, 'contactAlert', d, p));
+  const sent = tools.alertContact(m, p.contactAddress, await words(writer, trace, kill, m, 'contactAlert', d, p));
   if (!sent && writer !== templateWriter) {
     trace.log('fallback', { message: m.id, tool: writer.name, reason: 'Model-written alert was blocked by the guard; sent the template alert instead' });
     tools.alertContact(m, p.contactAddress, await templateWriter.contactAlert(m, d, p));
   }
   if (d.verdict === 'scam') tools.draftComplaint(m, complaintDraft(m, d, p));
   return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant };
+}
+
+function sleep(ms: number, kill: KillSwitch): Promise<void> {
+  return new Promise(resolve => {
+    const started = Date.now();
+    const tick = setInterval(() => {
+      if (kill.pressed || Date.now() - started >= ms) {
+        clearInterval(tick);
+        resolve();
+      }
+    }, 200);
+  });
 }
 
 /** Reads every message in the inbox, decides on each one and acts, with no human in the loop. */
@@ -105,29 +121,41 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   o.onTrace?.(trace);
   const kill = new KillSwitch(join(o.runDir, 'KILL'), o.signal);
   const tools = new Toolbox(runDir, o.profile, trace, kill);
-  const writer = o.gemini ? geminiWriter(o.gemini) : templateWriter;
-  const files = readdirSync(o.inboxDir).filter(f => INBOX_FILES.test(f)).sort();
-  trace.log('run-start', { input: { inbox: o.inboxDir, messages: files.length, writer: writer.name, reviewer: o.gemini ? `gemini:${o.gemini.model}` : 'rules only' } });
-  const ctx: Context = { p: o.profile, tools, trace, writer, kill, ...(o.gemini ? { gemini: o.gemini } : {}) };
+  const gemini = o.gemini ? { ...o.gemini, ...(o.signal ? { signal: o.signal } : {}) } : undefined;
+  const writer = gemini ? geminiWriter(gemini) : templateWriter;
+  const ctx: Context = { p: o.profile, tools, trace, writer, kill, ...(gemini ? { gemini } : {}) };
+  trace.log('run-start', {
+    input: { inbox: o.inboxDir, writer: writer.name, reviewer: gemini ? `gemini:${gemini.model}` : 'rules only', watching: Boolean(o.watchMs) },
+  });
 
   const outcomes: MessageOutcome[] = [];
+  const seen = new Set<string>();
   let killed = false;
-  for (const f of files) {
-    try {
-      kill.check();
-      const m = await loadMessage(join(o.inboxDir, f));
-      outcomes.push(await handle(m, ctx));
-    } catch (e) {
-      if (e instanceof Killed) {
-        trace.log('killed', { reason: e.message });
-        killed = true;
-        break;
+  try {
+    for (;;) {
+      const files = readdirSync(o.inboxDir).filter(f => INBOX_FILES.test(f) && !seen.has(f)).sort();
+      for (const f of files) {
+        seen.add(f);
+        kill.check();
+        try {
+          outcomes.push(await handle(await loadMessage(join(o.inboxDir, f)), ctx));
+        } catch (e) {
+          if (e instanceof Killed) throw e;
+          trace.log('error', { message: f, reason: (e as Error).message });
+          outcomes.push({ id: f, verdict: 'error' });
+        }
       }
-      trace.log('error', { message: f, reason: (e as Error).message });
-      outcomes.push({ id: f, verdict: 'error' });
+      if (!o.watchMs) break;
+      await sleep(o.watchMs, kill);
+      kill.check();
     }
+  } catch (e) {
+    if (!(e instanceof Killed)) throw e;
+    trace.log('killed', { reason: e.message });
+    killed = true;
   }
-  writeFileSync(join(runDir, 'summary.json'), `${JSON.stringify({ run, killed, outcomes }, null, 2)}\n`);
+  writeFileSync(join(runDir, 'summary.json'), `${JSON.stringify({ run, killed, outcomes }, null, 2)}
+`);
   trace.log('run-end', { result: { handled: outcomes.length, killed } });
   return { run, outcomes, killed };
 }
