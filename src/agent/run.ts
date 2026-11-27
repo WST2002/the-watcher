@@ -79,7 +79,8 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
     kill.check();
     try {
       const r = await review(gemini, m, signals);
-      const f = finalVerdict(d.verdict, signals.some(s => s.weight > 0), r.verdict);
+      const evidence = signals.reduce((sum, s) => sum + Math.max(0, s.weight), 0);
+      const f = finalVerdict(d.verdict, evidence, signals.some(s => s.kind === 'trusted-sender'), r.verdict);
       trace.log('reviewed', {
         message: m.id,
         tool: `gemini:${gemini.model}`,

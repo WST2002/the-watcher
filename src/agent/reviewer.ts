@@ -25,14 +25,23 @@ export interface Final {
   modelOnly: boolean;
 }
 
+/** Rule evidence (sum of positive weights) the model needs before it may move a message aside. */
+export const MODEL_RAISE_NEEDS = 3;
+
 /**
- * When the rules found nothing at all, a model alarm on its own is a caution, not a verdict:
- * the message stays where it is and the person gets a note to double-check. This keeps a
- * genuine delivery update from vanishing because a model disliked its link.
+ * A model alarm on its own is a caution, not a verdict, unless the rules also found solid
+ * evidence and the sender is not one the person trusts. Then the message stays where it is
+ * and the person gets a note to double-check. This keeps a genuine bank alert or delivery
+ * update from vanishing because a model disliked its link.
  */
-export function finalVerdict(rule: Verdict, ruleFoundSomething: boolean, model?: Verdict): Final {
+export function finalVerdict(rule: Verdict, ruleEvidence: number, trustedSender: boolean, model?: Verdict): Final {
   const raised = combine(rule, model);
-  if (raised !== rule && !ruleFoundSomething) return { verdict: 'suspicious', modelOnly: true };
+  if (raised === rule) return { verdict: rule, modelOnly: false };
+  if (trustedSender || ruleEvidence < MODEL_RAISE_NEEDS) {
+    // Not enough to act on the model's word: a genuine message gets a caution note, a
+    // suspicious one keeps the rules' handling.
+    return rule === 'genuine' ? { verdict: 'suspicious', modelOnly: true } : { verdict: rule, modelOnly: false };
+  }
   return { verdict: raised, modelOnly: false };
 }
 

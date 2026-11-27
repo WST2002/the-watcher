@@ -40,17 +40,26 @@ describe.skipIf(!gemini)('review with the live model', () => {
 });
 
 describe('finalVerdict', () => {
-  it('turns a model-only alarm into a caution', () => {
-    expect(finalVerdict('genuine', false, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
+  it('turns a model-only alarm on a genuine message into a caution', () => {
+    expect(finalVerdict('genuine', 0, false, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
+    expect(finalVerdict('genuine', 2, false, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
   });
 
-  it('lets the model raise fully when the rules saw something', () => {
-    expect(finalVerdict('genuine', true, 'scam')).toEqual({ verdict: 'scam', modelOnly: false });
-    expect(finalVerdict('suspicious', true, 'scam')).toEqual({ verdict: 'scam', modelOnly: false });
+  it('never lets the model alone move a trusted sender's message aside', () => {
+    expect(finalVerdict('genuine', 6, true, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: true });
+  });
+
+  it('lets the model raise fully when the rules found solid evidence', () => {
+    expect(finalVerdict('genuine', 4, false, 'scam')).toEqual({ verdict: 'scam', modelOnly: false });
+    expect(finalVerdict('suspicious', 4, false, 'scam')).toEqual({ verdict: 'scam', modelOnly: false });
+  });
+
+  it('keeps the rules handling for a suspicious message when evidence is thin', () => {
+    expect(finalVerdict('suspicious', 2, false, 'scam')).toEqual({ verdict: 'suspicious', modelOnly: false });
   });
 
   it('still never lowers the rules', () => {
-    expect(finalVerdict('scam', true, 'genuine')).toEqual({ verdict: 'scam', modelOnly: false });
-    expect(finalVerdict('genuine', false, 'genuine')).toEqual({ verdict: 'genuine', modelOnly: false });
+    expect(finalVerdict('scam', 9, false, 'genuine')).toEqual({ verdict: 'scam', modelOnly: false });
+    expect(finalVerdict('genuine', 0, false, 'genuine')).toEqual({ verdict: 'genuine', modelOnly: false });
   });
 });
