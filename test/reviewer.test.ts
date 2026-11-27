@@ -36,7 +36,7 @@ describe.skipIf(!gemini)('review with the live model', () => {
     const r = await review(gemini!, m, inspect(m, p));
     expect(r.verdict).toBe('scam');
     expect(r.reasons.length).toBeGreaterThan(0);
-  }, 60000);
+  }, { timeout: 90000, retry: 2 });
 });
 
 describe('finalVerdict', () => {
