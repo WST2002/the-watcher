@@ -11,15 +11,21 @@
     "watch": "tsx src/cli.ts --watch",
     "trap-pack": "tsx tests/trap-pack/run.ts",
     "replay": "tsx src/replay.ts",
-    "eval": "tsx tests/evaluation/run.ts"
+    "eval": "tsx tests/evaluation/run.ts",
+    "sandbox": "tsx src/mail/sandbox.ts"
   },
   "engines": {
     "node": ">=20.12"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/nodemailer": "8.0.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "imapflow": "2.11.0",
+    "nodemailer": "10.4.0"
   }
 }

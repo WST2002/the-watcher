@@ -64,6 +64,22 @@ Click **See what TheWatcher wrote** on any card to read the note, the alert and 
 The red **STOP** button stops everything at once, including a model call in flight.
 It leaves a `runs/KILL` file so nothing restarts by accident; delete that file to run again.
 
+### Use a real mailbox (sandboxed, one command)
+
+```bash
+npm run sandbox                 # creates two real test mailboxes and mails the demo inbox to the first
+npm run watch -- --mailbox      # TheWatcher reads that mailbox over IMAP
+npm run sandbox -- check        # see the result on the mail server
+```
+
+The mailboxes are on [Ethereal](https://ethereal.email), a real SMTP and IMAP service run by the
+Nodemailer project that captures mail and never delivers it. TheWatcher fetches new mail over
+IMAP, **moves each scam out of the inbox into a `TheWatcher Quarantine` folder on the server**,
+and **sends the alerts and the summary over SMTP** to the trusted contact's mailbox. After a run,
+`check` shows the genuine mail still in the inbox, the scams in quarantine, and the alerts in the
+trusted contact's inbox. Any other IMAP/SMTP mailbox works the same way through the `MAILBOX_*`
+settings in `.env.example`.
+
 ### Add a model (optional)
 
 Copy `.env.example` to `.env` and set:
@@ -144,9 +160,9 @@ append-only trace that `npm run replay` turns back into a timeline. See [SAFETY.
   warning signs it knows, from a sender that is not on the trusted list, can still pass as
   genuine. Unknown senders are not treated as scams on their own, so genuine strangers are
   not blocked.
-- It reads files dropped into a folder (or a WhatsApp export); it does not log in to a
-  real mailbox or phone.
-- Alerts are written to an outbox folder, not sent over the internet.
+- It reads a mailbox over IMAP, a watched folder, or a WhatsApp export. It does not read a
+  phone directly; SMS and WhatsApp reach it through a forwarder app or an export.
+- Alerts only ever go to the trusted contact's sandbox address.
 - Notes are in Hindi or English.
 
 ## Tests

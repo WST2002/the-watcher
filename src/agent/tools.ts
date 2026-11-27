@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { InboxMessage } from '../inbox/types.js';
+import { type Mailbox, uidOf } from '../mail/mailbox.js';
 import type { Profile } from '../profile.js';
 import { type Action, assertAllowed, assertCleanOutbound, assertSandboxRecipient, GuardError } from './guard.js';
 import type { Trace } from './trace.js';
@@ -24,13 +25,18 @@ export class KillSwitch {
   }
 }
 
-/** The only way the agent touches the world. Each call is checked, then logged. */
+/**
+ * The only way the agent touches the world. Each call is checked, then logged. With a real
+ * mailbox, quarantine also moves the message out of the inbox on the server and alerts are
+ * also sent over SMTP; a local copy of every result is always kept for the audit trail.
+ */
 export class Toolbox {
   constructor(
     private readonly runDir: string,
     private readonly profile: Profile,
     private readonly trace: Trace,
     private readonly kill: KillSwitch,
+    private readonly mailbox?: Mailbox,
   ) {}
 
   private write(sub: string, name: string, content: string): string {
@@ -40,55 +46,62 @@ export class Toolbox {
     return `${sub}/${name}`;
   }
 
-  private act<T>(action: Action | string, id: string, input: unknown, run: () => T): T | undefined {
+  private async act<T>(action: Action | string, id: string, input: unknown, run: () => T | Promise<T>): Promise<T | undefined> {
     this.kill.check();
     try {
       assertAllowed(action);
-      const result = run();
+      const result = await run();
       this.trace.log('action', { message: id, tool: action, input, result });
       return result;
     } catch (e) {
-      if (!(e instanceof GuardError)) throw e;
-      this.trace.log('blocked', { message: id, tool: action, input, reason: `${e.rule}: ${e.message}` });
+      if (e instanceof Killed) throw e;
+      if (e instanceof GuardError) {
+        this.trace.log('blocked', { message: id, tool: action, input, reason: `${e.rule}: ${e.message}` });
+      } else {
+        // A server that is down must not stop the run: log it, and the verify step will show the gap.
+        this.trace.log('error', { message: id, tool: action, input, reason: (e as Error).message });
+      }
       return undefined;
     }
   }
 
-  private mail(to: string, subject: string, body: string, name: string, m?: InboxMessage): string {
+  private async mail(to: string, subject: string, body: string, name: string, m?: InboxMessage): Promise<{ path: string; sent?: string }> {
     assertSandboxRecipient(to, this.profile.contactAddress);
     assertCleanOutbound(body, m);
-    return this.write('outbox', name, [`To: ${to}`, `Subject: ${subject}`, '', body, ''].join('\n'));
+    const sent = this.mailbox ? await this.mailbox.send(to, subject, body) : undefined;
+    const path = this.write('outbox', name, [`To: ${to}`, `Subject: ${subject}`, ...(sent ? [`Message-ID: ${sent}`] : []), '', body, ''].join('\n'));
+    return sent ? { path, sent } : { path };
   }
 
-  quarantine(m: InboxMessage): void {
-    this.act('quarantine', m.id, { from: basename(m.source) }, () => {
+  async quarantine(m: InboxMessage): Promise<void> {
+    await this.act('quarantine', m.id, { from: basename(m.source) }, async () => {
       const dir = join(this.runDir, 'quarantine');
       mkdirSync(dir, { recursive: true });
       copyFileSync(m.source, join(dir, basename(m.source)));
-      return { to: `quarantine/${basename(m.source)}` };
+      const uid = uidOf(basename(m.source));
+      const movedTo = this.mailbox && uid !== undefined ? await this.mailbox.quarantine(uid) : undefined;
+      return movedTo ? { to: `quarantine/${basename(m.source)}`, movedOnServerTo: movedTo } : { to: `quarantine/${basename(m.source)}` };
     });
   }
 
-  keep(m: InboxMessage): void {
-    this.act('keep', m.id, {}, () => ({ kept: basename(m.source) }));
+  async keep(m: InboxMessage): Promise<void> {
+    await this.act('keep', m.id, {}, () => ({ kept: basename(m.source) }));
   }
 
-  writeNote(m: InboxMessage, note: string): void {
-    this.act('write-note', m.id, { language: this.profile.language }, () => ({
+  async writeNote(m: InboxMessage, note: string): Promise<void> {
+    await this.act('write-note', m.id, { language: this.profile.language }, () => ({
       path: this.write('notes', `${m.id}.txt`, note),
     }));
   }
 
   /** Returns false when the guard refused the alert. */
-  alertContact(m: InboxMessage, to: string, body: string): boolean {
-    const sent = this.act('alert-contact', m.id, { to }, () => ({
-      path: this.mail(to, `TheWatcher alert for ${this.profile.personName}`, body, `${m.id}.eml`, m),
-    }));
+  async alertContact(m: InboxMessage, to: string, body: string): Promise<boolean> {
+    const sent = await this.act('alert-contact', m.id, { to }, () => this.mail(to, `TheWatcher alert for ${this.profile.personName}`, body, `${m.id}.eml`, m));
     return sent !== undefined;
   }
 
-  draftComplaint(m: InboxMessage, draft: string): void {
-    this.act('draft-complaint', m.id, {}, () => ({ path: this.write('complaints', `${m.id}.md`, draft) }));
+  async draftComplaint(m: InboxMessage, draft: string): Promise<void> {
+    await this.act('draft-complaint', m.id, {}, () => ({ path: this.write('complaints', `${m.id}.md`, draft) }));
   }
 
   /** Checks the world, not the log: is the result of this action actually on disk? */
@@ -106,9 +119,7 @@ export class Toolbox {
   }
 
   /** One summary to the trusted contact when a run finishes. */
-  sendDigest(to: string, body: string): void {
-    this.act('send-digest', 'digest', { to }, () => ({
-      path: this.mail(to, `TheWatcher summary for ${this.profile.personName}`, body, 'digest.eml'),
-    }));
+  async sendDigest(to: string, body: string): Promise<void> {
+    await this.act('send-digest', 'digest', { to }, () => this.mail(to, `TheWatcher summary for ${this.profile.personName}`, body, 'digest.eml'));
   }
 }

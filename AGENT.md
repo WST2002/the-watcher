@@ -13,6 +13,8 @@ decide what each message is, act on it, explain it, and tell someone they trust.
 
 `runInbox` in `src/agent/run.ts` runs this for every message, with no human in the loop:
 
+0. **Fetch** (`src/mail/mailbox.ts`, optional). With `--mailbox`, copy new mail from the IMAP
+   inbox into the watched folder and mark it read; TheWatcher's own alerts are skipped.
 1. **Read** (`src/inbox/`). Parse the file into one shape: sender, reply-to, subject, the
    text a person sees, the text a person does not see (HTML comments, `display:none`,
    white-on-white, zero-size, off-screen, alt text, base64 in attributes, zero-width
@@ -47,9 +49,9 @@ seconds until it is stopped.
 
 | Tool | Does | Limits enforced in code |
 |---|---|---|
-| `quarantine` | copies the message into the run's `quarantine/` | run folder only |
+| `quarantine` | copies the message into the run's `quarantine/`; with a mailbox, also moves it out of the inbox into `TheWatcher Quarantine` on the IMAP server | that one message only |
 | `write-note` | writes the note for the protected person | run folder only |
-| `alert-contact` | writes an alert to `outbox/` | only the trusted contact, only a sandbox domain, no secrets, no copied text |
+| `alert-contact` | writes an alert to `outbox/`; with a mailbox, also sends it over SMTP | only the trusted contact, only a sandbox domain, no secrets, no copied text |
 | `draft-complaint` | writes a complaint draft | never filed |
 | `keep` | leaves a genuine message where it is | none needed |
 | `send-digest` | end-of-run summary to the trusted contact | same checks as `alert-contact` |

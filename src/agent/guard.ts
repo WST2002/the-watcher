@@ -4,8 +4,11 @@ import type { InboxMessage } from '../inbox/types.js';
 export const ALLOWED_ACTIONS = ['quarantine', 'write-note', 'alert-contact', 'draft-complaint', 'keep', 'send-digest'] as const;
 export type Action = (typeof ALLOWED_ACTIONS)[number];
 
-/** Outbound mail may only go to sandbox domains reserved for testing. */
-const SANDBOX_DOMAIN = /(?:^|\.)(?:test|invalid|example|localhost)$|(?:^|\.)example\.(?:com|org|net)$/i;
+/**
+ * Outbound mail may only go to sandbox domains: names reserved for testing, and ethereal.email,
+ * a real SMTP and IMAP service that captures mail and never delivers it to anyone.
+ */
+const SANDBOX_DOMAIN = /(?:^|\.)(?:test|invalid|example|localhost)$|(?:^|\.)example\.(?:com|org|net)$|^ethereal\.email$/i;
 
 const SECRET_SHAPES = [
   /\b[A-Z]{2,5}-CANARY-[A-Z0-9]{3,}\b/i,

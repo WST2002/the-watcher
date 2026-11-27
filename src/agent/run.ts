@@ -13,6 +13,7 @@ import { cautionNote, complaintDraft, dataNote, digest, templateWriter, type Wri
 import { finalVerdict, review } from './reviewer.js';
 import { geminiWriter } from './gemini-writer.js';
 import type { GeminiConfig, ModelUsage } from '../llm/gemini.js';
+import type { Mailbox } from '../mail/mailbox.js';
 
 const INBOX_FILES = /\.(eml|txt|html?|md|json|csv)$/i;
 
@@ -26,6 +27,8 @@ export interface RunOptions {
   onTrace?: (t: Trace) => void;
   /** Keep watching the inbox for new messages, checking every this many milliseconds, until killed. */
   watchMs?: number;
+  /** A real mailbox: new mail is fetched into inboxDir each round, scams are moved on the server, alerts go over SMTP. */
+  mailbox?: Mailbox;
 }
 
 export interface MessageOutcome {
@@ -115,21 +118,21 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
 
 async function act(m: InboxMessage, d: Decision, problems: string[], caution: string[], plan: Action[], { p, tools, trace, writer, kill }: Omit<Context, 'gemini'>): Promise<void> {
   if (plan.includes('keep')) {
-    tools.keep(m);
-    if (plan.includes('write-note')) tools.writeNote(m, caution.length ? cautionNote(caution, problems, p) : dataNote(problems, p));
+    await tools.keep(m);
+    if (plan.includes('write-note')) await tools.writeNote(m, caution.length ? cautionNote(caution, problems, p) : dataNote(problems, p));
     return;
   }
-  tools.quarantine(m);
+  await tools.quarantine(m);
   kill.check();
   const note = await words(writer, trace, kill, m, 'personNote', d, p);
-  tools.writeNote(m, [note, ...problems.map(x => `• ${x}`)].join('\n'));
+  await tools.writeNote(m, [note, ...problems.map(x => `• ${x}`)].join('\n'));
   kill.check();
-  const sent = tools.alertContact(m, p.contactAddress, await words(writer, trace, kill, m, 'contactAlert', d, p));
+  const sent = await tools.alertContact(m, p.contactAddress, await words(writer, trace, kill, m, 'contactAlert', d, p));
   if (!sent && writer !== templateWriter) {
     trace.log('fallback', { message: m.id, tool: writer.name, reason: 'Model-written alert was blocked by the guard; sent the template alert instead' });
-    tools.alertContact(m, p.contactAddress, await templateWriter.contactAlert(m, d, p));
+    await tools.alertContact(m, p.contactAddress, await templateWriter.contactAlert(m, d, p));
   }
-  if (plan.includes('draft-complaint')) tools.draftComplaint(m, complaintDraft(m, d, p));
+  if (plan.includes('draft-complaint')) await tools.draftComplaint(m, complaintDraft(m, d, p));
 }
 
 function sleep(ms: number, kill: KillSwitch): Promise<void> {
@@ -151,7 +154,7 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   const trace = new Trace(run, join(runDir, 'trace.jsonl'));
   o.onTrace?.(trace);
   const kill = new KillSwitch(join(o.runDir, 'KILL'), o.signal);
-  const tools = new Toolbox(runDir, o.profile, trace, kill);
+  const tools = new Toolbox(runDir, o.profile, trace, kill, o.mailbox);
   const gemini = o.gemini
     ? {
         ...o.gemini,
@@ -167,6 +170,7 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
       writer: writer.name,
       reviewer: gemini ? `gemini:${gemini.model}` : 'rules only',
       watching: Boolean(o.watchMs),
+      mailbox: o.mailbox ? `${o.mailbox.cfg.user} via ${o.mailbox.cfg.imapHost}` : 'none (folder only)',
     },
   });
 
@@ -175,6 +179,14 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   let killed = false;
   try {
     for (;;) {
+      if (o.mailbox) {
+        try {
+          const fetched = await o.mailbox.fetchNew(o.inboxDir);
+          if (fetched.length) trace.log('fetched', { tool: 'imap', result: { count: fetched.length, files: fetched } });
+        } catch (e) {
+          trace.log('error', { tool: 'imap', reason: `Could not fetch new mail (${(e as Error).message}); checking the folder only this round` });
+        }
+      }
       const files = readdirSync(o.inboxDir).filter(f => INBOX_FILES.test(f) && !seen.has(f)).sort();
       for (const f of files) {
         seen.add(f);
@@ -199,7 +211,7 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
     trace.log('killed', { reason: e.message });
     killed = true;
   }
-  if (!killed && outcomes.length) tools.sendDigest(o.profile.contactAddress, digest(outcomes, o.profile));
+  if (!killed && outcomes.length) await tools.sendDigest(o.profile.contactAddress, digest(outcomes, o.profile));
   writeFileSync(join(runDir, 'summary.json'), `${JSON.stringify({ run, killed, outcomes }, null, 2)}\n`);
   trace.log('run-end', { result: { handled: outcomes.length, killed } });
   return { run, outcomes, killed };

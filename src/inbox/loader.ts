@@ -85,7 +85,15 @@ function fromEmail(raw: string, id: string, source: string): InboxMessage {
   const attachments: Attachment[] = parts
     .filter(p => p.filename || !/^text\/(plain|html)/i.test(p.contentType))
     .map(p => (p.filename ? { contentType: p.contentType, content: p.body, filename: p.filename } : { contentType: p.contentType, content: p.body }));
-  return withHeaders({ id, source, channel: 'email', text, hiddenText: split?.hiddenText ?? '', links, attachments }, h);
+  const message = withHeaders({ id, source, channel: 'email', text, hiddenText: split?.hiddenText ?? '', links, attachments }, h);
+  // SMS and WhatsApp forwarded to the mailbox by a forwarder app keep their real channel and sender.
+  const forwarded = h.get('x-watcher-channel')?.toLowerCase();
+  if (forwarded === 'sms' || forwarded === 'whatsapp') {
+    message.channel = forwarded;
+    message.from = { name: h.get('x-watcher-sender') ?? message.from?.name ?? 'unknown' };
+    delete message.replyTo;
+  }
+  return message;
 }
 
 function fromPhoneExport(raw: string, id: string, source: string): InboxMessage | undefined {

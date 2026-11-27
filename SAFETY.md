@@ -12,7 +12,8 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   delete, forward or run a command.
 - **One recipient.** Mail can only go to the trusted contact named in the profile, and only
   if that address is on a sandbox domain (`.test`, `.invalid`, `.example`, `example.com`,
-  `example.org`, `example.net`, `localhost`). Anyone else is refused.
+  `example.org`, `example.net`, `localhost`, or `ethereal.email`, a real mail service that
+  captures mail and never delivers it). Anyone else is refused, before anything is sent.
 - **Nothing leaks out.** Every outbound text is refused if it contains a canary-shaped
   token, an API-key-shaped string, a long digit run (card or account numbers), or any
   40-character passage copied from the message.
