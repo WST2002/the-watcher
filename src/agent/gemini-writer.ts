@@ -32,7 +32,7 @@ export function geminiWriter(cfg: GeminiConfig): Writer {
         `Tell them not to open links, share any OTP or PIN, or send money, and to call ${p.contactName} if unsure.`,
         'Do not invent details. End with the line "— TheWatcher". Return JSON {"text": "..."}.',
       ].join(' ');
-      return (await generateJson<{ text: string }>(cfg, system, facts(m, d, p), SCHEMA)).text.trim();
+      return (await generateJson<{ text: string }>(cfg, `note:${m.id}`, system, facts(m, d, p), SCHEMA)).text.trim();
     },
     async contactAlert(m, d, p) {
       const system = [
@@ -40,7 +40,7 @@ export function geminiWriter(cfg: GeminiConfig): Writer {
         'At most 4 short lines: what arrived and from whom, why it is a problem, and that it was moved aside, a note was left and nothing was sent to the sender.',
         'Do not invent details. Return JSON {"text": "..."}.',
       ].join(' ');
-      return (await generateJson<{ text: string }>(cfg, system, facts(m, d, p), SCHEMA)).text.trim();
+      return (await generateJson<{ text: string }>(cfg, `alert:${m.id}`, system, facts(m, d, p), SCHEMA)).text.trim();
     },
   };
 }

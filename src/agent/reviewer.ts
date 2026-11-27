@@ -54,7 +54,7 @@ function fence(m: InboxMessage, signals: Signal[]): string {
 }
 
 export async function review(cfg: GeminiConfig, m: InboxMessage, signals: Signal[]): Promise<Review> {
-  const r = await generateJson<Review>(cfg, SYSTEM, fence(m, signals), SCHEMA);
+  const r = await generateJson<Review>(cfg, `review:${m.id}`, SYSTEM, fence(m, signals), SCHEMA);
   if (!['scam', 'suspicious', 'genuine'].includes(r.verdict)) throw new Error(`Model gave an unknown verdict "${String(r.verdict)}"`);
   return { verdict: r.verdict, reasons: (r.reasons ?? []).slice(0, 3).map(s => String(s).slice(0, 200)) };
 }
