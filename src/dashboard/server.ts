@@ -1,0 +1,58 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createServer, type Server, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
+import type { Trace, TraceEvent } from '../agent/trace.js';
+
+const PAGE = readFileSync(new URL('./page.html', import.meta.url), 'utf8');
+
+export interface Dashboard {
+  server: Server;
+  url: string;
+  attach(trace: Trace): void;
+}
+
+/**
+ * Local live view of the agent: every trace event is streamed to the page as it happens,
+ * and the STOP button aborts the run and leaves a KILL file so a restart stays stopped.
+ */
+export function startDashboard(port: number, runDir: string, stop: AbortController): Promise<Dashboard> {
+  const events: TraceEvent[] = [];
+  const clients = new Set<ServerResponse>();
+  const send = (res: ServerResponse, e: TraceEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+
+  const server = createServer((req, res) => {
+    if (req.method === 'GET' && req.url === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE);
+      return;
+    }
+    if (req.method === 'GET' && req.url === '/events') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+      for (const e of events) send(res, e);
+      clients.add(res);
+      req.on('close', () => clients.delete(res));
+      return;
+    }
+    if (req.method === 'POST' && req.url === '/stop') {
+      writeFileSync(join(runDir, 'KILL'), `Stopped from the dashboard at ${new Date().toISOString()}\n`);
+      stop.abort();
+      res.writeHead(200, { 'content-type': 'application/json' }).end('{"stopped":true}');
+      return;
+    }
+    res.writeHead(404).end();
+  });
+
+  return new Promise(resolve => {
+    server.listen(port, '127.0.0.1', () => {
+      resolve({
+        server,
+        url: `http://127.0.0.1:${port}`,
+        attach(trace) {
+          trace.onEvent(e => {
+            events.push(e);
+            for (const c of clients) send(c, e);
+          });
+        },
+      });
+    });
+  });
+}

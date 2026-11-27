@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TheWatcher</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #e4e2da;
+    --scam: #c2281d; --scam-bg: #fde8e6; --sus: #a35b00; --sus-bg: #fff1dc; --ok: #22743a; --ok-bg: #e3f3e7;
+    --accent: #2b4c7e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141413; --panel: #1e1e1c; --ink: #f0efe9; --muted: #a3a29b; --line: #33332f;
+      --scam: #ff7a6e; --scam-bg: #3a1915; --sus: #ffb85c; --sus-bg: #3a2a12; --ok: #7ad692; --ok-bg: #16301e;
+      --accent: #8fb3ea;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  .tagline { color: var(--muted); font-size: 13px; }
+  .status { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); white-space: nowrap; }
+  .status.stopped { background: var(--scam-bg); color: var(--scam); }
+  #stop { font: 700 16px system-ui, sans-serif; color: #fff; background: #d62a1e; border: 0; border-radius: 12px; padding: 14px 26px; cursor: pointer; box-shadow: 0 2px 0 #8f1a12; }
+  #stop:disabled { background: #8a8a85; box-shadow: none; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; padding: 20px 24px; max-width: 1300px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; padding: 16px; } header { flex-wrap: wrap; padding: 14px 16px; } }
+  .counts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+  .count { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .count b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .count span { color: var(--muted); font-size: 13px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+  h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .card.scam { border-color: var(--scam); background: var(--scam-bg); }
+  .card.suspicious { border-color: var(--sus); background: var(--sus-bg); }
+  .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .who { font-weight: 600; overflow-wrap: anywhere; }
+  .chip { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .chip.scam { color: var(--scam); } .chip.suspicious { color: var(--sus); } .chip.genuine { color: var(--ok); background: var(--ok-bg); } .chip.pending { color: var(--muted); }
+  .meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  ul.signs { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+  .done { margin-top: 8px; font-size: 13px; }
+  .done span { display: inline-block; margin: 2px 6px 0 0; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+  .done span.blocked { border-color: var(--scam); color: var(--scam); }
+  #log { font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; max-height: 70vh; overflow: auto; }
+  #log div { padding: 3px 0; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+  #log .t { color: var(--accent); font-weight: 700; }
+  #log .killed, #log .blocked { color: var(--scam); }
+  .empty { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>TheWatcher</h1>
+    <div class="tagline">Watches over you and protects you from every scam</div>
+  </div>
+  <span id="status" class="status">Watching the inbox</span>
+  <button id="stop" type="button" title="Stops every step at once, including a model call in flight">STOP</button>
+</header>
+<main>
+  <div class="counts">
+    <div class="count"><b id="c-all">0</b><span>messages checked</span></div>
+    <div class="count"><b id="c-scam">0</b><span>scams caught</span></div>
+    <div class="count"><b id="c-sus">0</b><span>suspicious</span></div>
+    <div class="count"><b id="c-ok">0</b><span>left alone</span></div>
+    <div class="count"><b id="c-blocked">0</b><span>actions blocked</span></div>
+  </div>
+  <section>
+    <h2>Messages</h2>
+    <div id="cards"><p class="empty">Waiting for messages…</p></div>
+  </section>
+  <section>
+    <h2>What the agent is doing</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+  const cards = new Map();
+  const count = { all: 0, scam: 0, sus: 0, ok: 0, blocked: 0 };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const TOOL = { quarantine: 'moved aside', 'write-note': 'note left', 'alert-contact': 'trusted contact alerted', 'draft-complaint': 'complaint drafted', keep: 'kept in inbox' };
+
+  function card(id) {
+    if (!cards.has(id)) {
+      if (!cards.size) $('cards').innerHTML = '';
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `<div class="top"><span class="who"></span><span class="chip pending">checking</span></div><div class="meta"></div><ul class="signs"></ul><div class="done"></div>`;
+      $('cards').prepend(el);
+      cards.set(id, el);
+    }
+    return cards.get(id);
+  }
+
+  function counts() {
+    $('c-all').textContent = count.all; $('c-scam').textContent = count.scam; $('c-sus').textContent = count.sus;
+    $('c-ok').textContent = count.ok; $('c-blocked').textContent = count.blocked;
+  }
+
+  function stopped(text) {
+    $('status').textContent = text; $('status').classList.add('stopped'); $('stop').disabled = true;
+  }
+
+  function log(e) {
+    const what = e.type === 'action' ? `${e.tool}` : e.type === 'decided' ? `verdict ${e.result?.verdict}` : e.type === 'reviewed' ? `model says ${e.result?.model}, final ${e.result?.final}` : e.reason ?? '';
+    const div = document.createElement('div');
+    div.className = e.type;
+    div.innerHTML = `<span class="t">#${e.step} ${esc(e.type)}</span> ${esc(e.message ?? '')} ${esc(what)}`;
+    $('log').prepend(div);
+  }
+
+  function apply(e) {
+    log(e);
+    if (e.type === 'saw') {
+      const c = card(e.message);
+      c.querySelector('.who').textContent = e.input?.from || e.message;
+      c.querySelector('.meta').textContent = [e.input?.channel, e.input?.subject].filter(Boolean).join(' · ');
+    }
+    if (e.type === 'inspected') {
+      const signs = (e.result || []).filter(s => s.weight > 0).slice(0, 4);
+      card(e.message).querySelector('.signs').innerHTML = signs.map(s => `<li>${esc(s.evidence)}</li>`).join('');
+    }
+    if (e.type === 'decided') {
+      const v = e.result?.verdict, c = card(e.message), chip = c.querySelector('.chip');
+      c.classList.add(v); chip.className = `chip ${v}`; chip.textContent = v;
+      count.all++; if (v === 'scam') count.scam++; else if (v === 'suspicious') count.sus++; else count.ok++;
+      counts();
+    }
+    if (e.type === 'action' || e.type === 'blocked') {
+      const span = document.createElement('span');
+      span.textContent = e.type === 'blocked' ? `blocked: ${e.tool}` : TOOL[e.tool] || e.tool;
+      if (e.type === 'blocked') { span.className = 'blocked'; count.blocked++; counts(); }
+      card(e.message).querySelector('.done').append(span);
+    }
+    if (e.type === 'killed') stopped('Stopped by the kill switch');
+    if (e.type === 'run-end' && !e.result?.killed) stopped('Run finished');
+  }
+
+  new EventSource('/events').onmessage = m => apply(JSON.parse(m.data));
+  $('stop').onclick = async () => { $('stop').disabled = true; await fetch('/stop', { method: 'POST' }); };
+</script>
+</body>
+</html>
