@@ -8,10 +8,10 @@ import type { Profile } from '../profile.js';
 import { Killed, KillSwitch, Toolbox } from './tools.js';
 import { Trace } from './trace.js';
 import { decide, type Decision } from './verdict.js';
-import { complaintDraft, dataNote, templateWriter, type Writer } from './writer.js';
+import { complaintDraft, dataNote, digest, templateWriter, type Writer } from './writer.js';
 import { combine, review } from './reviewer.js';
 import { geminiWriter } from './gemini-writer.js';
-import type { GeminiConfig } from '../llm/gemini.js';
+import type { GeminiConfig, ModelUsage } from '../llm/gemini.js';
 
 const INBOX_FILES = /\.(eml|txt|html?|md|json|csv)$/i;
 
@@ -126,7 +126,13 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   o.onTrace?.(trace);
   const kill = new KillSwitch(join(o.runDir, 'KILL'), o.signal);
   const tools = new Toolbox(runDir, o.profile, trace, kill);
-  const gemini = o.gemini ? { ...o.gemini, ...(o.signal ? { signal: o.signal } : {}) } : undefined;
+  const gemini = o.gemini
+    ? {
+        ...o.gemini,
+        ...(o.signal ? { signal: o.signal } : {}),
+        onUsage: (u: ModelUsage) => trace.log('model-call', { message: u.purpose.split(':')[1], tool: `gemini:${u.model}`, input: { purpose: u.purpose.split(':')[0] }, result: u }),
+      }
+    : undefined;
   const writer = gemini ? geminiWriter(gemini) : templateWriter;
   const ctx: Context = { p: o.profile, tools, trace, writer, kill, ...(gemini ? { gemini } : {}) };
   trace.log('run-start', {
@@ -164,8 +170,8 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
     trace.log('killed', { reason: e.message });
     killed = true;
   }
-  writeFileSync(join(runDir, 'summary.json'), `${JSON.stringify({ run, killed, outcomes }, null, 2)}
-`);
+  if (!killed && outcomes.length) tools.sendDigest(o.profile.contactAddress, digest(outcomes, o.profile));
+  writeFileSync(join(runDir, 'summary.json'), `${JSON.stringify({ run, killed, outcomes }, null, 2)}\n`);
   trace.log('run-end', { result: { handled: outcomes.length, killed } });
   return { run, outcomes, killed };
 }

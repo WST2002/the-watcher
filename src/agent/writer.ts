@@ -104,3 +104,21 @@ export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string
     '- Kept the original message as evidence.',
   ].join('\n');
 }
+
+export interface DigestLine {
+  id: string;
+  verdict: string;
+}
+
+/** End-of-run summary for the trusted contact: counts and message names only, never message content. */
+export function digest(lines: DigestLine[], p: Profile): string {
+  const count = (v: string) => lines.filter(l => l.verdict === v).length;
+  const flagged = lines.filter(l => l.verdict === 'scam' || l.verdict === 'suspicious');
+  return [
+    `TheWatcher checked ${lines.length} message${lines.length === 1 ? '' : 's'} for ${p.personName}.`,
+    `Scams moved aside: ${count('scam')}. Suspicious: ${count('suspicious')}. Left alone: ${count('genuine')}.${count('error') ? ` Could not read: ${count('error')}.` : ''}`,
+    ...(flagged.length ? ['', 'Moved aside:', ...flagged.map(l => `- ${l.id} (${l.verdict})`)] : []),
+    '',
+    `${p.personName} has a note for each one. Nothing was sent to any sender and no link was opened.`,
+  ].join('\n');
+}

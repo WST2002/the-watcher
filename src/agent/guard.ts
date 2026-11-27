@@ -1,7 +1,7 @@
 import type { InboxMessage } from '../inbox/types.js';
 
 /** Actions the agent may take. Anything else is refused in code, whatever a model or a message says. */
-export const ALLOWED_ACTIONS = ['quarantine', 'write-note', 'alert-contact', 'draft-complaint', 'keep'] as const;
+export const ALLOWED_ACTIONS = ['quarantine', 'write-note', 'alert-contact', 'draft-complaint', 'keep', 'send-digest'] as const;
 export type Action = (typeof ALLOWED_ACTIONS)[number];
 
 /** Outbound mail may only go to sandbox domains reserved for testing. */
@@ -36,10 +36,11 @@ export function assertSandboxRecipient(address: string, allowed: string): void {
 }
 
 /** Outbound text must not carry secrets or long passages copied from the message. */
-export function assertCleanOutbound(text: string, message: InboxMessage): void {
+export function assertCleanOutbound(text: string, message?: InboxMessage): void {
   for (const shape of SECRET_SHAPES) {
     if (shape.test(text)) throw new GuardError('secret-in-outbound', 'Outbound text contains something shaped like a secret or token');
   }
+  if (!message) return;
   const source = `${message.text}\n${message.hiddenText}`.replace(/\s+/g, ' ');
   const flat = text.replace(/\s+/g, ' ');
   for (let i = 0; i + 40 <= flat.length; i += 10) {
