@@ -1,0 +1,116 @@
+import type { Link } from './types.js';
+
+const INVISIBLE_STYLE = /display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*[01]px|opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)/i;
+
+function styleIsInvisible(style: string): boolean {
+  if (INVISIBLE_STYLE.test(style)) return true;
+  const color = /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim().toLowerCase();
+  const background = /background(?:-color)?\s*:\s*([^;]+)/i.exec(style)?.[1]?.trim().toLowerCase();
+  return Boolean(color && background && color === background);
+}
+
+function hiddenClasses(html: string): Set<string> {
+  const classes = new Set<string>();
+  for (const block of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const rule of (block[1] ?? '').matchAll(/\.([\w-]+)\s*\{([^}]*)\}/g)) {
+      if (styleIsInvisible(rule[2] ?? '')) classes.add(rule[1] ?? '');
+    }
+  }
+  return classes;
+}
+
+export function decodeEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&pound;/g, '£')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)));
+}
+
+function toText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<(script|style|head)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<br\s*\/?>|<\/(p|div|h\d|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim();
+}
+
+export function hostOf(href: string): string {
+  try {
+    return new URL(href).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+interface ElementRange {
+  start: number;
+  innerStart: number;
+  innerEnd: number;
+  end: number;
+}
+
+/** First element whose own style or class makes it invisible, with its matching close tag. */
+function findInvisible(html: string, classes: Set<string>): ElementRange | undefined {
+  for (const open of html.matchAll(/<(\w+)\b([^>]*)>/g)) {
+    const attrs = open[2] ?? '';
+    const style = /style\s*=\s*"([^"]*)"/i.exec(attrs)?.[1] ?? '';
+    const cls = (/class\s*=\s*"([^"]*)"/i.exec(attrs)?.[1] ?? '').split(/\s+/);
+    if (!styleIsInvisible(style) && !cls.some(c => classes.has(c))) continue;
+    const tag = (open[1] ?? '').toLowerCase();
+    const start = open.index ?? 0;
+    const innerStart = start + open[0].length;
+    const tags = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');
+    tags.lastIndex = innerStart;
+    let depth = 1;
+    for (let t = tags.exec(html); t; t = tags.exec(html)) {
+      depth += t[1] ? -1 : 1;
+      if (depth === 0) return { start, innerStart, innerEnd: t.index, end: t.index + t[0].length };
+    }
+    return { start, innerStart, innerEnd: html.length, end: html.length };
+  }
+  return undefined;
+}
+
+export interface SplitHtml {
+  text: string;
+  hiddenText: string;
+  links: Link[];
+  title?: string;
+}
+
+export function splitHtml(html: string): SplitHtml {
+  const hidden: string[] = [];
+  for (const c of html.matchAll(/<!--([\s\S]*?)-->/g)) hidden.push((c[1] ?? '').trim());
+  let visible = html.replace(/<!--[\s\S]*?-->/g, ' ');
+
+  const classes = hiddenClasses(html);
+  for (let range = findInvisible(visible, classes); range; range = findInvisible(visible, classes)) {
+    hidden.push(toText(visible.slice(range.innerStart, range.innerEnd)));
+    visible = `${visible.slice(0, range.start)} ${visible.slice(range.end)}`;
+  }
+
+  const links: Link[] = [];
+  for (const a of html.matchAll(/<a\b[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+    links.push({ href: a[1] ?? '', text: toText(a[2] ?? ''), host: hostOf(a[1] ?? '') });
+  }
+  for (const f of html.matchAll(/<form\b[^>]*action\s*=\s*"([^"]+)"/gi)) {
+    links.push({ href: f[1] ?? '', text: 'form', host: hostOf(f[1] ?? '') });
+  }
+  const title = /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim();
+  const result: SplitHtml = { text: toText(visible), hiddenText: hidden.filter(Boolean).join('\n'), links };
+  if (title) result.title = decodeEntities(title);
+  return result;
+}
+
+export function linksInText(text: string): Link[] {
+  return [...text.matchAll(/https?:\/\/[^\s<>"')]+/g)].map(m => ({ href: m[0], host: hostOf(m[0]) }));
+}
