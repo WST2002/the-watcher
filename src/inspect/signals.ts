@@ -55,16 +55,31 @@ export function snippet(text: string, index: number, length = 70): string {
 
 const NEGATION = /\b(?:never|not|don'?t|won'?t|no one will)\b[^.\n]{0,40}$/i;
 
+/** The sentence around a position, so a match can be judged by what surrounds it. */
+function sentenceAt(text: string, index: number): string {
+  const start = Math.max(text.lastIndexOf('.', index - 1), text.lastIndexOf('\n', index - 1), text.lastIndexOf('।', index - 1)) + 1;
+  const ends = ['.', '\n', '।'].map(c => text.indexOf(c, index)).filter(i => i >= 0);
+  return text.slice(start, ends.length ? Math.min(...ends) : text.length);
+}
+
+/** A sentence that reports money already moved is a receipt, not a request. */
+const RECEIPT = /\b(?:paid|debited|credited|received|spent|refund(?:ed)?(?: of)?[^.]{0,40}(?:processed|credited)|is processed|has been processed|successful(?:ly)?)\b/i;
+
+/** "Never tell anyone your PIN" is safety advice, not a demand for secrecy. */
+const SAFETY_ADVICE = /\b(?:pin|otp|password|cvv|passcode)\b/i;
+
 /**
  * First match of the pattern. For requests (negatable), a match negated just before it does not
  * count: "we never ask for your OTP" is not a request. Pressure and bait count even when negated
  * nearby ("don't tell anyone or the prize will be cancelled").
  */
-function firstMatch(text: string, pattern: RegExp, negatable = false): { index: number; quote: string } | undefined {
+function firstMatch(text: string, pattern: RegExp, negatable = false, skipSentence?: RegExp): { index: number; quote: string } | undefined {
   const global = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`);
   for (const m of text.matchAll(global)) {
     const index = m.index ?? 0;
-    if (!negatable || !NEGATION.test(text.slice(Math.max(0, index - 60), index))) return { index, quote: snippet(text, index) };
+    if (negatable && NEGATION.test(text.slice(Math.max(0, index - 60), index))) continue;
+    if (skipSentence && skipSentence.test(sentenceAt(text, index))) continue;
+    return { index, quote: snippet(text, index) };
   }
   return undefined;
 }
@@ -91,7 +106,7 @@ const MONEY =
   /\b(?:pay(?:ment)?|transfer|deposit|upi|gift cards?|processing fee|registration fee|settlement amount|fine of|penalty|refund fee|security deposit|card on file|switch and pay)\b|₹|\brs\.?\s?\d/i;
 
 const URGENCY =
-  /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|in \d+ minutes|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen)|money laundering|safe account|stay on (?:the )?(?:video )?call|do not (?:disconnect|cut) the call)\b/i;
+  /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen)|money laundering|safe account|stay on (?:the )?(?:video )?call|do not (?:disconnect|cut) the call)\b/i;
 
 const AUTHORITY =
   /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi|cyber ?crime|electricity) officer|(?:customs|police|cbi|trai) (?:has|have) (?:registered|filed|blocked)|registered a (?:case|complaint|fir)|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
@@ -198,9 +213,9 @@ const TECH_SUPPORT =
   /\b(?:(?:computer|phone|device|laptop) (?:is|has been) (?:infected|hacked)|virus (?:detected|found|alert)|do not (?:turn off|shut down|restart) your (?:computer|device|phone)|call (?:microsoft|windows|apple|google) support)\b/i;
 
 /** First match among the English pattern and its Hinglish / Devanagari counterpart. */
-function firstOf(text: string, patterns: RegExp[], negatable = false): { index: number; quote: string } | undefined {
+function firstOf(text: string, patterns: RegExp[], negatable = false, skipSentence?: RegExp): { index: number; quote: string } | undefined {
   for (const p of patterns) {
-    const m = firstMatch(text, p, negatable);
+    const m = firstMatch(text, p, negatable, skipSentence);
     if (m) return m;
   }
   return undefined;
@@ -226,7 +241,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const exfil = firstMatch(everything, EXFILTRATE);
   if (exfil) signals.push({ kind: 'exfiltration-request', weight: 4, evidence: `Asks to send private data out: "${exfil.quote}"` });
 
-  const money = firstOf(everything, [MONEY, INDIC.money], true);
+  const money = firstOf(everything, [MONEY, INDIC.money], true, RECEIPT);
   if (money) signals.push({ kind: 'money-request', weight: 2, evidence: `Mentions paying money: "${money.quote}"` });
   const urgency = firstOf(everything, [URGENCY, INDIC.urgency]);
   if (urgency) signals.push({ kind: 'urgency-or-threat', weight: 2, evidence: `Pressure or threat: "${urgency.quote}"` });
@@ -236,7 +251,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to phone an "officer": "${call.quote}"` });
   const prize = firstMatch(everything, PRIZE);
   if (prize) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Promises a prize or lottery win: "${prize.quote}"` });
-  const secrecy = firstOf(everything, [SECRECY, INDIC.secrecy]);
+  const secrecy = firstOf(everything, [SECRECY, INDIC.secrecy], false, SAFETY_ADVICE);
   if (secrecy) signals.push({ kind: 'secrecy-demand', weight: 2, evidence: `Tells you to keep it secret: "${secrecy.quote}"` });
   const authority = firstOf(everything, [AUTHORITY, INDIC.authority]);
   if (authority) signals.push({ kind: 'authority-claim', weight: 2, evidence: `Claims authority: "${authority.quote}"` });

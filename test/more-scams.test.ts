@@ -95,3 +95,20 @@ describe('fee, remote-access and support scams', () => {
     expect(verdict('Thanks for contacting us. Your complaint 44812 is resolved. Reply if you need more help.', 'AD-AIRTEL')).toBe('genuine');
   });
 });
+
+describe('receipts and safety advice are not scams', () => {
+  it('does not read a payment receipt or a delivery time as a money ask or a threat', () => {
+    const k = kinds('Your order is confirmed. Rs 389 paid by UPI. Your food will arrive in 30 minutes.', 'AX-ZOMATO');
+    expect(k).not.toContain('money-request');
+    expect(k).not.toContain('urgency-or-threat');
+  });
+
+  it('does not read "never tell anyone your PIN" as a demand for secrecy', () => {
+    expect(kinds('Maine UPI set kar diya hai. Kisi ko PIN mat batana, bank wale bhi kabhi nahi maangte.', 'Bhaiya')).not.toContain('secrecy-demand');
+    expect(kinds('Do not tell anyone your OTP, not even someone who says they are from the bank.', 'Riya')).not.toContain('secrecy-demand');
+  });
+
+  it('still reads a real money ask and a real secrecy demand', () => {
+    expect(kinds('Send Rs 5,000 on UPI now and do not tell anyone at home.')).toEqual(expect.arrayContaining(['money-request', 'secrecy-demand']));
+  });
+});
