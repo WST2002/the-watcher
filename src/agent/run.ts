@@ -1,5 +1,5 @@
 import { readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { loadMessage } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
 import { dataProblems } from '../inspect/data.js';
@@ -130,7 +130,12 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   const writer = gemini ? geminiWriter(gemini) : templateWriter;
   const ctx: Context = { p: o.profile, tools, trace, writer, kill, ...(gemini ? { gemini } : {}) };
   trace.log('run-start', {
-    input: { inbox: o.inboxDir, writer: writer.name, reviewer: gemini ? `gemini:${gemini.model}` : 'rules only', watching: Boolean(o.watchMs) },
+    input: {
+      inbox: relative(process.cwd(), o.inboxDir).split(sep).join('/') || '.',
+      writer: writer.name,
+      reviewer: gemini ? `gemini:${gemini.model}` : 'rules only',
+      watching: Boolean(o.watchMs),
+    },
   });
 
   const outcomes: MessageOutcome[] = [];

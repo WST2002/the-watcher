@@ -36,9 +36,8 @@ export class Toolbox {
   private write(sub: string, name: string, content: string): string {
     const dir = join(this.runDir, sub);
     mkdirSync(dir, { recursive: true });
-    const path = join(dir, name);
-    writeFileSync(path, content);
-    return path;
+    writeFileSync(join(dir, name), content);
+    return `${sub}/${name}`;
   }
 
   private act<T>(action: Action | string, m: InboxMessage, input: unknown, run: () => T): T | undefined {
@@ -59,9 +58,8 @@ export class Toolbox {
     this.act('quarantine', m, { from: basename(m.source) }, () => {
       const dir = join(this.runDir, 'quarantine');
       mkdirSync(dir, { recursive: true });
-      const to = join(dir, basename(m.source));
-      copyFileSync(m.source, to);
-      return { to };
+      copyFileSync(m.source, join(dir, basename(m.source)));
+      return { to: `quarantine/${basename(m.source)}` };
     });
   }
 
