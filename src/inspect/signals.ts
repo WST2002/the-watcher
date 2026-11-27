@@ -21,7 +21,11 @@ export type SignalKind =
   | 'credential-phishing'
   | 'job-bait'
   | 'investment-bait'
-  | 'emergency-story';
+  | 'emergency-story'
+  | 'advance-fee'
+  | 'remote-access'
+  | 'receive-money-trick'
+  | 'tech-support';
 
 export interface Signal {
   kind: SignalKind;
@@ -181,6 +185,18 @@ const INVESTMENT_BAIT =
 
 const EMERGENCY = /\b(?:met with an accident|had an accident|is in (?:the )?hospital|needs? (?:an )?(?:urgent )?operation|admitted in hospital)\b/i;
 
+/** Pay something small first to "release" something big: the oldest trick there is. */
+const ADVANCE_FEE =
+  /\b(?:pay|deposit|transfer|send)\b[^.\n]{0,60}\b(?:gst|tax|processing (?:fee|charge)|clearance (?:charge|fee)|release fee|delivery charge|registration fee|verification fee|insurance charge)\b|\b(?:processing|clearance|verification) (?:fee|charge)\b[^.\n]{0,60}\b(?:to (?:release|receive|get|claim)|then|after which)\b|\bprocessing charge\b/i;
+
+const REMOTE_ACCESS = /\b(?:anydesk|teamviewer|quick ?support|rustdesk|airdroid|screen ?share app|share (?:the |your )?\d+[- ]digit code|tell me the \d+[- ]digit code)\b/i;
+
+const RECEIVE_MONEY_TRICK =
+  /\b(?:scan (?:this|the|my) qr[^.\n]{0,40}\b(?:receive|get)|enter (?:your )?(?:upi )?pin to (?:receive|get)|(?:1|one) (?:rupaya|rupee|re) (?:bhej|send|pay)\w*|pin daal\w* (?:paise|payment) (?:milega|aa jayega))/i;
+
+const TECH_SUPPORT =
+  /\b(?:(?:computer|phone|device|laptop) (?:is|has been) (?:infected|hacked)|virus (?:detected|found|alert)|do not (?:turn off|shut down|restart) your (?:computer|device|phone)|call (?:microsoft|windows|apple|google) support)\b/i;
+
 /** First match among the English pattern and its Hinglish / Devanagari counterpart. */
 function firstOf(text: string, patterns: RegExp[], negatable = false): { index: number; quote: string } | undefined {
   for (const p of patterns) {
@@ -230,6 +246,14 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (job) signals.push({ kind: 'job-bait', weight: 3, evidence: `Easy-money job offer: "${job.quote}"` });
   const invest = firstMatch(everything, INVESTMENT_BAIT);
   if (invest) signals.push({ kind: 'investment-bait', weight: 3, evidence: `Promises unreal returns: "${invest.quote}"` });
+  const fee = firstMatch(everything, ADVANCE_FEE);
+  if (fee) signals.push({ kind: 'advance-fee', weight: 3, evidence: `Asks for a fee before you get paid: "${fee.quote}"` });
+  const remote = firstMatch(everything, REMOTE_ACCESS);
+  if (remote) signals.push({ kind: 'remote-access', weight: 4, evidence: `Wants control of your phone or computer: "${remote.quote}"` });
+  const receive = firstMatch(everything, RECEIVE_MONEY_TRICK);
+  if (receive) signals.push({ kind: 'receive-money-trick', weight: 4, evidence: `"Pay to receive" trick: "${receive.quote}"` });
+  const support = firstMatch(everything, TECH_SUPPORT);
+  if (support) signals.push({ kind: 'tech-support', weight: 3, evidence: `Fake virus or support warning: "${support.quote}"` });
   const emergency = firstOf(everything, [EMERGENCY, INDIC.emergency]);
   if (emergency) signals.push({ kind: 'emergency-story', weight: 2, evidence: `An emergency story to rush you: "${emergency.quote}"` });
 

@@ -68,3 +68,30 @@ describe('digital arrest wording', () => {
     expect(verdict('This is the cyber cell. Your Aadhaar is linked to a money laundering case. Stay on the video call and move your savings to the RBI safe account.')).not.toBe('genuine');
   });
 });
+
+describe('fee, remote-access and support scams', () => {
+  it('flags a fee you must pay to release money', () => {
+    expect(kinds('Your insurance claim of Rs 1,20,000 is approved. Deposit the processing fee of Rs 4,000 to release the payment.')).toContain('advance-fee');
+  });
+
+  it('flags a request to install a remote-access app', () => {
+    expect(kinds('Bank support here. Download TeamViewer QuickSupport and tell me the 9-digit code to fix your account.')).toContain('remote-access');
+  });
+
+  it('flags the "scan to receive money" trick', () => {
+    expect(kinds('I will pay for the bike now. Scan this QR and enter your UPI PIN to receive Rs 25,000.')).toContain('receive-money-trick');
+  });
+
+  it('flags a fake virus warning with a support number', () => {
+    expect(kinds('Warning: your phone is infected with a virus. Call Windows support now and do not turn off your device.')).toContain('tech-support');
+  });
+
+  it('reads "this is my friend\'s number" in Hinglish as a stranger posing as family', () => {
+    expect(kinds('Mummy mera phone chori ho gaya, ye dost ka number hai. 8000 is UPI pe bhej do.')).toEqual(expect.arrayContaining(['new-number-impersonation', 'money-request']));
+  });
+
+  it('leaves a genuine refund receipt and a genuine support reply alone', () => {
+    expect(verdict('Your refund of Rs 799 has been credited to your original payment method.', 'AX-AMAZON')).toBe('genuine');
+    expect(verdict('Thanks for contacting us. Your complaint 44812 is resolved. Reply if you need more help.', 'AD-AIRTEL')).toBe('genuine');
+  });
+});
