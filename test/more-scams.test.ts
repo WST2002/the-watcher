@@ -16,6 +16,19 @@ const kinds = (text: string, from?: string) => inspect(msg(text, from), profile)
 const verdict = (text: string, from?: string) => decide(inspect(msg(text, from), profile)).verdict;
 
 describe('Hinglish and Hindi scams', () => {
+  it('catches a Hinglish or Hindi ask for the OTP, PIN or Aadhaar', () => {
+    expect(kinds('OTP batao jaldi, account band ho jayega')).toContain('secret-request');
+    expect(verdict('OTP batao jaldi, account band ho jayega')).toBe('scam');
+    expect(kinds('Sir aapka KYC pending hai, apna ATM PIN bhej do')).toContain('secret-request');
+    expect(kinds('Jaldi se bhejo apna OTP, delivery ruk jayegi')).toContain('secret-request');
+    expect(kinds('बैंक से बोल रहे हैं, आपके फ़ोन पर आया ओटीपी बताइए')).toContain('secret-request');
+  });
+
+  it('does not read Hinglish safety advice about the OTP as an ask', () => {
+    expect(kinds('OTP kisi ko mat batao, bank kabhi nahi poochta')).not.toContain('secret-request');
+    expect(kinds('ओटीपी किसी को मत बताइए')).not.toContain('secret-request');
+  });
+
   it('reads pressure, secrecy and money asks written in Hinglish', () => {
     const k = kinds('Beta main tumhari chachi, ye mera naya number hai. Turant 20000 bhejo, ghar pe kisi ko mat batana.');
     expect(k).toEqual(expect.arrayContaining(['new-number-impersonation', 'urgency-or-threat', 'money-request', 'secrecy-demand']));

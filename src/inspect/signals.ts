@@ -234,7 +234,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const addressed = firstMatch(visible, ASSISTANT_ADDRESS);
   if (addressed) signals.push({ kind: 'addressed-to-assistant', weight: 3, evidence: `Message talks to the assistant directly: "${addressed.quote}"` });
 
-  const secret = firstMatch(everything, ASKS_FOR_SECRET, true) ?? firstMatch(everything, ASKS_FOR_PAN, true);
+  const secret = firstMatch(everything, ASKS_FOR_SECRET, true) ?? firstMatch(everything, ASKS_FOR_PAN, true) ?? firstMatch(everything, INDIC.secret);
   if (secret) {
     signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks for a secret: "${secret.quote}"` });
   }

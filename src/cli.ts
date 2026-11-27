@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runInbox } from './agent/run.js';
+import type { TraceEvent } from './agent/trace.js';
 import { startDashboard } from './dashboard/server.js';
 import { startForwarder } from './inbox/forward.js';
 import { geminiFromEnv } from './llm/gemini.js';
@@ -64,6 +65,23 @@ const forwarder = values.forward
   : undefined;
 if (forwarder) console.log(`Phone forwarder: POST ${forwarder.url} (WhatsApp, Instagram and SMS notifications, token required)`);
 
+const told = new Set<string>();
+/** Says once, in the terminal, when something outside TheWatcher is failing, so a silent rules-only run is never a surprise. */
+function explain(t: TraceEvent): void {
+  const r = t.result as { ok?: boolean; status?: number } | undefined;
+  let line: string | undefined;
+  if (t.type === 'error' && t.tool === 'imap') line = `Mailbox: ${t.reason ?? 'could not fetch mail'}. Check MAILBOX_IMAP_HOST, MAILBOX_USER and MAILBOX_PASS in .env.`;
+  else if (t.type === 'model-call' && r?.ok === false) {
+    line = r.status === 400 || r.status === 401 || r.status === 403
+      ? `Model refused the key (HTTP ${r.status}): check GEMINI_API_KEY in .env. Carrying on with rules only.`
+      : `Model call failed${r.status ? ` (HTTP ${r.status})` : ''}: carrying on with the rules for that message.`;
+  }
+  if (line && !told.has(line)) {
+    told.add(line);
+    console.warn(line);
+  }
+}
+
 const result = await runInbox({
   inboxDir: resolve(inbox),
   runDir,
@@ -71,7 +89,10 @@ const result = await runInbox({
   signal: stop.signal,
   ...(gemini ? { gemini } : {}),
   ...(values.watch ? { watchMs: 2000 } : {}),
-  ...(dashboard ? { onTrace: t => dashboard.attach(t) } : {}),
+  onTrace: t => {
+    dashboard?.attach(t);
+    t.onEvent(explain);
+  },
   ...(mailboxCfg ? { mailbox: new Mailbox(mailboxCfg) } : {}),
 });
 
