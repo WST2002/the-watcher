@@ -110,7 +110,7 @@ function senderSignals(m: InboxMessage, profile: Profile): Signal[] {
   const domain = m.from?.domain;
   const senderId = m.from?.name ?? '';
   if (isTrusted(domain, profile) || profile.trustedSenderIds.includes(senderId)) {
-    out.push({ kind: 'trusted-sender', weight: -3, evidence: `Sender ${domain ?? senderId} is on the family's trusted list.` });
+    out.push({ kind: 'trusted-sender', weight: -3, evidence: `Sender ${domain ?? senderId} is on the trusted list.` });
   } else if (domain) {
     const lookalike = profile.trustedDomains.find(t =>
       brandTokens(t).some(token => brandTokens(domain).includes(token)) && rootDomain(t) !== rootDomain(domain),

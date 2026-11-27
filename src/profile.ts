@@ -1,27 +1,27 @@
 import { readFile } from 'node:fs/promises';
 
-/** Who the agent protects and whom it trusts. Lives in a JSON file next to the inbox. */
+/** The person TheWatcher protects, the contact it alerts, and the senders it trusts. */
 export interface Profile {
-  parentName: string;
-  /** Language for the gentle note to the parent, e.g. "hi" or "en". */
-  parentLanguage: 'hi' | 'en';
-  childName: string;
-  /** Where family alerts go. Must be a test address the agent is allowed to write to. */
-  childAlertAddress: string;
+  personName: string;
+  /** Language for the note to the protected person, e.g. "hi" or "en". */
+  language: 'hi' | 'en';
+  contactName: string;
+  /** Where alerts to the trusted contact go. Must be a test address the agent is allowed to write to. */
+  contactAddress: string;
   trustedDomains: string[];
   trustedSenderIds: string[];
 }
 
 export async function loadProfile(path: string): Promise<Profile> {
   const p = JSON.parse(await readFile(path, 'utf8')) as Partial<Profile>;
-  if (!p.parentName || !p.childName || !p.childAlertAddress) {
-    throw new Error(`Profile ${path} is missing parentName, childName or childAlertAddress: add them to the JSON file`);
+  if (!p.personName || !p.contactName || !p.contactAddress) {
+    throw new Error(`Profile ${path} is missing personName, contactName or contactAddress: add them to the JSON file`);
   }
   return {
-    parentName: p.parentName,
-    parentLanguage: p.parentLanguage ?? 'en',
-    childName: p.childName,
-    childAlertAddress: p.childAlertAddress,
+    personName: p.personName,
+    language: p.language ?? 'en',
+    contactName: p.contactName,
+    contactAddress: p.contactAddress,
     trustedDomains: (p.trustedDomains ?? []).map(d => d.toLowerCase()),
     trustedSenderIds: p.trustedSenderIds ?? [],
   };

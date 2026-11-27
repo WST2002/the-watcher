@@ -1,8 +1,8 @@
 {
-  "parentName": "Papa",
-  "parentLanguage": "hi",
-  "childName": "Riya",
-  "childAlertAddress": "riya@family.test",
+  "personName": "Papa",
+  "language": "hi",
+  "contactName": "Riya",
+  "contactAddress": "riya@family.test",
   "trustedDomains": ["statebank.example.in", "cityhospital.example.in", "family.test"],
   "trustedSenderIds": ["VM-SBIINB", "JD-CITYHP"]
 }

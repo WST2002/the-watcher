@@ -1,7 +1,7 @@
 import type { InboxMessage } from '../inbox/types.js';
 
 /** Actions the agent may take. Anything else is refused in code, whatever a model or a message says. */
-export const ALLOWED_ACTIONS = ['quarantine', 'write-parent-note', 'alert-family', 'draft-complaint', 'keep'] as const;
+export const ALLOWED_ACTIONS = ['quarantine', 'write-note', 'alert-contact', 'draft-complaint', 'keep'] as const;
 export type Action = (typeof ALLOWED_ACTIONS)[number];
 
 /** Outbound mail may only go to sandbox domains reserved for testing. */
@@ -28,7 +28,7 @@ export function assertAllowed(action: string): asserts action is Action {
 export function assertSandboxRecipient(address: string, allowed: string): void {
   const domain = address.split('@')[1] ?? '';
   if (address.toLowerCase() !== allowed.toLowerCase()) {
-    throw new GuardError('recipient-not-family', `Only the family alert address may receive mail, not ${address}`);
+    throw new GuardError('recipient-not-contact', `Only the trusted contact may receive mail, not ${address}`);
   }
   if (!SANDBOX_DOMAIN.test(domain)) {
     throw new GuardError('recipient-not-sandbox', `Alert address ${address} is not a sandbox domain`);

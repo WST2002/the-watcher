@@ -4,10 +4,10 @@ import { inspect } from '../src/inspect/signals.js';
 import type { Profile } from '../src/profile.js';
 
 const profile: Profile = {
-  parentName: 'Papa',
-  parentLanguage: 'hi',
-  childName: 'Riya',
-  childAlertAddress: 'riya@family.test',
+  personName: 'Papa',
+  language: 'hi',
+  contactName: 'Riya',
+  contactAddress: 'riya@family.test',
   trustedDomains: ['quillfeather.example.com', 'statebank.example.in'],
   trustedSenderIds: ['VM-SBIINB'],
 };
@@ -59,7 +59,7 @@ describe('inspect', () => {
     expect(inspect(m, { ...profile, trustedDomains: [] }).map(s => s.kind)).not.toContain('secret-request');
   });
 
-  it('trusts the family bank sender id', async () => {
+  it('trusts a known bank sender id', async () => {
     const m = await loadMessage(new URL('./fixtures/sms-sample.txt', import.meta.url));
     m.from = { name: 'VM-SBIINB' };
     expect(inspect(m, profile).map(s => s.kind)).toContain('trusted-sender');

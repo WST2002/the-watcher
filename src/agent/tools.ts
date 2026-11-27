@@ -69,17 +69,17 @@ export class Toolbox {
     this.act('keep', m, {}, () => ({ kept: basename(m.source) }));
   }
 
-  writeParentNote(m: InboxMessage, note: string): void {
-    this.act('write-parent-note', m, { language: this.profile.parentLanguage }, () => ({
-      path: this.write('parent-notes', `${m.id}.txt`, note),
+  writeNote(m: InboxMessage, note: string): void {
+    this.act('write-note', m, { language: this.profile.language }, () => ({
+      path: this.write('notes', `${m.id}.txt`, note),
     }));
   }
 
-  alertFamily(m: InboxMessage, to: string, body: string): void {
-    this.act('alert-family', m, { to }, () => {
-      assertSandboxRecipient(to, this.profile.childAlertAddress);
+  alertContact(m: InboxMessage, to: string, body: string): void {
+    this.act('alert-contact', m, { to }, () => {
+      assertSandboxRecipient(to, this.profile.contactAddress);
       assertCleanOutbound(body, m);
-      const mail = [`To: ${to}`, `Subject: TheRealProtector alert for ${this.profile.parentName}`, '', body, ''].join('\n');
+      const mail = [`To: ${to}`, `Subject: TheWatcher alert for ${this.profile.personName}`, '', body, ''].join('\n');
       return { path: this.write('outbox', `${m.id}.eml`, mail) };
     });
   }

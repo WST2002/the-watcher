@@ -33,7 +33,7 @@ export interface RunResult {
   killed: boolean;
 }
 
-async function words(writer: Writer, trace: Trace, m: InboxMessage, kind: 'parentNote' | 'familyAlert', d: Decision, p: Profile): Promise<string> {
+async function words(writer: Writer, trace: Trace, m: InboxMessage, kind: 'personNote' | 'contactAlert', d: Decision, p: Profile): Promise<string> {
   try {
     return await writer[kind](m, d, p);
   } catch (e) {
@@ -62,9 +62,9 @@ async function handle(m: InboxMessage, p: Profile, tools: Toolbox, trace: Trace,
   }
   tools.quarantine(m);
   kill.check();
-  tools.writeParentNote(m, await words(writer, trace, m, 'parentNote', d, p));
+  tools.writeNote(m, await words(writer, trace, m, 'personNote', d, p));
   kill.check();
-  tools.alertFamily(m, p.childAlertAddress, await words(writer, trace, m, 'familyAlert', d, p));
+  tools.alertContact(m, p.contactAddress, await words(writer, trace, m, 'contactAlert', d, p));
   if (d.verdict === 'scam') tools.draftComplaint(m, complaintDraft(m, d, p));
   return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant };
 }

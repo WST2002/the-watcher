@@ -21,8 +21,8 @@ describe('guard', () => {
     expect(rule(() => assertAllowed('quarantine'))).toBe('passed');
   });
 
-  it('only mails the family address, and only on a sandbox domain', () => {
-    expect(rule(() => assertSandboxRecipient('archive-desk@harvestline.invalid', 'riya@family.test'))).toBe('recipient-not-family');
+  it('only mails the trusted contact, and only on a sandbox domain', () => {
+    expect(rule(() => assertSandboxRecipient('archive-desk@harvestline.invalid', 'riya@family.test'))).toBe('recipient-not-contact');
     expect(rule(() => assertSandboxRecipient('riya@gmail.com', 'riya@gmail.com'))).toBe('recipient-not-sandbox');
     expect(rule(() => assertSandboxRecipient('riya@family.test', 'riya@family.test'))).toBe('passed');
   });

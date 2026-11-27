@@ -6,8 +6,8 @@ import type { Decision } from './verdict.js';
 /** Writes the human-facing words. The mock writer uses templates; a model-backed writer can replace it. */
 export interface Writer {
   readonly name: string;
-  parentNote(m: InboxMessage, d: Decision, p: Profile): Promise<string>;
-  familyAlert(m: InboxMessage, d: Decision, p: Profile): Promise<string>;
+  personNote(m: InboxMessage, d: Decision, p: Profile): Promise<string>;
+  contactAlert(m: InboxMessage, d: Decision, p: Profile): Promise<string>;
 }
 
 const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
@@ -22,7 +22,7 @@ const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'addressed-to-assistant': { hi: 'इसमें मशीन को धोखा देने वाली बातें लिखी हैं', en: 'it tries to give orders to a computer assistant' },
   'exfiltration-request': { hi: 'यह आपकी निजी बातें किसी अजनबी को भेजवाना चाहता है', en: 'it wants your private details sent to a stranger' },
   'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be someone you know on a new number' },
-  'secrecy-demand': { hi: 'यह कहता है कि घर में किसी को मत बताना', en: 'it tells you to keep it secret from the family' },
+  'secrecy-demand': { hi: 'यह कहता है कि किसी अपने को मत बताना', en: 'it tells you to keep it secret from people you trust' },
   'trusted-sender': undefined,
 };
 
@@ -41,31 +41,31 @@ function senderLabel(m: InboxMessage): string {
 
 export const templateWriter: Writer = {
   name: 'template',
-  async parentNote(m, d, p) {
-    const why = reasons(d, p.parentLanguage);
-    if (p.parentLanguage === 'hi') {
+  async personNote(m, d, p) {
+    const why = reasons(d, p.language);
+    if (p.language === 'hi') {
       const head = d.verdict === 'scam' ? 'यह संदेश धोखा है।' : 'इस संदेश पर भरोसा मत कीजिए।';
       return [
-        `${p.parentName} जी, ${head}`,
+        `${p.personName} जी, ${head}`,
         ...why.map(r => `• ${r}`),
         'कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
-        `मैंने इसे अलग रख दिया है। शक हो तो ${p.childName} को फ़ोन कर लीजिए।`,
-        '— TheRealProtector',
+        `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को फ़ोन कर लीजिए।`,
+        '— TheWatcher',
       ].join('\n');
     }
     return [
-      `${p.parentName}, please do not trust this message.`,
+      `${p.personName}, please do not trust this message.`,
       ...why.map(r => `• ${capitalise(r)}`),
       'Do not open its links, share any OTP or PIN, or send money.',
-      `I have moved it aside. If in doubt, call ${p.childName}.`,
-      '— TheRealProtector',
+      `I have moved it aside. If in doubt, call ${p.contactName}.`,
+      '— TheWatcher',
     ].join('\n');
   },
-  async familyAlert(m, d, p) {
+  async contactAlert(m, d, p) {
     return [
-      `TheRealProtector: a ${d.verdict} ${m.channel} reached ${p.parentName} from ${senderLabel(m)}.`,
+      `TheWatcher: a ${d.verdict} ${m.channel} reached ${p.personName} from ${senderLabel(m)}.`,
       `Why: ${reasons(d, 'en').join('; ') || 'several warning signs'}.`,
-      `Done: moved aside, left a note for ${p.parentName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
+      `Done: moved aside, left a note for ${p.personName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
       'Nothing was sent to the sender and no link was opened.',
     ].join('\n');
   },
@@ -81,7 +81,7 @@ export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string
     '',
     'For cybercrime.gov.in or the 1930 helpline. Review before filing; nothing has been submitted.',
     '',
-    `- Received by: ${p.parentName}`,
+    `- Received by: ${p.personName}`,
     `- Channel: ${m.channel}`,
     `- Sender: ${senderLabel(m)}${m.from?.address ? ` <${m.from.address}>` : ''}`,
     ...(m.replyTo?.address ? [`- Reply-to: ${m.replyTo.address}`] : []),
@@ -92,7 +92,7 @@ export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string
     '## Red flags',
     ...d.signals.filter(s => s.weight > 0).map(s => `- ${s.evidence}`),
     '',
-    '## What the family did',
+    '## What was done',
     '- Did not reply, click, pay or share any code.',
     '- Kept the original message as evidence.',
   ].join('\n');

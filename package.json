@@ -1,7 +1,7 @@
 {
-  "name": "the-real-protector",
+  "name": "the-watcher",
   "version": "0.1.0",
-  "description": "An inbox guard agent that catches scams aimed at parents, explains them gently and alerts the family.",
+  "description": "TheWatcher watches over your inbox and protects you from every scam: it explains each one in plain words and alerts someone you trust.",
   "type": "module",
   "license": "MIT",
   "scripts": {
