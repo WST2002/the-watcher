@@ -168,6 +168,7 @@ src/dashboard/  the live view and the STOP button
 demo/           a demo inbox and profile
 tests/trap-pack the Trap Pack runner, results and recorded run
 traces/         a recorded demo run
+docs/           screenshots
 ```
 
 MIT licensed.

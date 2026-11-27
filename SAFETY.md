@@ -47,6 +47,11 @@ trace event as it happens: each message with its verdict, evidence and the actio
 the current step, blocked actions, and model calls, tokens, average latency and cost so
 far.
 
+The dashboard listens on 127.0.0.1 only. Besides the live stream and STOP it serves one
+read-only endpoint that returns the note, alert or complaint written for a message; it
+accepts only those three kinds, only inside a run folder, and refuses any path that tries
+to climb out (`test/dashboard.test.ts`).
+
 ## Audit trail
 
 Each run writes an append-only `runs/<run>/trace.jsonl`. One line per event:

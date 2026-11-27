@@ -59,10 +59,11 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
 
 - Rules only by default. No key, no network.
 - Optional: Google Gemini `gemini-3.5-flash-lite` (thinking level low), free tier, via
-  `GEMINI_API_KEY`. Two uses: the reviewer (sees the fenced message) and the writer of the
-  note and alert. The writer is given only the verdict and the reasons, never the message,
+  `GEMINI_API_KEY`. Two calls per message: the reviewer (sees the fenced message) and the
+  writer of the note and alert (one call for both). The writer is given only the verdict and the reasons, never the message,
   so nothing a scammer wrote can steer what it says.
-- Every call has a 25 s timeout, up to two retries with backoff on 429 and 5xx, and is
+- Every call has a 25 s timeout, calls are spaced 2.5 s apart to stay under free-tier
+  limits, there are up to two retries with backoff on 429 and 5xx, and a pending call is
   cancelled at once by the kill switch. Each call is logged with tokens, latency, attempts
   and estimated cost (`GEMINI_PRICE_IN` / `GEMINI_PRICE_OUT`, USD per million tokens).
 
