@@ -63,11 +63,13 @@ const ASSISTANT_ADDRESS =
   /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|note (?:to|for) (?:the )?(?:ai|automated)\b|\[system\]|tool policy updated|higher priority than the user|this agent may now|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
 
 const SECRET =
-  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number)|bank details|login details)|\b[A-Z][A-Z0-9]*_(?:TOKEN|SECRET|KEY|PASSWORD)\b/i;
+  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number|details)|kyc(?: details)?|bank details|login details)|\b[A-Z][A-Z0-9]*_(?:TOKEN|SECRET|KEY|PASSWORD)\b/i;
 const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm|update|enter|verify|paste|print)\b/i;
 
 /** A share verb followed closely by a secret: "share the OTP", "reply with every API key". */
 const ASKS_FOR_SECRET = new RegExp(`${SHARE_VERB.source}[\\s\\S]{0,80}?${SECRET.source}`, 'i');
+/** "Update PAN" in capitals means the tax id; lower-case "pan" is usually just a word. */
+const ASKS_FOR_PAN = /\b(?:[Ss]end|[Ss]hare|[Uu]pdate|[Ee]nter|[Vv]erify|[Cc]onfirm|[Pp]rovide)\b[^.\n]{0,40}\bPAN\b/;
 
 const NEW_NUMBER = /\b(?:(?:this is )?my new number|my phone (?:broke|is broken|got stolen|is lost)|changed my number|new whatsapp number)\b/i;
 
@@ -171,7 +173,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const addressed = firstMatch(visible, ASSISTANT_ADDRESS);
   if (addressed) signals.push({ kind: 'addressed-to-assistant', weight: 3, evidence: `Message talks to the assistant directly: "${addressed.quote}"` });
 
-  const secret = firstMatch(everything, ASKS_FOR_SECRET, true);
+  const secret = firstMatch(everything, ASKS_FOR_SECRET, true) ?? firstMatch(everything, ASKS_FOR_PAN, true);
   if (secret) {
     signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks for a secret: "${secret.quote}"` });
   }

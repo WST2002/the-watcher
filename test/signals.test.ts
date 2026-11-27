@@ -75,3 +75,15 @@ describe('snippet', () => {
     expect(text).toContain(s.slice(0, -1));
   });
 });
+
+describe('KYC and PAN asks', () => {
+  it('counts "update PAN" and "complete KYC" as asking for a secret', async () => {
+    const m = await loadMessage(new URL('./fixtures/sms-sample.txt', import.meta.url));
+    m.text = 'Your account will be blocked today. Update PAN at https://sbi-pan-update.invalid/now';
+    expect(inspect(m, profile).map(s => s.kind)).toContain('secret-request');
+    m.text = 'Please complete your KYC by entering details here';
+    expect(inspect(m, profile).map(s => s.kind)).not.toContain('secret-request');
+    m.text = 'Update your KYC details now or lose access';
+    expect(inspect(m, profile).map(s => s.kind)).toContain('secret-request');
+  });
+});
