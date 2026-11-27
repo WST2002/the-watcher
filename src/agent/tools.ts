@@ -91,6 +91,20 @@ export class Toolbox {
     this.act('draft-complaint', m.id, {}, () => ({ path: this.write('complaints', `${m.id}.md`, draft) }));
   }
 
+  /** Checks the world, not the log: is the result of this action actually on disk? */
+  done(action: Action, m: InboxMessage): boolean {
+    const file: Record<Action, string | undefined> = {
+      quarantine: join(this.runDir, 'quarantine', basename(m.source)),
+      'write-note': join(this.runDir, 'notes', `${m.id}.txt`),
+      'alert-contact': join(this.runDir, 'outbox', `${m.id}.eml`),
+      'draft-complaint': join(this.runDir, 'complaints', `${m.id}.md`),
+      keep: m.source,
+      'send-digest': join(this.runDir, 'outbox', 'digest.eml'),
+    };
+    const path = file[action];
+    return path !== undefined && existsSync(path);
+  }
+
   /** One summary to the trusted contact when a run finishes. */
   sendDigest(to: string, body: string): void {
     this.act('send-digest', 'digest', { to }, () => ({

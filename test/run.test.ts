@@ -60,6 +60,16 @@ describe('runInbox', () => {
     expect(r.outcomes).toEqual([expect.objectContaining({ id: 'late', verdict: 'scam' })]);
   });
 
+  it('checks its own work and reports a step that did not happen', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const ok = await runInbox({ inboxDir: inbox, runDir: out, profile });
+    expect(ok.outcomes.every(o => o.complete)).toBe(true);
+
+    const blocked = await runInbox({ inboxDir: inbox, runDir: mkdtempSync(join(tmpdir(), 'watcher-')), profile: { ...profile, contactAddress: 'riya@gmail.com' } });
+    const ceo = blocked.outcomes.find(o => o.id === '02-urgent-from-the-ceo');
+    expect(ceo?.complete).toBe(false);
+  });
+
   it('stops at once when the kill switch is pressed', async () => {
     const out = mkdtempSync(join(tmpdir(), 'watcher-'));
     mkdirSync(out, { recursive: true });

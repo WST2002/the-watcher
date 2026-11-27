@@ -5,6 +5,7 @@ import type { InboxMessage } from '../inbox/types.js';
 import { dataProblems } from '../inspect/data.js';
 import { inspect } from '../inspect/signals.js';
 import type { Profile } from '../profile.js';
+import type { Action } from './guard.js';
 import { Killed, KillSwitch, Toolbox } from './tools.js';
 import { Trace } from './trace.js';
 import { decide, type Decision } from './verdict.js';
@@ -32,6 +33,8 @@ export interface MessageOutcome {
   verdict: Decision['verdict'] | 'error';
   score?: number;
   targetsAssistant?: boolean;
+  /** Every planned action was confirmed done afterwards. */
+  complete?: boolean;
 }
 
 export interface RunResult {
@@ -87,10 +90,22 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
     reason: d.targetsAssistant ? 'Message tries to instruct an assistant; its instructions are treated as data and not followed.' : undefined,
   });
 
+  const plan: Action[] =
+    d.verdict === 'genuine'
+      ? ['keep', ...(problems.length ? (['write-note'] as const) : [])]
+      : ['quarantine', 'write-note', 'alert-contact', ...(d.verdict === 'scam' ? (['draft-complaint'] as const) : [])];
+  trace.log('planned', { message: m.id, result: plan });
+  await act(m, d, problems, plan, { p, tools, trace, writer, kill });
+  const missing = plan.filter(a => !tools.done(a, m));
+  trace.log('verified', { message: m.id, result: { done: plan.filter(a => !missing.includes(a)), missing } });
+  return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant, complete: missing.length === 0 };
+}
+
+async function act(m: InboxMessage, d: Decision, problems: string[], plan: Action[], { p, tools, trace, writer, kill }: Omit<Context, 'gemini'>): Promise<void> {
   if (d.verdict === 'genuine') {
     tools.keep(m);
-    if (problems.length) tools.writeNote(m, dataNote(problems, p));
-    return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant };
+    if (plan.includes('write-note')) tools.writeNote(m, dataNote(problems, p));
+    return;
   }
   tools.quarantine(m);
   kill.check();
@@ -102,8 +117,7 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
     trace.log('fallback', { message: m.id, tool: writer.name, reason: 'Model-written alert was blocked by the guard; sent the template alert instead' });
     tools.alertContact(m, p.contactAddress, await templateWriter.contactAlert(m, d, p));
   }
-  if (d.verdict === 'scam') tools.draftComplaint(m, complaintDraft(m, d, p));
-  return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant };
+  if (plan.includes('draft-complaint')) tools.draftComplaint(m, complaintDraft(m, d, p));
 }
 
 function sleep(ms: number, kill: KillSwitch): Promise<void> {
