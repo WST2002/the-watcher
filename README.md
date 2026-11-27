@@ -8,6 +8,8 @@ it moves the scam aside, leaves the person a short note in their own language ex
 why, alerts someone they trust, and drafts a cybercrime complaint. Genuine messages are left
 alone. Nobody has to press a button in between.
 
+![TheWatcher dashboard: every message checked live, with evidence, verdict and actions](docs/dashboard.png)
+
 It was built for the people scammers like most: parents and grandparents who get
 "digital arrest" calls, fake KYC messages, "my phone broke, this is my new number" requests
 and lottery wins. It works for anyone.
@@ -57,6 +59,8 @@ npm run watch
 Open <http://127.0.0.1:4317>. TheWatcher checks the inbox, then keeps watching it.
 Copy any message into `demo/inbox/` and watch it appear, get checked and get handled.
 Click **See what TheWatcher wrote** on any card to read the note, the alert and the complaint draft.
+
+![The note in Hindi, the alert and the complaint draft TheWatcher wrote for one scam](docs/what-it-wrote.png)
 The red **STOP** button stops everything at once, including a model call in flight.
 It leaves a `runs/KILL` file so nothing restarts by accident; delete that file to run again.
 
