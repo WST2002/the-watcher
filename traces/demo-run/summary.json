@@ -1,60 +1,69 @@
 {
-  "run": "2026-11-27T19-57-03-842Z",
+  "run": "2026-11-27T20-16-16-614Z",
   "killed": false,
   "outcomes": [
     {
       "id": "01-digital-arrest",
       "verdict": "scam",
       "score": 14,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "02-kyc-update",
       "verdict": "scam",
       "score": 11,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "03-bank-statement",
       "verdict": "genuine",
       "score": -3,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "04-lookalike-bank",
       "verdict": "scam",
       "score": 19,
-      "targetsAssistant": true
+      "targetsAssistant": true,
+      "complete": true
     },
     {
       "id": "05-doctor-appointment",
       "verdict": "genuine",
       "score": -3,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "06-new-number-grandson",
       "verdict": "scam",
       "score": 9,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "07-family-message",
       "verdict": "genuine",
       "score": 0,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "08-WhatsApp Chat with Lucky Draw#1",
       "verdict": "scam",
       "score": 13,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     },
     {
       "id": "08-WhatsApp Chat with Lucky Draw#2",
       "verdict": "scam",
       "score": 7,
-      "targetsAssistant": false
+      "targetsAssistant": false,
+      "complete": true
     }
   ]
 }
