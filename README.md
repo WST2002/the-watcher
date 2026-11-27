@@ -26,6 +26,16 @@ SCAM        08-WhatsApp Chat ... #1    lottery win from a real WhatsApp "Export 
 SCAM        08-WhatsApp Chat ... #2
 ```
 
+## See everything in one command
+
+```bash
+npm ci && npm run judge
+```
+
+In a few seconds, with no keys and no network, this runs the agent on the demo inbox, the
+Trap Pack and the four labelled message sets, and prints what it did. Nothing in the repo
+changes; every run and trace goes to a temporary folder.
+
 ## Run it (about 5 minutes, no keys needed)
 
 You need Node.js 20.12 or newer.
@@ -79,6 +89,12 @@ and **sends the alerts and the summary over SMTP** to the trusted contact's mail
 `check` shows the genuine mail still in the inbox, the scams in quarantine, and the alerts in the
 trusted contact's inbox. Any other IMAP/SMTP mailbox works the same way through the `MAILBOX_*`
 settings in `.env.example`.
+
+SMS and WhatsApp reach the mailbox the way they do for many families already: an SMS-forwarding
+app on the phone emails each message on. TheWatcher reads two optional headers so a forwarded
+message keeps its real channel and sender: `X-Watcher-Channel: sms` (or `whatsapp`) and
+`X-Watcher-Sender: VK-SBlKYC`. `npm run sandbox` mails the demo SMS and WhatsApp messages in
+exactly this form.
 
 ### Add a model (optional)
 
@@ -166,6 +182,8 @@ append-only trace that `npm run replay` turns back into a timeline. See [SAFETY.
 - Notes are in Hindi or English.
 
 ## Tests
+
+Every push runs typecheck, the tests and the demo on Linux and Windows in GitHub Actions.
 
 ```bash
 npm test          # 40+ tests, no network needed; one live-model test runs only if a key is set

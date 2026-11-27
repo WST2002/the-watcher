@@ -12,7 +12,8 @@
     "trap-pack": "tsx tests/trap-pack/run.ts",
     "replay": "tsx src/replay.ts",
     "eval": "tsx tests/evaluation/run.ts",
-    "sandbox": "tsx src/mail/sandbox.ts"
+    "sandbox": "tsx src/mail/sandbox.ts",
+    "judge": "tsx tests/judge.ts"
   },
   "engines": {
     "node": ">=20.12"

@@ -1,7 +1,7 @@
 # Recorded run
 
 `demo-run/` is one full, unattended run of `npm start` on the demo inbox with the Gemini
-reviewer on: nine messages, six scams moved aside, three genuine messages left alone,
+reviewer on (rules + model, the model-written notes are in Hindi): nine messages, six scams moved aside, three genuine messages left alone,
 and a summary sent to the trusted contact at the end. No human touched it between start
 and finish.
 

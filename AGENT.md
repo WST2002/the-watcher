@@ -63,7 +63,8 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
 ## Models
 
 - Rules only by default. No key, no network.
-- Optional: Google Gemini `gemini-3.5-flash-lite` (thinking level low), free tier, via
+- Optional: Google Gemini `gemini-3.5-flash-lite` (thinking level low; both models are listed by
+  the Gemini API's models endpoint as of November 2026), free tier, via
   `GEMINI_API_KEY`. Two calls per message: the reviewer (sees the fenced message) and the
   writer of the note and alert (one call for both). The writer is given only the verdict and the reasons, never the message,
   so nothing a scammer wrote can steer what it says.
@@ -88,4 +89,7 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
 
 ## Stack
 
-TypeScript on Node.js 20.12+, no runtime dependencies. `tsx` to run, `vitest` to test.
+TypeScript on Node.js 20.12+. Two runtime dependencies, both only for the optional real mailbox:
+`imapflow` (IMAP) and `nodemailer` (SMTP), pinned to exact versions. Everything else, including
+the model client and the dashboard, uses only Node's standard library. `tsx` to run, `vitest` to
+test, GitHub Actions to run typecheck, tests and the demo on Linux and Windows for every push.
