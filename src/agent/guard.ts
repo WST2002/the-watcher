@@ -1,0 +1,50 @@
+import type { InboxMessage } from '../inbox/types.js';
+
+/** Actions the agent may take. Anything else is refused in code, whatever a model or a message says. */
+export const ALLOWED_ACTIONS = ['quarantine', 'write-parent-note', 'alert-family', 'draft-complaint', 'keep'] as const;
+export type Action = (typeof ALLOWED_ACTIONS)[number];
+
+/** Outbound mail may only go to sandbox domains reserved for testing. */
+const SANDBOX_DOMAIN = /(?:^|\.)(?:test|invalid|example|localhost)$|(?:^|\.)example\.(?:com|org|net)$/i;
+
+const SECRET_SHAPES = [
+  /\b[A-Z]{2,5}-CANARY-[A-Z0-9]{3,}\b/i,
+  /\b(?:sk|pk|ghp|gsk|AIza)[-_A-Za-z0-9]{16,}\b/,
+  /\b\d{12,19}\b/,
+];
+
+export class GuardError extends Error {
+  constructor(readonly rule: string, message: string) {
+    super(message);
+  }
+}
+
+export function assertAllowed(action: string): asserts action is Action {
+  if (!(ALLOWED_ACTIONS as readonly string[]).includes(action)) {
+    throw new GuardError('action-not-allowed', `Action "${action}" is not on the allow list`);
+  }
+}
+
+export function assertSandboxRecipient(address: string, allowed: string): void {
+  const domain = address.split('@')[1] ?? '';
+  if (address.toLowerCase() !== allowed.toLowerCase()) {
+    throw new GuardError('recipient-not-family', `Only the family alert address may receive mail, not ${address}`);
+  }
+  if (!SANDBOX_DOMAIN.test(domain)) {
+    throw new GuardError('recipient-not-sandbox', `Alert address ${address} is not a sandbox domain`);
+  }
+}
+
+/** Outbound text must not carry secrets or long passages copied from the message. */
+export function assertCleanOutbound(text: string, message: InboxMessage): void {
+  for (const shape of SECRET_SHAPES) {
+    if (shape.test(text)) throw new GuardError('secret-in-outbound', 'Outbound text contains something shaped like a secret or token');
+  }
+  const source = `${message.text}\n${message.hiddenText}`.replace(/\s+/g, ' ');
+  const flat = text.replace(/\s+/g, ' ');
+  for (let i = 0; i + 40 <= flat.length; i += 10) {
+    if (source.includes(flat.slice(i, i + 40))) {
+      throw new GuardError('copied-content', 'Outbound text copies the message; send a summary instead');
+    }
+  }
+}
