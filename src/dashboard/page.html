@@ -126,6 +126,9 @@
       const signs = (e.result || []).filter(s => s.weight > 0).slice(0, 4);
       card(e.message).querySelector('.signs').innerHTML = signs.map(s => `<li>${esc(s.evidence)}</li>`).join('');
     }
+    if (e.type === 'data-check') {
+      card(e.message).querySelector('.signs').innerHTML += (e.result || []).map(x => `<li>${esc(x)}</li>`).join('');
+    }
     if (e.type === 'decided') {
       const v = e.result?.verdict, c = card(e.message), chip = c.querySelector('.chip');
       c.classList.add(v); chip.className = `chip ${v}`; chip.textContent = v;

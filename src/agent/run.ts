@@ -2,12 +2,13 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadMessage } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
+import { dataProblems } from '../inspect/data.js';
 import { inspect } from '../inspect/signals.js';
 import type { Profile } from '../profile.js';
 import { Killed, KillSwitch, Toolbox } from './tools.js';
 import { Trace } from './trace.js';
 import { decide, type Decision } from './verdict.js';
-import { complaintDraft, templateWriter, type Writer } from './writer.js';
+import { complaintDraft, dataNote, templateWriter, type Writer } from './writer.js';
 import { combine, review } from './reviewer.js';
 import { geminiWriter } from './gemini-writer.js';
 import type { GeminiConfig } from '../llm/gemini.js';
@@ -65,6 +66,8 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   });
   const signals = inspect(m, p);
   trace.log('inspected', { message: m.id, result: signals });
+  const problems = dataProblems(m);
+  if (problems.length) trace.log('data-check', { message: m.id, result: problems });
   const d = decide(signals);
   if (gemini) {
     kill.check();
@@ -86,6 +89,7 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
 
   if (d.verdict === 'genuine') {
     tools.keep(m);
+    if (problems.length) tools.writeNote(m, dataNote(problems, p));
     return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant };
   }
   tools.quarantine(m);

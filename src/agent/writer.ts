@@ -75,6 +75,13 @@ function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** For a genuine message that has something wrong in it: keep it, but say what does not add up. */
+export function dataNote(problems: string[], p: Profile): string {
+  const head = p.language === 'hi' ? `${p.personName} जी, यह संदेश असली लगता है, पर इसमें कुछ गड़बड़ है:` : `${p.personName}, this message looks genuine, but something in it does not add up:`;
+  const tail = p.language === 'hi' ? `भेजने वाले से पूछ लीजिए या ${p.contactName} से बात कर लीजिए।` : `Please check with the sender or with ${p.contactName} before acting on it.`;
+  return [head, ...problems.map(x => `• ${x}`), tail, '— TheWatcher'].join('\n');
+}
+
 export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string {
   return [
     '# Cybercrime complaint draft',
