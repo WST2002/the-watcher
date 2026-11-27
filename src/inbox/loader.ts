@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { linksInText, splitHtml } from './html.js';
 import type { Profile } from '../profile.js';
 import type { Attachment, Channel, InboxMessage, Link, Party } from './types.js';
+import { isInstagramExport, messagesFromInstagram } from './instagram.js';
 import { isWhatsAppExport, messagesFromExport } from './whatsapp.js';
 
 type Headers = Map<string, string>;
@@ -86,9 +87,9 @@ function fromEmail(raw: string, id: string, source: string): InboxMessage {
     .filter(p => p.filename || !/^text\/(plain|html)/i.test(p.contentType))
     .map(p => (p.filename ? { contentType: p.contentType, content: p.body, filename: p.filename } : { contentType: p.contentType, content: p.body }));
   const message = withHeaders({ id, source, channel: 'email', text, hiddenText: split?.hiddenText ?? '', links, attachments }, h);
-  // SMS and WhatsApp forwarded to the mailbox by a forwarder app keep their real channel and sender.
+  // SMS, WhatsApp and Instagram forwarded to the mailbox by a forwarder app keep their real channel and sender.
   const forwarded = h.get('x-watcher-channel')?.toLowerCase();
-  if (forwarded === 'sms' || forwarded === 'whatsapp') {
+  if (forwarded === 'sms' || forwarded === 'whatsapp' || forwarded === 'instagram') {
     message.channel = forwarded;
     message.from = { name: h.get('x-watcher-sender') ?? message.from?.name ?? 'unknown' };
     delete message.replyTo;
@@ -100,7 +101,7 @@ function fromPhoneExport(raw: string, id: string, source: string): InboxMessage 
   const [head, body] = splitHead(raw);
   const h = parseHeaders(head);
   const channel = h.get('channel')?.toLowerCase();
-  if (channel !== 'sms' && channel !== 'whatsapp') return undefined;
+  if (channel !== 'sms' && channel !== 'whatsapp' && channel !== 'instagram') return undefined;
   const text = body.trim();
   return withHeaders({ id, source, channel, text, hiddenText: '', links: linksInText(text), attachments: [] }, h);
 }
@@ -142,11 +143,12 @@ export async function loadMessage(file: URL | string): Promise<InboxMessage> {
  */
 export async function loadMessages(file: URL | string, profile: Pick<Profile, 'personName'>): Promise<InboxMessage[]> {
   const path = typeof file === 'string' ? file : fileURLToPath(file);
-  if (extname(path).toLowerCase() === '.txt') {
+  const ext = extname(path).toLowerCase();
+  if (ext === '.txt' || ext === '.json') {
     const raw = decodeText(await readFile(path));
-    if (isWhatsAppExport(raw)) {
-      return messagesFromExport(raw, basename(path, extname(path)), path, profile.personName).map(withoutZeroWidth);
-    }
+    const base = basename(path, ext);
+    if (ext === '.txt' && isWhatsAppExport(raw)) return messagesFromExport(raw, base, path, profile.personName).map(withoutZeroWidth);
+    if (ext === '.json' && isInstagramExport(raw)) return messagesFromInstagram(raw, base, path, profile.personName).map(withoutZeroWidth);
   }
   return [await loadMessage(path)];
 }

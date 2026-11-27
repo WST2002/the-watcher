@@ -1,0 +1,75 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { join } from 'node:path';
+
+/**
+ * Receives messages from a notification-forwarding app on the protected person's phone
+ * (WhatsApp, Instagram or SMS notifications) and drops each one into the watched folder,
+ * where it goes through exactly the same checks as any other message.
+ *
+ * It is a separate server from the dashboard and has a single route, so opening it to the
+ * home network never exposes the dashboard, the notes or the STOP button. Every request must
+ * carry the shared token; without a token of 16+ characters the forwarder does not start.
+ */
+export interface ForwarderOptions {
+  port: number;
+  host: string;
+  token: string;
+  inboxDir: string;
+}
+
+export const FORWARD_CHANNELS = ['sms', 'whatsapp', 'instagram'] as const;
+const MAX_BODY = 16_000;
+
+export interface Forwarded {
+  channel: (typeof FORWARD_CHANNELS)[number];
+  sender: string;
+  text: string;
+}
+
+/** Checks a forwarded message; returns why it is refused, or the cleaned message. */
+export function parseForwarded(body: unknown): Forwarded | string {
+  if (!body || typeof body !== 'object') return 'body must be a JSON object';
+  const b = body as Record<string, unknown>;
+  if (!FORWARD_CHANNELS.includes(b.channel as Forwarded['channel'])) return `channel must be one of ${FORWARD_CHANNELS.join(', ')}`;
+  if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 80) return 'sender must be 1-80 characters';
+  if (typeof b.text !== 'string' || !b.text.trim() || b.text.length > 4000) return 'text must be 1-4000 characters';
+  return { channel: b.channel as Forwarded['channel'], sender: b.sender.replace(/[\r\n]+/g, ' ').trim(), text: b.text.trim() };
+}
+
+function tokenMatches(header: string | undefined, token: string): boolean {
+  const given = Buffer.from((header ?? '').replace(/^Bearer\s+/i, ''));
+  const want = Buffer.from(token);
+  return given.length === want.length && timingSafeEqual(given, want);
+}
+
+export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; url: string }> {
+  if (o.token.length < 16) throw new Error('WATCHER_FORWARD_TOKEN must be at least 16 characters: set a long random value in .env');
+  const server = createServer((req, res) => {
+    const reply = (status: number, body: object) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+    if (req.method !== 'POST' || req.url !== '/forward') return reply(404, { error: 'only POST /forward' });
+    if (!tokenMatches(req.headers.authorization, o.token)) return reply(401, { error: 'missing or wrong token' });
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) req.destroy();
+      else chunks.push(c);
+    });
+    req.on('end', () => {
+      let body: unknown;
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch {
+        return reply(400, { error: 'body is not JSON' });
+      }
+      const m = parseForwarded(body);
+      if (typeof m === 'string') return reply(400, { error: m });
+      const name = `fwd-${Date.now()}-${randomBytes(3).toString('hex')}.txt`;
+      writeFileSync(join(o.inboxDir, name), `Channel: ${m.channel}\nFrom: ${m.sender}\nDate: ${new Date().toISOString()}\n\n${m.text}\n`);
+      return reply(202, { queued: name });
+    });
+  });
+  return new Promise(resolve => server.listen(o.port, o.host, () => resolve({ server, url: `http://${o.host}:${o.port}/forward` })));
+}

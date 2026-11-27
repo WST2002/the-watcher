@@ -19,7 +19,9 @@ decide what each message is, act on it, explain it, and tell someone they trust.
    text a person sees, the text a person does not see (HTML comments, `display:none`,
    white-on-white, zero-size, off-screen, alt text, base64 in attributes, zero-width
    characters), links, attachments. Mislabelled Windows-1252 files are decoded correctly.
-   A WhatsApp "Export chat" file is split into one message per burst from each other sender.
+   A WhatsApp "Export chat" file or an Instagram DM export is split into one message per
+   burst from each other sender. Phone notifications arrive through the forwarder
+   (`src/inbox/forward.ts`, token required) as files in the same folder.
 2. **Inspect** (`src/inspect/signals.ts`). Rules find warning signs, each with a short quote
    as evidence: hidden instructions, text addressed to an AI assistant, requests for
    secrets (OTP, PIN, card, keys), money requests, pressure and threats, false authority,

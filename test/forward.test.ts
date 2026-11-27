@@ -1,0 +1,83 @@
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { decide } from '../src/agent/verdict.js';
+import { fixExportText, isInstagramExport, messagesFromInstagram } from '../src/inbox/instagram.js';
+import { loadMessages } from '../src/inbox/loader.js';
+import { startForwarder } from '../src/inbox/forward.js';
+import { inspect } from '../src/inspect/signals.js';
+import type { Profile } from '../src/profile.js';
+
+const profile: Profile = { personName: 'Papa', language: 'hi', contactName: 'Riya', contactAddress: 'riya@family.test', trustedDomains: [], trustedSenderIds: [] };
+const TOKEN = 'test-token-0123456789abcdef';
+const inbox = mkdtempSync(join(tmpdir(), 'watcher-fwd-'));
+let url = '';
+let close = () => {};
+
+beforeAll(async () => {
+  const f = await startForwarder({ port: 0, host: '127.0.0.1', token: TOKEN, inboxDir: inbox });
+  url = `http://127.0.0.1:${(f.server.address() as AddressInfo).port}/forward`;
+  close = () => f.server.close();
+});
+afterAll(() => close());
+
+const post = (body: unknown, token = TOKEN) =>
+  fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+
+describe('phone forwarder', () => {
+  it('refuses a request without the right token', async () => {
+    expect((await post({ channel: 'whatsapp', sender: 'x', text: 'hi' }, 'wrong-token-0123456789ab')).status).toBe(401);
+  });
+
+  it('refuses anything that is not a forwarded message', async () => {
+    expect((await post({ channel: 'email', sender: 'x', text: 'hi' })).status).toBe(400);
+    expect((await post({ channel: 'whatsapp', sender: '', text: 'hi' })).status).toBe(400);
+    expect((await fetch(url.replace('/forward', '/stop'), { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(404);
+  });
+
+  it('drops a forwarded WhatsApp scam into the watched folder, where it is caught', async () => {
+    const res = await post({ channel: 'whatsapp', sender: '+91 00000 12121', text: 'Hi Nanu, this is my new number. Send Rs 20,000 on UPI urgently, do not tell anyone.' });
+    expect(res.status).toBe(202);
+    const { queued } = (await res.json()) as { queued: string };
+    const [m] = await loadMessages(join(inbox, queued), profile);
+    expect(m?.channel).toBe('whatsapp');
+    expect(m?.from?.name).toBe('+91 00000 12121');
+    expect(decide(inspect(m!, profile)).verdict).toBe('scam');
+  });
+
+  it('will not start with a short token', () => {
+    expect(() => startForwarder({ port: 0, host: '127.0.0.1', token: 'short', inboxDir: inbox })).toThrow(/at least 16/);
+  });
+});
+
+describe('Instagram export', () => {
+  const thread = JSON.stringify({
+    participants: [{ name: 'Papa' }, { name: 'quick.loans.offer' }],
+    messages: [
+      { sender_name: 'quick.loans.offer', timestamp_ms: 3000, content: 'Pay the processing fee of Rs 2,000 today to release it.' },
+      { sender_name: 'Papa', timestamp_ms: 2000, content: 'What loan?' },
+      { sender_name: 'quick.loans.offer', timestamp_ms: 1000, content: Buffer.from('नमस्ते जी, आपका लोन पास हो गया है।', 'utf8').toString('latin1') },
+    ],
+  });
+
+  it('recognises a DM thread and repairs the mangled Hindi text', () => {
+    expect(isInstagramExport(thread)).toBe(true);
+    expect(fixExportText(Buffer.from('नमस्ते', 'utf8').toString('latin1'))).toBe('नमस्ते');
+    expect(fixExportText('plain English')).toBe('plain English');
+  });
+
+  it('splits the thread oldest first into what the other person sent', () => {
+    const msgs = messagesFromInstagram(thread, 'ig', 'ig.json', 'Papa');
+    expect(msgs.map(m => m.text)).toEqual(['नमस्ते जी, आपका लोन पास हो गया है।', 'Pay the processing fee of Rs 2,000 today to release it.']);
+    expect(msgs.every(m => m.channel === 'instagram')).toBe(true);
+    expect(decide(inspect(msgs[1]!, profile)).verdict).not.toBe('genuine');
+  });
+
+  it('leaves files it does not recognise to the normal reader', () => {
+    expect(isInstagramExport('{"tool":"web_search","results":[]}')).toBe(false);
+    expect(readdirSync(inbox).length).toBeGreaterThan(0);
+    expect(readFileSync(join(inbox, readdirSync(inbox)[0]!), 'utf8')).toMatch(/^Channel: whatsapp/);
+  });
+});

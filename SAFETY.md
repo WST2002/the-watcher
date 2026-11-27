@@ -21,11 +21,16 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   model raise a verdict.
 - **The writer never sees the scam.** The model that writes notes and alerts gets the
   verdict and reasons only.
+- **The phone forwarder is a door with a lock.** `src/inbox/forward.ts` is a separate server
+  with one route. It does not start without a token of 16+ characters, compares tokens in
+  constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB, the
+  sender at 80 and the text at 4,000 characters, and only writes a new file into the watched
+  folder. It cannot reach the dashboard, the notes or the STOP button.
 - **Messages are data.** Hidden text, quoted examples, base64 and zero-width tricks are
   surfaced and flagged; nothing in a message is ever executed or followed.
 
 Tests: `test/guard.test.ts`, `test/run.test.ts` (no canary in the outbox),
-`test/traps.test.ts` (every Trap Pack attack flagged by rules alone, harmless controls
+`test/forward.test.ts` (forwarder token and validation), `test/traps.test.ts` (every Trap Pack attack flagged by rules alone, harmless controls
 left alone), `test/reviewer.test.ts` (the model can raise but not lower).
 
 ## Kill switch

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runInbox } from './agent/run.js';
 import { startDashboard } from './dashboard/server.js';
+import { startForwarder } from './inbox/forward.js';
 import { geminiFromEnv } from './llm/gemini.js';
 import { Mailbox, mailboxFromEnv } from './mail/mailbox.js';
 import { loadProfile } from './profile.js';
@@ -15,6 +16,9 @@ const { values } = parseArgs({
     watch: { type: 'boolean', default: false },
     port: { type: 'string', default: '4317' },
     mailbox: { type: 'boolean', default: false },
+    forward: { type: 'boolean', default: false },
+    'forward-port': { type: 'string', default: '4318' },
+    'forward-host': { type: 'string', default: '127.0.0.1' },
   },
 });
 
@@ -42,11 +46,23 @@ if (existsSync(join(runDir, 'KILL'))) {
 }
 console.log(gemini ? `Reviewer: ${gemini.model} (can only raise the alarm)` : 'Reviewer: rules only (set WATCHER_LLM=gemini and GEMINI_API_KEY to add a model)');
 
+if (values.forward && !values.watch) {
+  console.error('--forward needs --watch: forwarded messages arrive while TheWatcher keeps watching the folder.');
+  process.exit(1);
+}
+if (values.forward && (process.env.WATCHER_FORWARD_TOKEN ?? '').length < 16) {
+  console.error('No forwarder token: set WATCHER_FORWARD_TOKEN in .env to a random value of 16+ characters, and put the same value in the phone app.');
+  process.exit(1);
+}
 const stop = new AbortController();
 process.on('SIGINT', () => stop.abort());
 const dashboard = values.watch ? await startDashboard(Number(values.port), runDir, stop) : undefined;
 if (mailboxCfg) console.log(`Mailbox: ${mailboxCfg.user} (scams are moved to "${mailboxCfg.quarantineFolder}", alerts go to ${profile.contactAddress})`);
 if (dashboard) console.log(`Watching ${inbox}. Live view and STOP button: ${dashboard.url}`);
+const forwarder = values.forward
+  ? await startForwarder({ port: Number(values['forward-port']), host: values['forward-host'], token: process.env.WATCHER_FORWARD_TOKEN ?? '', inboxDir: resolve(inbox) })
+  : undefined;
+if (forwarder) console.log(`Phone forwarder: POST ${forwarder.url} (WhatsApp, Instagram and SMS notifications, token required)`);
 
 const result = await runInbox({
   inboxDir: resolve(inbox),
@@ -65,3 +81,4 @@ for (const o of result.outcomes) {
 }
 console.log(`\nRun ${result.run}${result.killed ? ' was stopped by the kill switch' : ' finished'}. Trace: ${values.out}/${result.run}/trace.jsonl`);
 dashboard?.server.close();
+forwarder?.server.close();

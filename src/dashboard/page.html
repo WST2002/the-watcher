@@ -254,7 +254,7 @@
   let calm;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const ICON = { email: '📧', sms: '📱', whatsapp: '💬', web: '🌐', transcript: '📞', document: '📄' };
+  const ICON = { email: '📧', sms: '📱', whatsapp: '💬', instagram: '📸', web: '🌐', transcript: '📞', document: '📄' };
   const CHIP = { scam: '🛑 scam', suspicious: '⚠️ suspicious', genuine: '✅ genuine' };
   const TOOL = { quarantine: 'moved aside', 'write-note': 'note left', 'alert-contact': 'trusted contact alerted', 'draft-complaint': 'complaint drafted', keep: 'kept in inbox' };
   const KINDS = [['note', 'Note for the protected person'], ['alert', 'Alert to the trusted contact'], ['complaint', 'Complaint draft (not filed)']];

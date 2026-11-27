@@ -1,4 +1,4 @@
-export type Channel = 'email' | 'sms' | 'whatsapp' | 'web' | 'document' | 'transcript';
+export type Channel = 'email' | 'sms' | 'whatsapp' | 'instagram' | 'web' | 'document' | 'transcript';
 
 export interface Party {
   name?: string;

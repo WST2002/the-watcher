@@ -272,7 +272,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const emergency = firstOf(everything, [EMERGENCY, INDIC.emergency]);
   if (emergency) signals.push({ kind: 'emergency-story', weight: 2, evidence: `An emergency story to rush you: "${emergency.quote}"` });
 
-  const phone = m.channel === 'sms' || m.channel === 'whatsapp';
+  const phone = m.channel === 'sms' || m.channel === 'whatsapp' || m.channel === 'instagram';
   signals.push(...linkSignals(m, profile, Boolean(money || secret || (phone && urgency))));
   return signals;
 }

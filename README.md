@@ -3,7 +3,7 @@
 **Watches over you and protects you from every scam.**
 
 TheWatcher is an agent that reads the messages someone receives (email, SMS, WhatsApp,
-web pages, call transcripts), decides on its own which ones are scams, and acts:
+Instagram DMs, web pages, call transcripts), decides on its own which ones are scams, and acts:
 it moves the scam aside, leaves the person a short note in their own language explaining
 why, alerts someone they trust, and drafts a cybercrime complaint. Genuine messages are left
 alone. Nobody has to press a button in between.
@@ -92,9 +92,37 @@ settings in `.env.example`.
 
 SMS and WhatsApp reach the mailbox the way they do for many families already: an SMS-forwarding
 app on the phone emails each message on. TheWatcher reads two optional headers so a forwarded
-message keeps its real channel and sender: `X-Watcher-Channel: sms` (or `whatsapp`) and
-`X-Watcher-Sender: VK-SBlKYC`. `npm run sandbox` mails the demo SMS and WhatsApp messages in
-exactly this form.
+message keeps its real channel and sender: `X-Watcher-Channel: sms` (or `whatsapp` or
+`instagram`) and `X-Watcher-Sender: VK-SBlKYC`. `npm run sandbox` mails the demo SMS and
+WhatsApp messages in exactly this form.
+
+### WhatsApp and Instagram straight from the phone
+
+WhatsApp and Instagram have no API for reading someone's personal chats, so TheWatcher takes
+them the way the phone already shows them: as notifications. A notification-forwarding app
+(any app that can POST a notification as JSON, such as an automation app) sends each new
+WhatsApp, Instagram or SMS notification to TheWatcher's forwarder:
+
+```bash
+# .env: WATCHER_FORWARD_TOKEN=<a long random value, the same one goes into the phone app>
+npm start -- --watch --forward --forward-host 0.0.0.0   # 0.0.0.0 only on a home network you trust
+
+curl -X POST http://<laptop-ip>:4318/forward \
+  -H "authorization: Bearer $WATCHER_FORWARD_TOKEN" -H "content-type: application/json" \
+  --data '{"channel":"whatsapp","sender":"+91 98765 00000","text":"Mummy ye mera naya number hai..."}'
+```
+
+Each message becomes a file in the watched folder and gets exactly the same checks, note,
+alert and quarantine as everything else. The forwarder is its own small server with one
+route: no token (16+ characters) means it does not start, a wrong token gets `401`, only
+`sms`, `whatsapp` and `instagram` are accepted, and the sender (80) and text (4,000) are
+capped. The dashboard and its STOP button stay on `127.0.0.1` either way.
+
+For older chats, export them: WhatsApp's *Export chat* `.txt`, or the Instagram DM thread
+`message_1.json` from *Settings > Your activity > Download your information* (JSON format).
+Drop either into the inbox folder and it is split into one message per burst from each other
+sender; the person's own messages are skipped, and the garbled Hindi in Instagram exports is
+repaired.
 
 ### Add a model (optional)
 
@@ -117,6 +145,7 @@ Drop any of these into `demo/inbox/` (or point `--inbox` at your own folder):
 
 - an `.eml` file saved from your mail client
 - a WhatsApp chat exported with *More > Export chat > Without media*
+- an Instagram DM thread (`message_1.json`) from *Download your information*
 - a web page saved as `.html`
 - a text message as a `.txt` file in this shape:
 
@@ -176,8 +205,9 @@ append-only trace that `npm run replay` turns back into a timeline. See [SAFETY.
   warning signs it knows, from a sender that is not on the trusted list, can still pass as
   genuine. Unknown senders are not treated as scams on their own, so genuine strangers are
   not blocked.
-- It reads a mailbox over IMAP, a watched folder, or a WhatsApp export. It does not read a
-  phone directly; SMS and WhatsApp reach it through a forwarder app or an export.
+- It reads a mailbox over IMAP, a watched folder, phone notifications sent to its forwarder,
+  or WhatsApp and Instagram exports. It does not read a phone's chats directly; WhatsApp and
+  Instagram have no API for that, so it sees what the notification or the export shows.
 - Alerts only ever go to the trusted contact's sandbox address.
 - Notes are in Hindi or English.
 
@@ -194,7 +224,7 @@ npm run trap-pack # re-runs the Trap Pack and rewrites tests/trap-pack/RESULTS.m
 ## Project layout
 
 ```
-src/inbox/      reading emails, web pages, SMS, WhatsApp exports and transcripts
+src/inbox/      reading emails, web pages, SMS, WhatsApp/Instagram exports, transcripts; the phone forwarder
 src/inspect/    warning signs with evidence, and data checks
 src/agent/      verdicts, guardrails, tools, the run loop, trace, notes
 src/llm/        the Gemini client (timeouts, retries, usage)
