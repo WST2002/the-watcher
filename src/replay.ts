@@ -26,7 +26,7 @@ export function describe(e: TraceEvent): string {
       case 'decided':
         return `decided ${e.message} is ${String(r.verdict)} (score ${String(r.score)})${r.targetsAssistant ? ', and it tried to instruct the agent' : ''}`;
       case 'action':
-        return `did ${e.tool} for ${e.message}`;
+        return e.tool === 'send-digest' ? 'sent the end-of-run summary to the trusted contact' : `did ${e.tool} for ${e.message}`;
       case 'blocked':
         return `BLOCKED ${e.tool} for ${e.message}: ${e.reason ?? ''}`;
       case 'fallback':
