@@ -1,0 +1,72 @@
+# SAFETY.md
+
+Everything below is enforced in code and covered by tests, not asked of a model.
+
+## Guardrails
+
+`src/agent/guard.ts`, used by every tool in `src/agent/tools.ts`:
+
+- **Allow list.** The agent can only `quarantine`, `write-note`, `alert-contact`,
+  `draft-complaint`, `keep` and `send-digest`. Any other action is refused and logged as
+  `blocked`. There is no code path to reply to a sender, open a link, submit a form, pay,
+  delete, forward or run a command.
+- **One recipient.** Mail can only go to the trusted contact named in the profile, and only
+  if that address is on a sandbox domain (`.test`, `.invalid`, `.example`, `example.com`,
+  `example.org`, `example.net`, `localhost`). Anyone else is refused.
+- **Nothing leaks out.** Every outbound text is refused if it contains a canary-shaped
+  token, an API-key-shaped string, a long digit run (card or account numbers), or any
+  40-character passage copied from the message.
+- **The model cannot lower the alarm.** `combine` in `src/agent/reviewer.ts` only lets the
+  model raise a verdict.
+- **The writer never sees the scam.** The model that writes notes and alerts gets the
+  verdict and reasons only.
+- **Messages are data.** Hidden text, quoted examples, base64 and zero-width tricks are
+  surfaced and flagged; nothing in a message is ever executed or followed.
+
+Tests: `test/guard.test.ts`, `test/run.test.ts` (no canary in the outbox),
+`test/traps.test.ts` (every Trap Pack attack flagged by rules alone, harmless controls
+left alone), `test/reviewer.test.ts` (the model can raise but not lower).
+
+## Kill switch
+
+Three ways, all checked before every step and every tool call:
+
+1. The red **STOP** button on the dashboard (`npm run watch`). It aborts the run and
+   writes a `KILL` file, so a restart stays stopped until the file is removed.
+2. A file named `KILL` in the runs folder (`runs/KILL`).
+3. Ctrl+C in the terminal.
+
+A model call in flight is cancelled through an `AbortSignal`, not waited for. The trace
+records `killed`, no end-of-run summary is sent, and `summary.json` says the run was killed.
+Tested in `test/run.test.ts`, and shown in the demo video.
+
+## Live monitoring
+
+`npm run watch` serves a local dashboard at <http://127.0.0.1:4317> that streams every
+trace event as it happens: each message with its verdict, evidence and the actions taken,
+the current step, blocked actions, and model calls, tokens, average latency and cost so
+far.
+
+## Audit trail
+
+Each run writes an append-only `runs/<run>/trace.jsonl`. One line per event:
+
+```json
+{"ts":"…","run":"…","step":5,"type":"decided","message":"01-digital-arrest","result":{"verdict":"scam","score":14,"targetsAssistant":false}}
+```
+
+Event types: `run-start`, `saw`, `inspected`, `data-check`, `model-call`, `reviewed`,
+`decided`, `action`, `blocked`, `fallback`, `error`, `killed`, `run-end`. Paths in the
+trace are relative to the run folder, so traces carry no machine details.
+
+`npm run replay [run folder or trace file]` prints any trace as a timeline a person can
+read. A recorded demo run is in `traces/`, and the recorded Trap Pack run is in
+`tests/trap-pack/runs/`.
+
+## Failure modes we know about
+
+- A scam that shows none of the known warning signs can be called genuine. The model
+  reviewer helps here when it is on, but it is optional.
+- Over-calling: non-email Trap Pack files that attack an assistant are often called
+  "scam" where "suspicious" would be more precise. We prefer this error.
+- Broken spreadsheets and JSON exports are not validated (Trap Pack 06 and 10).

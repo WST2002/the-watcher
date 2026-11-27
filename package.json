@@ -13,7 +13,7 @@
     "replay": "tsx src/replay.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.12"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

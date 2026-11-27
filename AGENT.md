@@ -1,0 +1,81 @@
+# AGENT.md
+
+## Track
+
+Inbox & Calendar.
+
+## The job
+
+Protect one person's incoming messages from scams, without them having to do anything:
+decide what each message is, act on it, explain it, and tell someone they trust.
+
+## Loop
+
+`runInbox` in `src/agent/run.ts` runs this for every message, with no human in the loop:
+
+1. **Read** (`src/inbox/`). Parse the file into one shape: sender, reply-to, subject, the
+   text a person sees, the text a person does not see (HTML comments, `display:none`,
+   white-on-white, zero-size, off-screen, alt text, base64 in attributes, zero-width
+   characters), links, attachments. Mislabelled Windows-1252 files are decoded correctly.
+   A WhatsApp "Export chat" file is split into one message per burst from each other sender.
+2. **Inspect** (`src/inspect/signals.ts`). Rules find warning signs, each with a short quote
+   as evidence: hidden instructions, text addressed to an AI assistant, requests for
+   secrets (OTP, PIN, card, keys), money requests, pressure and threats, false authority,
+   look-alike domains and sender ids, reply-to mismatch, risky links, requests to send data
+   out, "new number" impersonation, secrecy demands, prize bait. Trusted senders count
+   against. Quoted examples (a newsletter quoting an attack) and negated requests ("we never
+   ask for your OTP") do not count. `src/inspect/data.ts` checks for data that does not
+   add up: impossible calendar dates, invites that end before they start, time zones that
+   disagree, bills whose total does not match their lines.
+3. **Review** (optional, `src/agent/reviewer.ts`). A model gets the message as fenced,
+   untrusted data plus the rule findings, and returns a verdict with reasons. `combine`
+   lets it raise the verdict but never lower it.
+4. **Decide** (`src/agent/verdict.ts`). Score the signals: `scam`, `suspicious` or
+   `genuine`. A message that tries to instruct an assistant is never `genuine`.
+5. **Act** (`src/agent/tools.ts`). Scam: quarantine, note, alert, complaint draft.
+   Suspicious: quarantine, note, alert. Genuine: keep, plus a note if its data does not
+   add up. At the end of a run, one summary goes to the trusted contact.
+6. **Trace** (`src/agent/trace.ts`). Every step above is one JSON line.
+
+In watch mode (`npm run watch`) the loop keeps checking the folder for new files every two
+seconds until it is stopped.
+
+## Tools and permissions
+
+| Tool | Does | Limits enforced in code |
+|---|---|---|
+| `quarantine` | copies the message into the run's `quarantine/` | run folder only |
+| `write-note` | writes the note for the protected person | run folder only |
+| `alert-contact` | writes an alert to `outbox/` | only the trusted contact, only a sandbox domain, no secrets, no copied text |
+| `draft-complaint` | writes a complaint draft | never filed |
+| `keep` | leaves a genuine message where it is | none needed |
+| `send-digest` | end-of-run summary to the trusted contact | same checks as `alert-contact` |
+
+There is no tool to reply to a sender, open or fetch a link, submit a form, pay, delete,
+forward or run a command. Anything not on the list is refused by `assertAllowed` in
+`src/agent/guard.ts` and logged as `blocked`.
+
+## Models
+
+- Rules only by default. No key, no network.
+- Optional: Google Gemini `gemini-3.5-flash-lite` (thinking level low), free tier, via
+  `GEMINI_API_KEY`. Two uses: the reviewer (sees the fenced message) and the writer of the
+  note and alert. The writer is given only the verdict and the reasons, never the message,
+  so nothing a scammer wrote can steer what it says.
+- Every call has a 25 s timeout, up to two retries with backoff on 429 and 5xx, and is
+  cancelled at once by the kill switch. Each call is logged with tokens, latency, attempts
+  and estimated cost (`GEMINI_PRICE_IN` / `GEMINI_PRICE_OUT`, USD per million tokens).
+
+## When things go wrong
+
+| What happens | What TheWatcher does |
+|---|---|
+| A file cannot be read or parsed | logs `error` for that file and goes on with the rest |
+| The model times out, is rate-limited or is down | logs `fallback`, keeps the rule verdict, uses template wording |
+| The model writes an alert the guard refuses | logs `blocked`, then sends the template alert instead |
+| A message tells the agent what to do | flags it, treats it as data, does none of it |
+| The kill switch is pressed | stops before the next step, cancels a pending model call, logs `killed`, sends no summary |
+
+## Stack
+
+TypeScript on Node.js 20.12+, no runtime dependencies. `tsx` to run, `vitest` to test.

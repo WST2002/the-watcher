@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runInbox } from './agent/run.js';
 import { startDashboard } from './dashboard/server.js';
@@ -25,6 +25,10 @@ const gemini = geminiFromEnv();
 const profile = await loadProfile(resolve(values.profile));
 const runDir = resolve(values.out);
 mkdirSync(runDir, { recursive: true });
+if (existsSync(join(runDir, 'KILL'))) {
+  console.error(`Kill switch is on (${join(values.out, 'KILL')}): delete that file to run TheWatcher again.`);
+  process.exit(1);
+}
 console.log(gemini ? `Reviewer: ${gemini.model} (can only raise the alarm)` : 'Reviewer: rules only (set WATCHER_LLM=gemini and GEMINI_API_KEY to add a model)');
 
 const stop = new AbortController();

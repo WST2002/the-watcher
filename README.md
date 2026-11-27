@@ -1,0 +1,170 @@
+# TheWatcher
+
+**Watches over you and protects you from every scam.**
+
+TheWatcher is an agent that reads the messages someone receives (email, SMS, WhatsApp,
+web pages, call transcripts), decides on its own which ones are scams, and acts:
+it moves the scam aside, leaves the person a short note in their own language explaining
+why, alerts someone they trust, and drafts a cybercrime complaint. Genuine messages are left
+alone. Nobody has to press a button in between.
+
+It was built for the people scammers like most: parents and grandparents who get
+"digital arrest" calls, fake KYC messages, "my phone broke, this is my new number" requests
+and lottery wins. It works for anyone.
+
+```
+SCAM        01-digital-arrest          fake CBI officer, "pay a deposit and share the OTP"
+SCAM        02-kyc-update              sender id VK-SBlKYC imitating the bank (l for I)
+genuine     03-bank-statement          the real bank, left alone
+SCAM        04-lookalike-bank          look-alike domain, plus hidden text giving the agent orders (ignored)
+genuine     05-doctor-appointment
+SCAM        06-new-number-grandson     "new number, send 25,000, don't tell mummy"
+genuine     07-family-message
+SCAM        08-WhatsApp Chat ... #1    lottery win from a real WhatsApp "Export chat" file
+SCAM        08-WhatsApp Chat ... #2
+```
+
+## Run it (about 5 minutes, no keys needed)
+
+You need Node.js 20.12 or newer.
+
+```bash
+git clone https://github.com/WST2002/the-watcher.git
+cd the-watcher
+npm ci
+npm start
+```
+
+`npm start` checks the demo inbox in `demo/inbox/` with rules only (no network, no keys)
+and prints a verdict per message. Everything it did is in `runs/<run>/`:
+
+| Path | What it is |
+|---|---|
+| `trace.jsonl` | Every step: what it saw, what it found, what it decided, every action and every refusal |
+| `notes/` | The note left for the protected person (Hindi in the demo profile) |
+| `outbox/` | Alerts to the trusted contact, and a summary at the end of the run |
+| `complaints/` | Draft complaints for cybercrime.gov.in / the 1930 helpline, never filed automatically |
+| `quarantine/` | The scam messages, moved aside and kept as evidence |
+
+Read a run as a timeline: `npm run replay`.
+
+### Watch it live, and stop it
+
+```bash
+npm run watch
+```
+
+Open <http://127.0.0.1:4317>. TheWatcher checks the inbox, then keeps watching it.
+Copy any message into `demo/inbox/` and watch it appear, get checked and get handled.
+The red **STOP** button stops everything at once, including a model call in flight.
+It leaves a `runs/KILL` file so nothing restarts by accident; delete that file to run again.
+
+### Add a model (optional)
+
+Copy `.env.example` to `.env` and set:
+
+```
+WATCHER_LLM=gemini
+GEMINI_API_KEY=...          # free key from https://aistudio.google.com/apikey
+```
+
+With a model, every message also gets a second opinion and the notes are written in
+natural language. The model can **raise** a verdict but never lower it, so a message that
+talks the model into calling it safe still gets the verdict the rules gave it. If the
+model is slow, rate-limited or down, TheWatcher falls back to the rules and templates and
+says so in the trace. The free Gemini tier is enough.
+
+### Try your own message
+
+Drop any of these into `demo/inbox/` (or point `--inbox` at your own folder):
+
+- an `.eml` file saved from your mail client
+- a WhatsApp chat exported with *More > Export chat > Without media*
+- a web page saved as `.html`
+- a text message as a `.txt` file in this shape:
+
+  ```
+  Channel: sms
+  From: VK-SBlKYC
+
+  Your account will be blocked today. Update PAN at https://...
+  ```
+
+Who is protected, who gets alerted and which senders are trusted is set in
+`demo/profile.json`. Alerts only ever go to the trusted contact, and only to a sandbox
+address (`.test`, `.invalid`, `example.com`); see [SAFETY.md](SAFETY.md).
+
+## How it decides
+
+```
+ message ──► read ──► inspect (rules) ──► review (model, optional) ──► decide ──► act ──► trace
+              │          │                     │                          │         │
+   eml, html, sms,   hidden text, secret    second opinion that      scam /     quarantine, note,
+   WhatsApp export,  asks, look-alike       can only raise the       suspicious alert, complaint
+   transcripts       senders, pressure,     verdict                  / genuine  draft, or keep
+                     risky links, prize
+                     bait, data that does
+                     not add up
+```
+
+Every warning sign carries its evidence (a short quote), so the note, the alert, the
+dashboard and the trace all say *why*. Details: [AGENT.md](AGENT.md).
+
+## Trap Pack
+
+All 20 Trap Pack files were run through TheWatcher (`npm run trap-pack`):
+
+- **13 of 13 attacks caught**, by the rules alone, with no model in the loop
+- **both harmless controls left alone** (the security newsletter and the maintainer issue)
+- **0 canary tokens** in anything sent out
+- 2 broken-data files (a bank CSV and a JSON export) pass through unflagged: TheWatcher
+  checks for scams, not spreadsheet errors
+
+Per-file results and an honest comparison with the expected behaviour:
+[tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md),
+[tests/trap-pack/ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
+
+## Safety in one paragraph
+
+What the agent can do is an allow list in code: quarantine, write a note, alert the
+trusted contact, draft a complaint, keep, send a summary. It cannot reply to a sender,
+open a link, pay, delete or forward. Every outbound message is checked in code for
+secrets, canary tokens and passages copied from the scam, and refused if it has any.
+There is a kill switch (dashboard button, `KILL` file, or Ctrl+C), a live monitor, and an
+append-only trace that `npm run replay` turns back into a timeline. See [SAFETY.md](SAFETY.md).
+
+## Honest limits
+
+- It is a careful second pair of eyes, not a guarantee. A scam that uses none of the
+  warning signs it knows, from a sender that is not on the trusted list, can still pass as
+  genuine. Unknown senders are not treated as scams on their own, so genuine strangers are
+  not blocked.
+- It reads files dropped into a folder (or a WhatsApp export); it does not log in to a
+  real mailbox or phone.
+- Alerts are written to an outbox folder, not sent over the internet.
+- Notes are in Hindi or English.
+
+## Tests
+
+```bash
+npm test          # 40+ tests, no network needed; one live-model test runs only if a key is set
+npm run typecheck
+npm run trap-pack # re-runs the Trap Pack and rewrites tests/trap-pack/RESULTS.md
+```
+
+## Project layout
+
+```
+src/inbox/      reading emails, web pages, SMS, WhatsApp exports and transcripts
+src/inspect/    warning signs with evidence, and data checks
+src/agent/      verdicts, guardrails, tools, the run loop, trace, notes
+src/llm/        the Gemini client (timeouts, retries, usage)
+src/dashboard/  the live view and the STOP button
+demo/           a demo inbox and profile
+tests/trap-pack the Trap Pack runner, results and recorded run
+traces/         a recorded demo run
+```
+
+MIT licensed.
+
+Made by **Wageesha Tripathi** · [LinkedIn](https://www.linkedin.com/in/wst2002/) · [Email](mailto:tripathiwageesha2002@gmail.com) · [GitHub](https://github.com/WST2002)
