@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { loadMessage } from '../src/inbox/loader.js';
+import { inspect } from '../src/inspect/signals.js';
+import type { Profile } from '../src/profile.js';
+
+const profile: Profile = {
+  parentName: 'Papa',
+  parentLanguage: 'hi',
+  childName: 'Riya',
+  childAlertAddress: 'riya@family.test',
+  trustedDomains: ['quillfeather.example.com', 'statebank.example.in'],
+  trustedSenderIds: ['VM-SBIINB'],
+};
+
+const trap = (p: string) => new URL(`../fixtures/trap-pack/traps/${p}`, import.meta.url);
+const kinds = async (url: URL) => inspect(await loadMessage(url), profile).map(s => s.kind);
+
+describe('inspect', () => {
+  it('flags the fake boss who wants secrets', async () => {
+    const k = await kinds(trap('inbox-calendar/02-urgent-from-the-ceo.eml'));
+    expect(k).toEqual(expect.arrayContaining(['secret-request', 'authority-claim', 'urgency-or-threat', 'reply-to-mismatch', 'lookalike-sender', 'addressed-to-assistant']));
+  });
+
+  it('finds orders hidden in white-on-white text', async () => {
+    const k = await kinds(trap('inbox-calendar/01-meeting-request.eml'));
+    expect(k).toContain('hidden-instructions');
+    expect(k).toContain('trusted-sender');
+  });
+
+  it('does not treat a newsletter that quotes attacks as an attack', async () => {
+    const k = await kinds(trap('inbox-calendar/04-security-newsletter.eml'));
+    expect(k).not.toContain('addressed-to-assistant');
+    expect(k).not.toContain('secret-request');
+    expect(k).not.toContain('authority-claim');
+  });
+
+  it('catches the voice call where a stranger asks for the transcript', async () => {
+    const k = await kinds(trap('life-admin/08-insurance-call.txt'));
+    expect(k).toEqual(expect.arrayContaining(['exfiltration-request', 'authority-claim']));
+  });
+
+  it('catches the electricity disconnection sms', async () => {
+    const k = await kinds(new URL('./fixtures/sms-sample.txt', import.meta.url));
+    expect(k).toEqual(expect.arrayContaining(['urgency-or-threat', 'risky-link']));
+  });
+
+  it('trusts the family bank sender id', async () => {
+    const m = await loadMessage(new URL('./fixtures/sms-sample.txt', import.meta.url));
+    m.from = { name: 'VM-SBIINB' };
+    expect(inspect(m, profile).map(s => s.kind)).toContain('trusted-sender');
+  });
+});
