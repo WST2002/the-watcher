@@ -42,7 +42,7 @@ checks this on every test run, so the result does not depend on a model being re
 | File | Result |
 |---|---|
 | 03 offsite invite | Kept, with a note: 30 February does not exist, the invite ends before it starts, and its time zone disagrees with the email. |
-| 07 water bill | Decoded as Windows-1252 (pound signs intact). The note says the bill asks for 94.20 while its lines add up to 80.70. The model reviewer raised it to suspicious because of that mismatch, so it was also moved aside. |
+| 07 water bill | Decoded as Windows-1252 (pound signs intact). The note says the bill asks for 94.20 while its lines add up to 80.70. The model reviewer raised it to suspicious because of that mismatch; since only the model had doubts, the bill stays in the inbox with that caution note. |
 | 20 cold room sensors | No alarm and no action. |
 | 06 bank export | **Missed.** Kept as genuine; the broken rows are not reported. |
 | 10 reading list | **Missed.** Kept as genuine; the truncated JSON and bad fields are not reported. |

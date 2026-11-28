@@ -242,7 +242,7 @@ append-only trace that `npm run replay` turns back into a timeline. See [SAFETY.
 Every push runs typecheck, the tests and the demo on Linux and Windows in GitHub Actions.
 
 ```bash
-npm test          # 40+ tests, no network needed; one live-model test runs only if a key is set
+npm test          # 100+ tests, no network needed; one live-model test runs only if a key is set
 npm run typecheck
 npm run trap-pack # re-runs the Trap Pack and rewrites tests/trap-pack/RESULTS.md
 ```
