@@ -1,6 +1,6 @@
 # Evaluation: rules only
 
-Run on 2026-11-27 with the demo profile. Regenerate with `npm run eval`.
+Run on 2026-11-28 with the demo profile. Regenerate with `npm run eval`.
 
 | Set | How it was used | Scams warned about | Scams missed | Genuine left untouched | Genuine kept with a caution note | Genuine moved aside |
 |---|---|---|---|---|---|---|

@@ -47,6 +47,16 @@ Regenerate with `npm run eval` (rules only, deterministic) and `npm run eval -- 
 [RESULTS-model.md](RESULTS-model.md). These are optimistic for any set whose misses were
 used to change the rules; the first-contact table above is the honest one.
 
+Latest runs (28 Nov, all four sets, 68 scams and 52 genuine messages):
+
+| | Scams warned | Genuine moved aside | Genuine kept with a caution note |
+|---|---|---|---|
+| Rules only | 58/68 | 0/52 | 0 |
+| Rules + model | **68/68** | **0/52** | 9 |
+
+The model closes every gap the rules leave in set3 and set4, at the cost of 9 caution notes
+on genuine messages: they stay in the inbox, with a note to double-check before paying.
+
 What the columns mean:
 
 - **Moved aside:** quarantined, with a note for the person, an alert to the trusted contact

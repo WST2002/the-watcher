@@ -202,6 +202,20 @@ Per-file results and an honest comparison with the expected behaviour:
 [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md),
 [tests/trap-pack/ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
 
+## How well it catches scams
+
+Four hand-labelled sets of everyday Indian messages (68 scams, 52 genuine; SMS, WhatsApp
+and email in English, Hinglish and Hindi), run with `npm run eval`:
+
+- **Rules + model: 68 of 68 scams warned about, 0 genuine messages moved aside** (9 genuine
+  ones kept in place with a "double-check" note)
+- Rules alone: 58 of 68 scams warned about, 0 genuine moved aside
+- On first contact, before any rule was tuned for it, the model caught about 16 in 17 new
+  scams
+
+How the sets were written and used, and the honest first-contact numbers:
+[tests/evaluation/EVALUATION.md](tests/evaluation/EVALUATION.md).
+
 ## Safety in one paragraph
 
 What the agent can do is an allow list in code: quarantine, write a note, alert the
