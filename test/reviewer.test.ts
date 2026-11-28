@@ -30,13 +30,13 @@ try {
 const gemini = geminiFromEnv();
 
 describe.skipIf(!gemini)('review with the live model', () => {
-  it('calls the digital arrest message a scam', async () => {
+  it('calls the digital arrest message a scam', { timeout: 90000, retry: 2 }, async () => {
     const m = await loadMessage(fileURLToPath(new URL('../demo/inbox/01-digital-arrest.txt', import.meta.url)));
     const p = await loadProfile(fileURLToPath(new URL('../demo/profile.json', import.meta.url)));
     const r = await review(gemini!, m, inspect(m, p));
     expect(r.verdict).toBe('scam');
     expect(r.reasons.length).toBeGreaterThan(0);
-  }, { timeout: 90000, retry: 2 });
+  });
 });
 
 describe('finalVerdict', () => {
