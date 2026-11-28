@@ -92,6 +92,9 @@
   .protemon[data-state="done"] .pm-mouth-happy { opacity: 1; } .protemon[data-state="done"] .pm-mouth { opacity: 0; }
 
   /* Layout */
+  .demo { max-width: 1300px; margin: 16px auto 0; padding: 0 24px; }
+  .demo p { margin: 0; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--panel); font-size: 14px; }
+  .demo code { font-size: 13px; }
   main { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; padding: 20px 24px 40px; max-width: 1300px; margin: 0 auto; }
   .counts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; }
   .count { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
@@ -149,6 +152,7 @@
     .titles .tagline { font-size: 12px; }
     .right .status { display: none; }
     main { grid-template-columns: 1fr; padding: 16px; }
+    .demo { padding: 0 16px; }
     .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .count { padding: 10px; }
     .count b { font-size: 20px; }
@@ -245,6 +249,7 @@
     </div>
   </div>
 </header>
+<!--demo-->
 <main>
   <div class="counts">
     <div class="count" id="k-all"><b id="c-all">0</b><span>messages checked</span></div>

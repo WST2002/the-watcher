@@ -57,7 +57,7 @@ if (values.forward && (process.env.WATCHER_FORWARD_TOKEN ?? '').length < 16) {
 }
 const stop = new AbortController();
 process.on('SIGINT', () => stop.abort());
-const dashboard = values.watch ? await startDashboard(Number(values.port), runDir, stop) : undefined;
+const dashboard = values.watch ? await startDashboard(Number(values.port), runDir, stop, resolve(inbox) === resolve('demo/inbox')) : undefined;
 if (mailboxCfg) console.log(`Mailbox: ${mailboxCfg.user} (scams are moved to "${mailboxCfg.quarantineFolder}", alerts go to ${profile.contactAddress})`);
 if (dashboard) console.log(`Watching ${inbox}. Live view and STOP button: ${dashboard.url}`);
 const forwarder = values.forward

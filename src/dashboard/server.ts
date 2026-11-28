@@ -30,14 +30,20 @@ export function readArtifact(runDir: string, q: URLSearchParams): string | undef
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 }
 
-export function startDashboard(port: number, runDir: string, stop: AbortController): Promise<Dashboard> {
+/** Shown above the live view when the run reads the bundled sample messages, so nobody mistakes them for their own. */
+const DEMO_NOTE =
+  '<div class="demo"><p><b>Demo inbox:</b> these are made-up sample messages from <code>demo/inbox/</code>, here so you can watch TheWatcher work. ' +
+  'Drop your own message into that folder, or run it with <code>--inbox your-folder</code> or <code>--mailbox</code>.</p></div>';
+
+export function startDashboard(port: number, runDir: string, stop: AbortController, demo = false): Promise<Dashboard> {
+  const page = PAGE.replace('<!--demo-->', demo ? DEMO_NOTE : '');
   const events: TraceEvent[] = [];
   const clients = new Set<ServerResponse>();
   const send = (res: ServerResponse, e: TraceEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
   const server = createServer((req, res) => {
     if (req.method === 'GET' && req.url === '/') {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
       return;
     }
     if (req.method === 'GET' && req.url === '/events') {
