@@ -361,7 +361,7 @@
         case 'decided': return ['⚖️', `Decided: ${name} is ${r.verdict}`];
         case 'planned': return ['📝', `Plan: ${list.join(' → ')}`];
         case 'action': return ['✔️', e.tool === 'send-digest' ? 'Sent the summary to the trusted contact' : `${TOOL[e.tool] || e.tool} (${name})`];
-        case 'verified': return ['🧾', r.missing?.length ? `NOT done for ${name}: ${r.missing.join(', ')}` : `Checked: all ${r.done?.length} steps done for ${name}`];
+        case 'verified': return ['🧾', r.missing?.length ? `NOT done for ${name}: ${r.missing.join(', ')}` : r.done?.length === 1 ? `Checked: the one step was done for ${name}` : `Checked: all ${r.done?.length} steps done for ${name}`];
         case 'blocked': return ['⛔', `Blocked ${e.tool}: ${e.reason || ''}`];
         case 'fallback': return ['↩️', e.reason || 'Fell back to rules'];
         case 'error': return ['⚠️', e.reason || 'Something failed'];
@@ -438,7 +438,10 @@
     }
   }
 
-  new EventSource('/events').onmessage = m => {
+  const events = new EventSource('/events');
+  // After STOP or the end of a run the server goes away; keep the page as the record instead of retrying.
+  events.onerror = () => { if (finished) events.close(); };
+  events.onmessage = m => {
     try {
       apply(JSON.parse(m.data));
     } catch (err) {

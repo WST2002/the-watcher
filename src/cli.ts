@@ -100,6 +100,9 @@ for (const o of result.outcomes) {
   const flag = o.verdict === 'scam' ? 'SCAM      ' : o.verdict === 'suspicious' ? 'SUSPICIOUS' : o.verdict === 'error' ? 'ERROR     ' : 'genuine   ';
   console.log(`${flag} ${o.id}${o.targetsAssistant ? '  (tried to instruct the assistant, ignored)' : ''}`);
 }
-console.log(`\nRun ${result.run}${result.killed ? ' was stopped by the kill switch' : ' finished'}. Trace: ${values.out}/${result.run}/trace.jsonl`);
+console.log(`\nRun ${result.run}${result.killed ? ' was stopped by the kill switch' : ' finished'}. Trace: ${join(values.out, result.run, 'trace.jsonl')}`);
+// An open dashboard tab keeps its live connection; drop it so the terminal comes back after STOP.
+dashboard?.server.closeAllConnections();
 dashboard?.server.close();
+forwarder?.server.closeAllConnections();
 forwarder?.server.close();
