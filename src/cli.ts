@@ -68,10 +68,12 @@ if (forwarder) console.log(`Phone forwarder: POST ${forwarder.url} (WhatsApp, In
 const told = new Set<string>();
 /** Says once, in the terminal, when something outside TheWatcher is failing, so a silent rules-only run is never a surprise. */
 function explain(t: TraceEvent): void {
-  const r = t.result as { ok?: boolean; status?: number } | undefined;
+  const r = t.result as { ok?: boolean; status?: number; exhaustedForMs?: number; model?: string } | undefined;
   let line: string | undefined;
   if (t.type === 'error' && t.tool === 'imap') line = `Mailbox: ${t.reason ?? 'could not fetch mail'}. Check MAILBOX_IMAP_HOST, MAILBOX_USER and MAILBOX_PASS in .env.`;
-  else if (t.type === 'model-call' && r?.ok === false) {
+  else if (t.type === 'model-call' && r?.ok === false && r.exhaustedForMs) {
+    line = `Model quota used up on ${r.model} for about ${Math.ceil(r.exhaustedForMs / 60_000)} min: trying the next model, then the rules.`;
+  } else if (t.type === 'model-call' && r?.ok === false) {
     line = r.status === 400 || r.status === 401 || r.status === 403
       ? `Model refused the key (HTTP ${r.status}): check GEMINI_API_KEY in .env. Carrying on with rules only.`
       : `Model call failed${r.status ? ` (HTTP ${r.status})` : ''}: carrying on with the rules for that message.`;
