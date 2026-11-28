@@ -20,6 +20,7 @@ const { values } = parseArgs({
     forward: { type: 'boolean', default: false },
     'forward-port': { type: 'string', default: '4318' },
     'forward-host': { type: 'string', default: '127.0.0.1' },
+    'skip-tour': { type: 'boolean', default: false },
   },
 });
 
@@ -57,7 +58,10 @@ if (values.forward && (process.env.WATCHER_FORWARD_TOKEN ?? '').length < 16) {
 }
 const stop = new AbortController();
 process.on('SIGINT', () => stop.abort());
-const dashboard = values.watch ? await startDashboard(Number(values.port), runDir, stop, resolve(inbox) === resolve('demo/inbox')) : undefined;
+const demo = resolve(inbox) === resolve('demo/inbox');
+const dashboard = values.watch
+  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'], inboxDir: resolve(inbox) })
+  : undefined;
 if (mailboxCfg) console.log(`Mailbox: ${mailboxCfg.user} (scams are moved to "${mailboxCfg.quarantineFolder}", alerts go to ${profile.contactAddress})`);
 if (dashboard) console.log(`Watching ${inbox}. Live view and STOP button: ${dashboard.url}`);
 const forwarder = values.forward
@@ -82,6 +86,11 @@ function explain(t: TraceEvent): void {
     told.add(line);
     console.warn(line);
   }
+}
+
+if (dashboard && demo && !values['skip-tour']) {
+  console.log('Open the live view: a short tour explains the screen, then "Start the demo" checks the sample messages. (--skip-tour starts at once.)');
+  await Promise.race([dashboard.started, new Promise(r => stop.signal.addEventListener('abort', r, { once: true }))]);
 }
 
 const result = await runInbox({

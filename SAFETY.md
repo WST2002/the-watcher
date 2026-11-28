@@ -26,11 +26,16 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB, the
   sender at 80 and the text at 4,000 characters, and only writes a new file into the watched
   folder. It cannot reach the dashboard, the notes or the STOP button.
+- **Adding a message from the dashboard only writes a file.** The dashboard listens on
+  `127.0.0.1` only. *Add a message* and *Start the demo* accept a JSON body from the page's own
+  origin, so another website open in the same browser is refused. Pasted text has the
+  forwarder's limits; a dropped file must be `.eml`, `.txt`, `.html` or `.json`, at most 1 MB,
+  and is saved under a fresh name of TheWatcher's own, never the name it came with.
 - **Messages are data.** Hidden text, quoted examples, base64 and zero-width tricks are
   surfaced and flagged; nothing in a message is ever executed or followed.
 
 Tests: `test/guard.test.ts`, `test/run.test.ts` (no canary in the outbox),
-`test/forward.test.ts` (forwarder token and validation), `test/traps.test.ts` (every Trap Pack attack flagged by rules alone, harmless controls
+`test/forward.test.ts` (forwarder token and validation), `test/dashboard-add.test.ts` (other sites refused, file types and names), `test/traps.test.ts` (every Trap Pack attack flagged by rules alone, harmless controls
 left alone), `test/reviewer.test.ts` (the model can raise but not lower).
 
 ## Kill switch

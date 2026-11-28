@@ -33,6 +33,7 @@
   .speech b { color: var(--accent); }
   .speech .dots span { display: inline-block; width: 5px; height: 5px; margin-left: 2px; border-radius: 50%; background: var(--accent); animation: dot 1s infinite; }
   .speech .dots span:nth-child(2) { animation-delay: .15s; } .speech .dots span:nth-child(3) { animation-delay: .3s; }
+  .speech .dots { margin-left: 6px; white-space: nowrap; }
   @keyframes dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
   .right { display: flex; align-items: center; gap: 12px; }
   .status { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); white-space: nowrap; }
@@ -59,19 +60,19 @@
   .pm-badge, .pm-check, .pm-z { opacity: 0; transform-box: fill-box; transform-origin: center; transition: opacity .25s, transform .25s; }
   .pm-mouth-happy, .pm-mouth-o { opacity: 0; }
   .pm-arm-right, .pm-arm-left, .pm-shield { transform-box: fill-box; transition: transform .35s; }
-  .pm-arm-right { transform-origin: 0% 0%; }
+  .pm-arm-right { transform-origin: 11% 31%; }
   .pm-arm-left { transform-origin: 100% 0%; }
   .pm-shield-check { opacity: 0; transition: opacity .25s; }
   .pm-legs rect { transform-box: fill-box; transform-origin: 50% 0%; }
   .protemon[data-state="reading"] .pm-legs rect:first-child, .protemon[data-state="thinking"] .pm-legs rect:first-child { animation: tap .6s ease-in-out infinite alternate; }
   @keyframes tap { to { transform: scaleY(.85); } }
-  .protemon[data-state="alert"] .pm-arm-right { transform: translate(-2px, -12px) rotate(-8deg); }
+  .protemon[data-state="alert"] .pm-arm-right { transform: rotate(-24deg); }
   .protemon[data-state="alert"] .pm-shield path:first-child { filter: drop-shadow(0 0 6px #ff5a4e); }
   .protemon[data-state="safe"] .pm-shield-check, .protemon[data-state="done"] .pm-shield-check { opacity: 1; }
   .protemon[data-state="safe"] .pm-shield-mark, .protemon[data-state="done"] .pm-shield-mark { opacity: 0; }
   .protemon[data-state="done"] .pm-arm-left { animation: wave .7s ease-in-out 4; }
   @keyframes wave { 50% { transform: rotate(-35deg); } }
-  .protemon[data-state="stopped"] .pm-arm-right { transform: translate(0, 6px) rotate(10deg); }
+  .protemon[data-state="stopped"] .pm-arm-right { transform: rotate(14deg); }
   .protemon[data-state="watching"] .pm-pupils { animation: look 5s ease-in-out infinite; }
   @keyframes look { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
   .protemon[data-state="reading"] .pm-pupils { animation: scan .9s ease-in-out infinite alternate; }
@@ -93,8 +94,28 @@
 
   /* Layout */
   .demo { max-width: 1300px; margin: 16px auto 0; padding: 0 24px; }
-  .demo p { margin: 0; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--panel); font-size: 14px; }
-  .demo code { font-size: 13px; }
+  .demo p { margin: 0; padding: 12px 16px; border: 2px solid var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); font-size: 15px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .demo code { font-size: 13px; white-space: nowrap; }
+  .demo-tag { display: inline-block; margin-right: 8px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--bg); font-weight: 800; font-size: 12px; letter-spacing: .08em; vertical-align: 1px; }
+  #add { grid-column: 1 / -1; }
+  #add[hidden] { display: none; }
+  .add-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 10px; }
+  .add-row select, .add-row input, #add textarea { font: 14px system-ui, sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0; }
+  #add textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; min-height: 70px; resize: vertical; }
+  #add-go { font: 700 14px system-ui, sans-serif; color: var(--bg); background: var(--accent); border: 0; border-radius: 10px; padding: 9px 18px; cursor: pointer; }
+  #drop { margin-top: 10px; padding: 12px; border: 2px dashed var(--line); border-radius: 12px; text-align: center; color: var(--muted); font-size: 14px; cursor: pointer; }
+  #drop.over { border-color: var(--accent); color: var(--accent); }
+  #add-msg { margin-top: 8px; font-size: 13px; min-height: 1em; }
+  .tour-block { position: fixed; inset: 0; z-index: 1000; }
+  .tour-focus { position: relative; z-index: 1001; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 100vmax rgba(4, 7, 18, .74) !important; }
+  .tour-dim { position: fixed; inset: 0; z-index: 1000; background: rgba(4, 7, 18, .74); }
+  #tour { position: fixed; z-index: 2000; width: min(380px, calc(100vw - 32px)); background: var(--panel); color: var(--ink); border: 2px solid var(--accent); border-radius: 16px; padding: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  #tour h3 { margin: 0 0 6px; font-size: 18px; }
+  #tour p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+  #tour .tour-nav { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+  #tour .tour-nav span { margin-right: auto; color: var(--muted); font-size: 13px; }
+  #tour button { font: 650 14px system-ui, sans-serif; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: none; color: var(--ink); }
+  #tour button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
   main { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; padding: 20px 24px 40px; max-width: 1300px; margin: 0 auto; }
   .counts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px; }
   .count { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
@@ -153,6 +174,7 @@
     .right .status { display: none; }
     main { grid-template-columns: 1fr; padding: 16px; }
     .demo { padding: 0 16px; }
+    .add-row { grid-template-columns: 1fr; }
     .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .count { padding: 10px; }
     .count b { font-size: 20px; }
@@ -222,14 +244,14 @@
               <path d="M37 37 Q49 32 66 33 Q53 35 41 43 Q37 44 37 37Z" fill="#fff" opacity=".16"/>
             </g>
             <g class="pm-arm-right">
-              <rect x="85" y="82" width="10" height="18" rx="5" transform="rotate(-42 90 82)" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+              <rect x="77" y="83" width="10" height="18" rx="5" transform="rotate(-42 82 84)" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
               <g class="pm-shield">
                 <path d="M111 70 l18 7 v14 c0 12 -8 20 -18 24 c-10 -4 -18 -12 -18 -24 v-14 z" fill="url(#pmShield)" stroke="#a8740c" stroke-width="1.6"/>
                 <path d="M111 74 l14 5.5 v11 c0 9 -6 15 -14 18.5" fill="none" stroke="#fff6d6" stroke-width="1.2" opacity=".7"/>
                 <g class="pm-shield-mark"><path d="M100 91 Q111 81 122 91 Q111 101 100 91 Z" fill="#fff8e1" stroke="#7a5408" stroke-width="1.8"/><circle cx="111" cy="91" r="3.4" fill="#7a5408"/></g>
                 <path class="pm-shield-check" d="M103 93 l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
               </g>
-              <circle cx="96" cy="95" r="6.2" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
+              <circle cx="94" cy="97" r="6.2" fill="url(#pmPearl)" stroke="#aab3c8" stroke-width=".6"/>
             </g>
           </g>
           <g class="pm-badge"><circle cx="8" cy="14" r="10" fill="#e11d48"/><text x="8" y="20" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>
@@ -262,6 +284,18 @@
     <div class="count"><b id="u-cost">$0.0000</b><span>cost so far</span></div>
     <div class="count"><b id="u-ms">–</b><span>avg model latency</span></div>
   </div>
+  <section id="add" hidden>
+    <h2>Add a message</h2>
+    <div class="add-row">
+      <select id="add-channel" aria-label="Where it came from"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="email">Email</option></select>
+      <input id="add-sender" maxlength="80" placeholder="From: number, sender id or email" aria-label="From">
+      <button id="add-go" type="button">Check it</button>
+    </div>
+    <textarea id="add-text" maxlength="4000" placeholder="Paste the message here"></textarea>
+    <div id="drop" tabindex="0" role="button">…or drop a file here: a saved email (.eml), a WhatsApp chat export (.txt), an Instagram message_1.json or a web page (.html)</div>
+    <input id="add-file" type="file" accept=".eml,.txt,.html,.htm,.json" hidden>
+    <div id="add-msg" aria-live="polite"></div>
+  </section>
   <section>
     <h2>Messages</h2>
     <div id="cards"><p class="empty">Waiting for messages…</p></div>
@@ -273,8 +307,9 @@
 </main>
 <div id="toast" role="status"></div>
 <script>
+  const CONFIG = /*CONFIG*/{};
   const cards = new Map();
-  const count = { all: 0, scam: 0, sus: 0, ok: 0, blocked: 0 };
+  const count ={ all: 0, scam: 0, sus: 0, ok: 0, blocked: 0 };
   const usage = { calls: 0, failed: 0, tokens: 0, cost: 0, ms: 0 };
   const who = new Map();
   let run = '';
@@ -289,7 +324,8 @@
 
   function mood(state, text, ms) {
     $('protemon').dataset.state = state;
-    if (text !== undefined) $('speech').innerHTML = text;
+    // One wrapper, so the bubble's flex gap does not split "I am <b>Protemon</b>." into spaced pieces.
+    if (text !== undefined) $('speech').innerHTML = `<span>${text}</span>`;
     clearTimeout(calm);
     if (ms && !finished) calm = setTimeout(() => { $('protemon').dataset.state = 'watching'; $('speech').innerHTML = 'Watching the inbox for anything new<span class="dots"><span></span><span></span><span></span></span>'; }, ms);
   }
@@ -455,6 +491,105 @@
     }
   };
   $('stop').onclick = async () => { $('stop').disabled = true; mood('stopped', 'Stopping everything…'); await fetch('/stop', { method: 'POST' }); };
+
+  /** Hands a message to the watched folder; TheWatcher picks it up like any other. */
+  async function addMessage(body) {
+    const say = (text, bad) => { $('add-msg').textContent = text; $('add-msg').style.color = bad ? 'var(--scam)' : 'var(--ok)'; };
+    try {
+      const res = await fetch('/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) return say(`Not added: ${r.error || res.status}`, true);
+      say('Added. Protemon is checking it: the result appears at the top of Messages.');
+      setTimeout(() => $('cards').scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200);
+      return true;
+    } catch {
+      say('Not added: TheWatcher is not running.', true);
+    }
+  }
+  if (CONFIG.add) {
+    $('add').hidden = false;
+    $('add-go').onclick = async () => {
+      const text = $('add-text').value.trim();
+      const sender = $('add-sender').value.trim();
+      if (!text || !sender) { $('add-msg').textContent = 'Fill in who it is from and paste the message.'; $('add-msg').style.color = 'var(--scam)'; return; }
+      if (await addMessage({ channel: $('add-channel').value, sender, text })) $('add-text').value = '';
+    };
+    const sendFile = async file => {
+      if (!file) return;
+      if (file.size > 1_000_000) { $('add-msg').textContent = 'Not added: that file is over 1 MB.'; $('add-msg').style.color = 'var(--scam)'; return; }
+      await addMessage({ file: file.name, content: await file.text() });
+    };
+    const drop = $('drop');
+    drop.onclick = () => $('add-file').click();
+    drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('add-file').click(); } };
+    $('add-file').onchange = () => { sendFile($('add-file').files[0]); $('add-file').value = ''; };
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); sendFile(e.dataTransfer.files[0]); };
+  }
+
+  /** First visit to the demo: a short guided tour, and the sample messages are only checked after it. */
+  const TOUR = [
+    [null, 'Meet TheWatcher', 'It reads the messages someone gets, decides on its own which ones are scams, and acts: moves the scam aside, explains it, and alerts someone they trust. A quick look around first.'],
+    ['.hero', 'This is Protemon', 'Its face shows what it is doing: reading, thinking, red eyes and a raised shield on a scam, a green check when a message is safe, asleep after STOP.'],
+    ['.demo p', 'These are sample messages', 'Everything in this demo is made up: fake numbers, fake banks, nobody\'s real data. It shows what TheWatcher would do with messages like these.'],
+    ['.counts', 'The scoreboard', 'Messages checked, scams caught, messages left alone, and what the AI model cost, live.'],
+    ['section:has(#cards)', 'One card per message', 'Each card shows the warning signs it found, quoted from the message itself, and everything it did about it.'],
+    ['section:has(#feed)', 'Every step, as it happens', 'Reading, deciding, acting: the full trail, so you can check why it did what it did.'],
+    ['#add', 'Try your own', 'Paste any message here, or drop a saved email or a WhatsApp chat export, and watch it get checked.'],
+    ['#stop', 'The STOP button', 'Stops everything at once, even in the middle of a step. Nothing restarts by itself after that.'],
+    [null, 'Ready?', 'Press Start and watch Protemon check the sample inbox.'],
+  ];
+  function tour() {
+    let i = 0;
+    const block = document.createElement('div'); block.className = 'tour-block';
+    const dim = document.createElement('div'); dim.className = 'tour-dim';
+    const box = document.createElement('div'); box.id = 'tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    document.body.append(block, dim, box);
+    const finish = async () => {
+      document.querySelectorAll('.tour-focus').forEach(e => e.classList.remove('tour-focus'));
+      block.remove(); dim.remove(); box.remove();
+      mood('reading', thinking('Starting the demo'));
+      await fetch('/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
+    };
+    const show = () => {
+      const [sel, title, text] = TOUR[i];
+      document.querySelectorAll('.tour-focus').forEach(e => e.classList.remove('tour-focus'));
+      const target = sel && document.querySelector(sel);
+      const last = i === TOUR.length - 1;
+      box.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="tour-nav"><span>${i + 1} / ${TOUR.length}</span>` +
+        (last ? '' : '<button type="button" data-a="skip">Skip tour</button>') +
+        (i ? '<button type="button" data-a="back">Back</button>' : '') +
+        `<button type="button" class="primary" data-a="next">${last ? 'Start the demo' : i ? 'Next' : 'Show me'}</button></div>`;
+      dim.hidden = Boolean(target);
+      if (target) {
+        target.classList.add('tour-focus');
+        target.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = target.getBoundingClientRect();
+        const h = box.offsetHeight;
+        // Below the highlight, else above it, else (a tall panel) at the bottom of the screen.
+        const top = r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14 > 0 ? r.top - h - 14 : innerHeight - h - 16;
+        box.style.top = `${top}px`;
+        box.style.left = `${Math.min(Math.max(16, r.left), innerWidth - box.offsetWidth - 16)}px`;
+        box.style.transform = '';
+      } else {
+        box.style.top = '50%'; box.style.left = '50%'; box.style.transform = 'translate(-50%, -50%)';
+      }
+      box.querySelector('.primary').focus();
+    };
+    box.onclick = e => {
+      const a = e.target.dataset?.a;
+      if (a === 'skip' || (a === 'next' && i === TOUR.length - 1)) return finish();
+      if (a === 'next') i++;
+      if (a === 'back') i--;
+      if (a) show();
+    };
+    show();
+  }
+  if (CONFIG.tour) {
+    mood('watching', 'Hi! I am <b>Protemon</b>. Let me show you around.');
+    tour();
+  }
 </script>
 </body>
 </html>

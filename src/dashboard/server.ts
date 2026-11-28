@@ -1,7 +1,9 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { createServer, type Server, type ServerResponse } from 'node:http';
-import { join } from 'node:path';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { extname, join } from 'node:path';
 import type { Trace, TraceEvent } from '../agent/trace.js';
+import { FORWARD_CHANNELS, parseForwarded, queueMessage } from '../inbox/forward.js';
 
 const PAGE = readFileSync(new URL('./page.html', import.meta.url), 'utf8');
 
@@ -9,6 +11,17 @@ export interface Dashboard {
   server: Server;
   url: string;
   attach(trace: Trace): void;
+  /** Resolves when the run may begin: at once, or with the tour when the visitor presses "Start the demo". */
+  started: Promise<void>;
+}
+
+export interface DashboardOptions {
+  /** The run reads the bundled sample messages: label them as samples. */
+  demo?: boolean;
+  /** Show the tour first; the run waits until the visitor presses "Start the demo". */
+  tour?: boolean;
+  /** The watched folder; when given, messages can be added from the page. */
+  inboxDir?: string;
 }
 
 /**
@@ -32,17 +45,74 @@ export function readArtifact(runDir: string, q: URLSearchParams): string | undef
 
 /** Shown above the live view when the run reads the bundled sample messages, so nobody mistakes them for their own. */
 const DEMO_NOTE =
-  '<div class="demo"><p><b>Demo inbox:</b> these are made-up sample messages from <code>demo/inbox/</code>, here so you can watch TheWatcher work. ' +
-  'Drop your own message into that folder, or run it with <code>--inbox your-folder</code> or <code>--mailbox</code>.</p></div>';
+  '<div class="demo"><p><span class="demo-tag">DEMO</span> These are <b>made-up sample messages</b> from <code>demo/inbox/</code>, here so you can watch TheWatcher work. ' +
+  'Try your own with <b>Add a message</b> below.</p></div>';
 
-export function startDashboard(port: number, runDir: string, stop: AbortController, demo = false): Promise<Dashboard> {
-  const page = PAGE.replace('<!--demo-->', demo ? DEMO_NOTE : '');
+const FILE_TYPES = new Set(['.eml', '.txt', '.html', '.htm', '.json']);
+const MAX_ADD = 1_000_000;
+
+/**
+ * Checks a message added from the page: pasted text ({channel, sender, text}, where channel may
+ * also be "email") or a dropped file ({file, content}). Returns why it is refused, or what to write.
+ */
+export function parseAdded(body: unknown): { kind: 'text'; channel: string; sender: string; text: string } | { kind: 'file'; ext: string; content: string } | string {
+  if (!body || typeof body !== 'object') return 'body must be a JSON object';
+  const b = body as Record<string, unknown>;
+  if (typeof b.file === 'string') {
+    const ext = extname(b.file).toLowerCase();
+    if (!FILE_TYPES.has(ext)) return `file must be one of ${[...FILE_TYPES].join(', ')}`;
+    if (typeof b.content !== 'string' || !b.content.trim()) return 'file is empty';
+    return { kind: 'file', ext, content: b.content };
+  }
+  const channels: string[] = ['email', ...FORWARD_CHANNELS];
+  if (!channels.includes(b.channel as string)) return `channel must be one of ${channels.join(', ')}`;
+  // Sender and text get the same limits as a forwarded phone message.
+  const m = parseForwarded({ ...b, channel: 'sms' });
+  if (typeof m === 'string') return m;
+  return { kind: 'text', channel: b.channel as string, sender: m.sender, text: m.text };
+}
+
+/** Only the page itself may change anything: a JSON body (so other sites cannot post without a preflight) from no origin or our own. */
+function fromOurPage(req: IncomingMessage, url: string): boolean {
+  const origin = req.headers.origin;
+  return (origin === undefined || origin === url || origin === url.replace('127.0.0.1', 'localhost')) &&(req.headers['content-type'] ?? '').startsWith('application/json');
+}
+
+function readJson(req: IncomingMessage, max: number): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > max) {
+        reject(new Error('too large'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'));
+      } catch {
+        reject(new Error('body is not JSON'));
+      }
+    });
+  });
+}
+
+export function startDashboard(port: number, runDir: string, stop: AbortController, o: DashboardOptions = {}): Promise<Dashboard> {
   const events: TraceEvent[] = [];
   const clients = new Set<ServerResponse>();
   const send = (res: ServerResponse, e: TraceEvent) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+  let begin = () => {};
+  let isStarted = !o.tour;
+  const started = isStarted ? Promise.resolve() : new Promise<void>(r => (begin = r));
+  let url = '';
 
   const server = createServer((req, res) => {
+    const json = (status: number, body: object) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     if (req.method === 'GET' && req.url === '/') {
+      const config = { tour: !isStarted, add: Boolean(o.inboxDir) };
+      const page = PAGE.replace('<!--demo-->', o.demo ? DEMO_NOTE : '').replace('/*CONFIG*/{}', JSON.stringify(config));
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
       return;
     }
@@ -62,7 +132,28 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
     if (req.method === 'POST' && req.url === '/stop') {
       writeFileSync(join(runDir, 'KILL'), `Stopped from the dashboard at ${new Date().toISOString()}\n`);
       stop.abort();
-      res.writeHead(200, { 'content-type': 'application/json' }).end('{"stopped":true}');
+      return json(200, { stopped: true });
+    }
+    if (req.method === 'POST' && req.url === '/start') {
+      if (!fromOurPage(req, url)) return json(403, { error: 'only the dashboard page can start the run' });
+      isStarted = true;
+      begin();
+      return json(200, { started: true });
+    }
+    if (req.method === 'POST' && req.url === '/add' && o.inboxDir) {
+      if (!fromOurPage(req, url)) return json(403, { error: 'only the dashboard page can add messages' });
+      const inboxDir = o.inboxDir;
+      readJson(req, MAX_ADD).then(
+        body => {
+          const m = parseAdded(body);
+          if (typeof m === 'string') return json(400, { error: m });
+          if (m.kind === 'text') return json(202, { queued: queueMessage(inboxDir, 'added', m) });
+          const name = `added-${Date.now()}-${randomBytes(3).toString('hex')}${m.ext}`;
+          writeFileSync(join(inboxDir, name), m.content);
+          return json(202, { queued: name });
+        },
+        (e: Error) => json(e.message === 'too large' ? 413 : 400, { error: e.message }),
+      );
       return;
     }
     res.writeHead(404).end();
@@ -70,9 +161,12 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
 
   return new Promise(resolve => {
     server.listen(port, '127.0.0.1', () => {
+      const address = server.address();
+      url = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : port}`;
       resolve({
         server,
-        url: `http://127.0.0.1:${port}`,
+        url,
+        started,
         attach(trace) {
           trace.onEvent(e => {
             events.push(e);

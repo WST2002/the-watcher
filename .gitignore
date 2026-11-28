@@ -6,3 +6,6 @@ KILL
 tests/trap-pack/inbox/
 !tests/trap-pack/runs/
 mailbox-inbox/
+# Messages added from the dashboard or the phone forwarder while watching the demo inbox
+demo/inbox/added-*
+demo/inbox/fwd-*

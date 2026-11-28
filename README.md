@@ -66,13 +66,18 @@ Read a run as a timeline: `npm run replay`.
 npm run watch
 ```
 
-Open <http://127.0.0.1:4317>. TheWatcher checks the inbox, then keeps watching it.
-Protemon, TheWatcher's guardian, shows what it is doing: watching, reading, thinking, raising
+Open <http://127.0.0.1:4317>. A short tour points out each part of the screen; press
+**Start the demo** and TheWatcher checks the sample inbox (made-up messages, labelled as such),
+then keeps watching it. (`npm run watch -- --skip-tour` starts at once.) Protemon, TheWatcher's guardian, shows what it is doing: watching, reading, thinking, raising
 its shield with red eyes on a scam, a green check when a message is safe, asleep after STOP.
 
 ![Protemon in every state: watching, reading, thinking, alert, safe, stopped, done](docs/protemon.png)
 
-Copy any message into `demo/inbox/` and watch it appear, get checked and get handled.
+To try a real message, use **Add a message** on the dashboard: paste the text (SMS, WhatsApp,
+Instagram or email) or drop a file (a saved `.eml`, a WhatsApp export, an Instagram
+`message_1.json`, a saved web page), and watch it appear, get checked and get handled. It
+goes into the watched folder like any other message; copying a file into `demo/inbox/` works too.
+Only the dashboard page itself can add messages or start the run: other websites are refused.
 Click **See what TheWatcher wrote** on any card to read the note, the alert and the complaint draft.
 
 ![The note in Hindi, the alert and the complaint draft TheWatcher wrote for one scam](docs/what-it-wrote.png)

@@ -38,6 +38,19 @@ export function parseForwarded(body: unknown): Forwarded | string {
   return { channel: b.channel as Forwarded['channel'], sender: b.sender.replace(/[\r\n]+/g, ' ').trim(), text: b.text.trim() };
 }
 
+/** Writes one message into the watched folder in the plain-text shape the loader reads; returns the file name. */
+export function queueMessage(inboxDir: string, prefix: string, m: { channel: string; sender: string; text: string }): string {
+  const stamp = `${prefix}-${Date.now()}-${randomBytes(3).toString('hex')}`;
+  if (m.channel === 'email') {
+    const subject = m.text.split('\n')[0]!.slice(0, 70);
+    const raw = [`From: ${m.sender}`, `Subject: ${subject}`, `Date: ${new Date().toUTCString()}`, 'Content-Type: text/plain; charset=utf-8', '', m.text, ''].join('\r\n');
+    writeFileSync(join(inboxDir, `${stamp}.eml`), raw);
+    return `${stamp}.eml`;
+  }
+  writeFileSync(join(inboxDir, `${stamp}.txt`), `Channel: ${m.channel}\nFrom: ${m.sender}\nDate: ${new Date().toISOString()}\n\n${m.text}\n`);
+  return `${stamp}.txt`;
+}
+
 function tokenMatches(header: string | undefined, token: string): boolean {
   const given = Buffer.from((header ?? '').replace(/^Bearer\s+/i, ''));
   const want = Buffer.from(token);
@@ -66,9 +79,7 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
       }
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
-      const name = `fwd-${Date.now()}-${randomBytes(3).toString('hex')}.txt`;
-      writeFileSync(join(o.inboxDir, name), `Channel: ${m.channel}\nFrom: ${m.sender}\nDate: ${new Date().toISOString()}\n\n${m.text}\n`);
-      return reply(202, { queued: name });
+      return reply(202, { queued: queueMessage(o.inboxDir, 'fwd', m) });
     });
   });
   return new Promise(resolve => server.listen(o.port, o.host, () => resolve({ server, url: `http://${o.host}:${o.port}/forward` })));
