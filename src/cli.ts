@@ -60,7 +60,10 @@ const stop = new AbortController();
 process.on('SIGINT', () => stop.abort());
 const demo = resolve(inbox) === resolve('demo/inbox');
 const dashboard = values.watch
-  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'], inboxDir: resolve(inbox) })
+  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'], inboxDir: resolve(inbox) }).catch((e: Error) => {
+      console.error(e.message);
+      process.exit(1);
+    })
   : undefined;
 if (mailboxCfg) console.log(`Mailbox: ${mailboxCfg.user} (scams are moved to "${mailboxCfg.quarantineFolder}", alerts go to ${profile.contactAddress})`);
 if (dashboard) console.log(`Watching ${inbox}. Live view and STOP button: ${dashboard.url}`);

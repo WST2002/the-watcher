@@ -159,7 +159,10 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
     res.writeHead(404).end();
   });
 
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
+    server.once('error', (e: NodeJS.ErrnoException) =>
+      reject(e.code === 'EADDRINUSE' ? new Error(`Port ${port} is busy: TheWatcher may already be running at http://127.0.0.1:${port}. Stop it, or pick another port with --port.`) : e),
+    );
     server.listen(port, '127.0.0.1', () => {
       const address = server.address();
       url = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : port}`;
