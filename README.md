@@ -1,6 +1,6 @@
 # TheWatcher
 
-**Watches over you and protects you from every scam.**
+**Watches over you and stops scams before they reach you.**
 
 TheWatcher is an agent that reads the messages someone receives (email, SMS, WhatsApp,
 Instagram DMs, web pages, call transcripts), decides on its own which ones are scams, and acts:
