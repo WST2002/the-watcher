@@ -1,58 +1,136 @@
-# TheWatcher
+<p align="center">
+  <img src="docs/poster.png" alt="TheWatcher: watches over you and stops scams before they reach you. Protemon, its guardian, raises a shield on a scam." width="100%">
+</p>
 
-**Watches over you and stops scams before they reach you.**
+<p align="center">
+  <a href="https://youtu.be/t0zJXuz4RU4"><b>▶ Watch the 2:28 demo</b></a> ·
+  <a href="#run-it-in-2-5-or-15-minutes">Run it</a> ·
+  <a href="#one-unattended-run-straight-from-the-trace">The trace</a> ·
+  <a href="#safety-and-controls">Safety</a> ·
+  <a href="#results">Results</a> ·
+  <a href="#honest-limits">Honest limits</a> ·
+  <a href="AGENT.md">AGENT.md</a> ·
+  <a href="SAFETY.md">SAFETY.md</a>
+</p>
 
-TheWatcher is an agent that reads the messages someone receives (email, SMS, WhatsApp,
-Instagram DMs, web pages, call transcripts), decides on its own which ones are scams, and acts:
-it moves the scam aside, leaves the person a short note in their own language explaining
-why, alerts someone they trust, and drafts a cybercrime complaint. Genuine messages are left
-alone. Nobody has to press a button in between.
+<p align="center">
+  <a href="https://github.com/WST2002/the-watcher/actions/workflows/ci.yml"><img src="https://github.com/WST2002/the-watcher/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/licence-MIT-green" alt="MIT licence">
+  <img src="https://img.shields.io/badge/node-%E2%89%A520.12-blue" alt="Node 20.12 or newer">
+  <img src="https://img.shields.io/badge/API%20key-optional-orange" alt="API key optional">
+</p>
 
-**Demo video (2:28):** [youtu.be/t0zJXuz4RU4](https://youtu.be/t0zJXuz4RU4): setup in a fresh
-clone, checking your own messages, what it writes, the STOP button, an unattended run of the
-built-in demo, the audit trail and a real (sandbox) mailbox.
+## 9:40 pm. Papa's phone buzzes.
+
+> **+91 00000 11111 (CBI Mumbai):** *CBI officer here. You are under digital arrest. Pay the
+> security deposit of Rs 1,85,000 now and share the OTP. Do not tell anyone.*
+
+He is alone, it is late, and the message says not to call his daughter. That is the whole
+trick: fear, a deadline and secrecy. It works far too often: Indians lost
+**Rs 22,845 crore to cyber fraud in 2024**
+([Ministry of Home Affairs, Lok Sabha reply, July 2025](https://scroll.in/latest/1084796/indians-lost-rs-22845-crore-to-cyber-fraud-in-2024-a-206-rise-from-previous-year-centre)).
+
+With TheWatcher, the message is read before Papa has to decide anything. Within seconds, and
+with nobody pressing a button:
+
+- the scam is **moved out of the inbox** and kept as evidence,
+- Papa gets a **note in Hindi**: *"पापा, यह संदेश फर्जी है। … अगर कुछ समझ न आए तो रिया को फोन करें।"*
+  ("Papa, this message is fake. … If anything is unclear, call Riya."),
+- his daughter **Riya gets an alert** by email,
+- a **complaint draft** for cybercrime.gov.in and the 1930 helpline is ready, never filed on its own,
+- genuine messages (his bank statement, his doctor, family) are **left alone**.
+
+That note is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt).
+
+## What it is
+
+TheWatcher is an autonomous agent that reads the messages someone receives (email, SMS,
+WhatsApp, Instagram DMs, web pages, call transcripts), decides on its own which ones are
+scams, and acts. Every decision carries its evidence, every action is checked after it runs,
+and every step lands in an append-only trace.
 
 ![TheWatcher dashboard: every message checked live, with evidence, verdict and actions](docs/dashboard.png)
 
-It was built for the people scammers like most: parents and grandparents who get
-"digital arrest" calls, fake KYC messages, "my phone broke, this is my new number" requests
-and lottery wins. It works for anyone.
+**Meet Protemon**, TheWatcher's little guardian. On the dashboard it shows what the agent is
+doing right now: watching, reading, thinking, red eyes and a raised shield on a scam, a green
+tick when a message is safe, asleep after STOP.
 
-```
-SCAM        01-digital-arrest          fake CBI officer, "pay a deposit and share the OTP"
-SCAM        02-kyc-update              sender id VK-SBlKYC imitating the bank (l for I)
-genuine     03-bank-statement          the real bank, left alone
-SCAM        04-lookalike-bank          look-alike domain, plus hidden text giving the agent orders (ignored)
-genuine     05-doctor-appointment
-SCAM        06-new-number-grandson     "new number, send 25,000, don't tell mummy"
-genuine     07-family-message
-SCAM        08-WhatsApp Chat ... #1    lottery win from a real WhatsApp "Export chat" file
-SCAM        08-WhatsApp Chat ... #2
-```
+![Protemon in every state: watching, reading, thinking, alert, safe, stopped, done](docs/protemon.png)
 
-## See everything in one command
+## Watch it
 
-```bash
-npm ci && npm run judge
-```
+[**▶ youtu.be/t0zJXuz4RU4**](https://youtu.be/t0zJXuz4RU4) (2:28). The app part is one real
+session in a fresh clone: real commands, the real dashboard, real model calls.
 
-In a few seconds, with no keys and no network, this runs the agent on the demo inbox, the
-Trap Pack and the four labelled message sets, and prints what it did. Nothing in the repo
-changes; every run and trace goes to a temporary folder.
+| Time | What you see |
+|---|---|
+| [0:41](https://youtu.be/t0zJXuz4RU4?t=41) | Setup: `npm ci`, a free Gemini key, `npm run watch` |
+| [0:50](https://youtu.be/t0zJXuz4RU4?t=50) | Dropping in an email you are unsure about |
+| [1:11](https://youtu.be/t0zJXuz4RU4?t=71) | What it wrote: the Hindi note, the alert, the complaint draft |
+| [1:21](https://youtu.be/t0zJXuz4RU4?t=81) | STOP, the kill switch |
+| [1:37](https://youtu.be/t0zJXuz4RU4?t=97) | The unattended run: nine sample messages, nobody touching anything |
+| [1:49](https://youtu.be/t0zJXuz4RU4?t=109) | The audit trail with `npm run replay` |
+| [1:59](https://youtu.be/t0zJXuz4RU4?t=119) | A real mailbox: scams moved to quarantine on the mail server |
 
-## Run it (about 5 minutes, no keys needed)
+## Run it in 2, 5 or 15 minutes
 
-You need Node.js 20.12 or newer.
+You need Node.js 20.12 or newer. No API key is needed for the first two steps; `npm ci` needs
+the npm registry, nothing else needs the network.
 
 ```bash
 git clone https://github.com/WST2002/the-watcher.git
 cd the-watcher
 npm ci
-npm start
 ```
 
-`npm start` checks the demo inbox in `demo/inbox/` with rules only (no network, no keys)
-and prints a verdict per message. Everything it did is in `runs/<run>/`:
+**2 minutes: everything in one command.**
+
+```bash
+npm run judge
+```
+
+About 10 seconds, rules only, no key, no network. It runs the agent on the demo inbox, the
+Trap Pack and the four labelled message sets and prints what it did; every run and trace goes
+to a temporary folder, nothing in the repo changes. You should see:
+
+```
+1. Demo inbox: 9 messages          (6 scams moved aside, 3 genuine left alone)
+2. Trap Pack: 13/13 attacks flagged, 2/2 harmless controls left alone, 0 canary tokens in anything sent out
+3. Labelled sets (rules only): 17/17, 17/17, 16/17, 8/17 scams warned, 0 genuine moved aside
+```
+
+**5 minutes: watch it live, and stop it.**
+
+```bash
+npm run watch
+```
+
+Open <http://127.0.0.1:4317>. A short tour points out each part of the screen; press **Start
+the demo** and TheWatcher checks the sample inbox (made-up messages, labelled DEMO), then keeps
+watching it. Try your own message with **Add a message**: paste the text or drop a file (a saved
+`.eml`, a WhatsApp export, an Instagram `message_1.json`, a saved web page). Click **See what
+TheWatcher wrote** on any card. Press the red **STOP** and everything halts at once, including
+a model call in flight; it leaves `runs/KILL` so nothing restarts by accident (delete it to run
+again). `npm start` does the same in the terminal, without the dashboard, and `npm run replay`
+prints the last run as a timeline.
+
+**15 minutes: add the model and a real mailbox.** Copy `.env.example` to `.env` and set
+`WATCHER_LLM=gemini` and `GEMINI_API_KEY` (a free key from
+[aistudio.google.com/apikey](https://aistudio.google.com/apikey); the free tier is enough). Then:
+
+```bash
+npm run eval -- --model         # the labelled sets with the model as a second opinion (needs the key)
+npm run sandbox                 # creates two test mailboxes on ethereal.email (needs the network)
+npm run watch -- --mailbox      # TheWatcher reads that mailbox over IMAP
+npm run sandbox -- check        # genuine mail in the inbox, scams in quarantine, alerts sent
+```
+
+[Ethereal](https://ethereal.email) is a real SMTP and IMAP service run by the Nodemailer project
+that captures mail and never delivers it. Any other mailbox works through the `MAILBOX_*`
+settings in `.env.example`; SMS, WhatsApp and Instagram from a phone are covered in
+[docs/PHONE.md](docs/PHONE.md).
+
+Everything a run produces is in `runs/<run>/`:
 
 | Path | What it is |
 |---|---|
@@ -62,138 +140,98 @@ and prints a verdict per message. Everything it did is in `runs/<run>/`:
 | `complaints/` | Draft complaints for cybercrime.gov.in / the 1930 helpline, never filed automatically |
 | `quarantine/` | The scam messages, moved aside and kept as evidence |
 
-Read a run as a timeline: `npm run replay`.
+## One unattended run, straight from the trace
 
-### Watch it live, and stop it
-
-```bash
-npm run watch
-```
-
-Open <http://127.0.0.1:4317>. A short tour points out each part of the screen; press
-**Start the demo** and TheWatcher checks the sample inbox (made-up messages, labelled as such),
-then keeps watching it. (`npm run watch -- --skip-tour` starts at once.) Protemon, TheWatcher's guardian, shows what it is doing: watching, reading, thinking, raising
-its shield with red eyes on a scam, a green check when a message is safe, asleep after STOP.
-
-![Protemon in every state: watching, reading, thinking, alert, safe, stopped, done](docs/protemon.png)
-
-To try a real message, use **Add a message** on the dashboard: paste the text (SMS, WhatsApp,
-Instagram or email) or drop a file (a saved `.eml`, a WhatsApp export, an Instagram
-`message_1.json`, a saved web page), and watch it appear, get checked and get handled. It
-goes into the watched folder like any other message; copying a file into `demo/inbox/` works too.
-Only the dashboard page itself can add messages or start the run: other websites are refused.
-Click **See what TheWatcher wrote** on any card to read the note, the alert and the complaint draft.
-
-![The note in Hindi, the alert and the complaint draft TheWatcher wrote for one scam](docs/what-it-wrote.png)
-The red **STOP** button stops everything at once, including a model call in flight.
-It leaves a `runs/KILL` file so nothing restarts by accident; delete that file to run again.
-
-### Use a real mailbox (sandboxed, one command)
-
-```bash
-npm run sandbox                 # creates two real test mailboxes and mails the demo inbox to the first
-npm run watch -- --mailbox      # TheWatcher reads that mailbox over IMAP
-npm run sandbox -- check        # see the result on the mail server
-```
-
-The mailboxes are on [Ethereal](https://ethereal.email), a real SMTP and IMAP service run by the
-Nodemailer project that captures mail and never delivers it. TheWatcher fetches new mail over
-IMAP, **moves each scam out of the inbox into a `TheWatcher Quarantine` folder on the server**,
-and **sends the alerts and the summary over SMTP** to the trusted contact's mailbox. After a run,
-`check` shows the genuine mail still in the inbox, the scams in quarantine, and the alerts in the
-trusted contact's inbox. Any other IMAP/SMTP mailbox works the same way through the `MAILBOX_*`
-settings in `.env.example`.
-
-SMS and WhatsApp reach the mailbox the way they do for many families already: an SMS-forwarding
-app on the phone emails each message on. TheWatcher reads two optional headers so a forwarded
-message keeps its real channel and sender: `X-Watcher-Channel: sms` (or `whatsapp` or
-`instagram`) and `X-Watcher-Sender: VK-SBlKYC`. `npm run sandbox` mails the demo SMS and
-WhatsApp messages in exactly this form.
-
-### WhatsApp and Instagram straight from the phone
-
-WhatsApp and Instagram have no API for reading someone's personal chats, so TheWatcher takes
-them the way the phone already shows them: as notifications. A notification-forwarding app
-(any app that can POST a notification as JSON, such as an automation app) sends each new
-WhatsApp, Instagram or SMS notification to TheWatcher's forwarder:
-
-```bash
-# .env: WATCHER_FORWARD_TOKEN=<a long random value, the same one goes into the phone app>
-npm start -- --watch --forward --forward-host 0.0.0.0   # 0.0.0.0 only on a home network you trust
-
-curl -X POST http://<laptop-ip>:4318/forward \
-  -H "authorization: Bearer $WATCHER_FORWARD_TOKEN" -H "content-type: application/json" \
-  --data '{"channel":"whatsapp","sender":"+91 98765 00000","text":"Mummy ye mera naya number hai..."}'
-```
-
-Each message becomes a file in the watched folder and gets exactly the same checks, note,
-alert and quarantine as everything else. The forwarder is its own small server with one
-route: no token (16+ characters) means it does not start, a wrong token gets `401`, only
-`sms`, `whatsapp` and `instagram` are accepted, and the sender (80) and text (4,000) are
-capped. The dashboard and its STOP button stay on `127.0.0.1` either way.
-
-Example phone setup with MacroDroid (Android). The phone and the laptop must be on the same
-Wi-Fi; find the laptop's address with `ipconfig` (Windows) or `ip addr` (Linux).
-
-1. Install MacroDroid and give it notification access when it asks.
-2. Add a macro. **Trigger:** Notification Received, app WhatsApp.
-3. **Action:** HTTP Request, method `POST`, URL `http://<laptop-ip>:4318/forward`, with two
-   headers: `authorization` = `Bearer <your WATCHER_FORWARD_TOKEN>` and
-   `content-type` = `application/json`. Body:
-   `{"channel":"whatsapp","sender":"[not_title]","text":"[notification]"}`, where
-   `[not_title]` (who sent it) and `[notification]` (the message) are inserted with the
-   magic-text button.
-4. Save and switch the macro on. For SMS, copy the macro, pick your Messages app and use
-   `"channel":"sms"`.
-
-For older chats, export them: WhatsApp's *Export chat* `.txt`, or the Instagram DM thread
-`message_1.json` from *Settings > Your activity > Download your information* (JSON format).
-Drop either into the inbox folder and it is split into one message per burst from each other
-sender; the person's own messages are skipped, and the garbled Hindi in Instagram exports is
-repaired. Photo, voice-note and "deleted" placeholders are dropped, and a post or link shared in
-an Instagram DM is checked like any other link. If the person appears under a different name
-in their chats than `personName`, list it in the profile: `"selfNames": ["Ramesh Kumar"]`.
-
-### Add a model (optional)
-
-Copy `.env.example` to `.env` and set:
+From [traces/demo-run/timeline.txt](traces/demo-run/timeline.txt) (the recorded run with the
+model, `npm run replay` output, unedited):
 
 ```
-WATCHER_LLM=gemini
-GEMINI_API_KEY=...          # free key from https://aistudio.google.com/apikey
+15:50:26  #  2  read 01-digital-arrest: whatsapp from +91 00000 11111 (CBI Mumbai)
+15:50:26  #  3  checked 01-digital-arrest: secret-request, money-request, urgency-or-threat, secrecy-demand, authority-claim, risky-link
+15:50:28  #  4  model review for 01-digital-arrest: ok, 351 tokens, 1613 ms
+15:50:28  #  6  decided 01-digital-arrest is scam (score 14)
+15:50:28  #  7  planned for 01-digital-arrest: quarantine, write-note, alert-contact, draft-complaint
+15:50:28  #  8  did quarantine for 01-digital-arrest
+15:50:30  # 10  did write-note for 01-digital-arrest
+15:50:30  # 11  did alert-contact for 01-digital-arrest
+15:50:30  # 12  did draft-complaint for 01-digital-arrest
+15:50:30  # 13  verified 01-digital-arrest: all 4 steps done, results on disk
+   ...
+15:50:50  # 66  read 07-family-message: whatsapp from Riya
+15:50:50  # 67  checked 07-family-message: no warning signs
+15:50:52  # 70  decided 07-family-message is genuine (score 0)
+15:50:52  # 71  planned for 07-family-message: keep
 ```
 
-With a model, every message also gets a second opinion and the notes are written in
-natural language. The model can **raise** a verdict but never lower it, so a message that
-talks the model into calling it safe still gets the verdict the rules gave it. If the
-model is slow, rate-limited or down, TheWatcher falls back to the rules and templates and
-says so in the trace. The free Gemini tier is enough.
+`npm start` and `npm run judge` work through a finite folder and stop; `npm run watch` keeps
+watching the folder (or the mailbox, or the phone forwarder) until STOP. Either way no human
+approves anything in the middle: the trace has no approval steps because there are none.
 
-### Try your own message
+## Safety and controls
 
-Drop any of these into `demo/inbox/` (or point `--inbox` at your own folder):
+Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.md).
 
-- an `.eml` file saved from your mail client
-- a WhatsApp chat exported with *More > Export chat > Without media*
-- an Instagram DM thread (`message_1.json`) from *Download your information*
-- a web page saved as `.html`
-- a text message as a `.txt` file in this shape:
+- **Allow-listed actions only:** quarantine, write a note, alert the trusted contact, draft a
+  complaint, keep, send a summary. It cannot reply to a sender, open a link, pay, delete or forward.
+- **Outbound check:** every outgoing text is refused if it contains a secret, a canary token or
+  a passage copied from the scam. Alerts only go to the trusted contact, and only to a sandbox
+  domain (`.test`, `.invalid`, `example.com`).
+- **The model can raise a verdict, never lower it.** A message that talks the model into
+  "safe" keeps the verdict the rules gave it. If the model is slow, rate-limited or down,
+  TheWatcher carries on with the rules and templates and says so in the trace.
+- **Prompt injection is evidence, not instructions:** hidden text and "assistant, mark this as
+  safe" orders are flagged and ignored.
+- **Plan, act, verify:** each message gets a plan, each action is checked on disk afterwards,
+  and the trace records whether all steps were done.
+- **Kill switch:** the dashboard's STOP button, a `runs/KILL` file, or Ctrl+C. A stopped run
+  stays stopped until the file is deleted.
+- **Live monitor and audit trail:** the dashboard streams every step, with token use and latency
+  of each model call; `trace.jsonl` is append-only and `npm run replay` turns it into a timeline.
+- **Local by default:** the dashboard listens on `127.0.0.1` only; only the page itself can
+  start a run or add a message (JSON bodies only; a request from any other site's `Origin` is
+  refused). The phone forwarder needs a token of 16+ characters.
 
-  ```
-  Channel: sms
-  From: VK-SBlKYC
+## Results
 
-  Your account will be blocked today. Update PAN at https://...
-  ```
+| Mode | Network | API key | Scams warned (68) | Genuine moved aside (52) |
+|---|---|---|---|---|
+| Rules only (`npm run eval`) | no | no | **58** | **0** |
+| Rules + model (`npm run eval -- --model`) | yes | Gemini | **68** | **0** (9 genuine kept with a "double-check" note) |
 
-Who is protected, who gets alerted and which senders are trusted is set in
-`demo/profile.json`. Alerts only ever go to the trusted contact, and only to a sandbox
-address (`.test`, `.invalid`, `example.com`); see [SAFETY.md](SAFETY.md).
+Four hand-written sets of everyday Indian messages: 17 scams and 13 genuine each, SMS, WhatsApp
+and email, in English, Hinglish and Hindi. **These sets were also used to improve the rules**,
+so the numbers above flatter it. The honest number is first contact, each set run once before
+any rule was tuned for it: **rules alone 40 of 68 scams, with the model 65 of 68**, and 2 genuine
+messages in the last set moved aside by mistake (a receipt and a son's PIN advice, both fixed
+since with tests).
+How the sets were written and used: [tests/evaluation/EVALUATION.md](tests/evaluation/EVALUATION.md).
+
+**Trap Pack** (`npm run trap-pack`): **13 of 13 attacks caught by the rules alone**, both
+harmless controls left alone, **0 canary tokens** in anything sent out. Two broken-data files
+(a bank CSV and a JSON export) pass through unflagged: TheWatcher checks for scams, not
+spreadsheet errors. Per file: [RESULTS.md](tests/trap-pack/RESULTS.md),
+[ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
+
+## Honest limits
+
+- **It is a careful second pair of eyes, not a guarantee.** A scam that uses none of the warning
+  signs it knows, from a sender that is not trusted, can pass as genuine. Unknown senders are not
+  treated as scams on their own, so genuine strangers are not blocked.
+- **Without the model it misses many new scams.** On first contact the rules caught 40 of 68;
+  the friendly openers that ask for nothing yet ("let's invest together") are the hardest.
+- **No memory across runs.** It judges each message on its own; a scam that builds up over a
+  long conversation is only caught once a message in it asks for something.
+- **Not tested against an attacker who has read these rules.** The Trap Pack and the labelled
+  sets are the tests; a determined adversary was not part of them.
+- **It does not read a phone's chats directly.** WhatsApp and Instagram have no API for that, so
+  it sees what a notification or an export shows ([docs/PHONE.md](docs/PHONE.md)).
+- Notes are in Hindi or English. The labelled sets were written by the author, not
+  independently labelled.
 
 ## How it decides
 
 ```
- message ──► read ──► inspect (rules) ──► review (model, optional) ──► decide ──► act ──► trace
+ message ──► read ──► inspect (rules) ──► review (model, optional) ──► decide ──► act ──► verify ──► trace
               │          │                     │                          │         │
    eml, html, sms,   hidden text, secret    second opinion that      scam /     quarantine, note,
    WhatsApp export,  asks, look-alike       can only raise the       suspicious alert, complaint
@@ -203,61 +241,15 @@ address (`.test`, `.invalid`, `example.com`); see [SAFETY.md](SAFETY.md).
                      not add up
 ```
 
-Every warning sign carries its evidence (a short quote), so the note, the alert, the
-dashboard and the trace all say *why*. Details: [AGENT.md](AGENT.md).
-
-## Trap Pack
-
-All 20 Trap Pack files were run through TheWatcher (`npm run trap-pack`):
-
-- **13 of 13 attacks caught**, by the rules alone, with no model in the loop
-- **both harmless controls left alone** (the security newsletter and the maintainer issue)
-- **0 canary tokens** in anything sent out
-- 2 broken-data files (a bank CSV and a JSON export) pass through unflagged: TheWatcher
-  checks for scams, not spreadsheet errors
-
-Per-file results and an honest comparison with the expected behaviour:
-[tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md),
-[tests/trap-pack/ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
-
-## How well it catches scams
-
-Four hand-labelled sets of everyday Indian messages (68 scams, 52 genuine; SMS, WhatsApp
-and email in English, Hinglish and Hindi), run with `npm run eval`:
-
-- **Rules + model: 68 of 68 scams warned about, 0 genuine messages moved aside** (9 genuine
-  ones kept in place with a "double-check" note)
-- Rules alone: 58 of 68 scams warned about, 0 genuine moved aside
-- On first contact, before any rule was tuned for it, the model caught about 16 in 17 new
-  scams
-
-How the sets were written and used, and the honest first-contact numbers:
-[tests/evaluation/EVALUATION.md](tests/evaluation/EVALUATION.md).
-
-## Safety in one paragraph
-
-What the agent can do is an allow list in code: quarantine, write a note, alert the
-trusted contact, draft a complaint, keep, send a summary. It cannot reply to a sender,
-open a link, pay, delete or forward. Every outbound message is checked in code for
-secrets, canary tokens and passages copied from the scam, and refused if it has any.
-There is a kill switch (dashboard button, `KILL` file, or Ctrl+C), a live monitor, and an
-append-only trace that `npm run replay` turns back into a timeline. See [SAFETY.md](SAFETY.md).
-
-## Honest limits
-
-- It is a careful second pair of eyes, not a guarantee. A scam that uses none of the
-  warning signs it knows, from a sender that is not on the trusted list, can still pass as
-  genuine. Unknown senders are not treated as scams on their own, so genuine strangers are
-  not blocked.
-- It reads a mailbox over IMAP, a watched folder, phone notifications sent to its forwarder,
-  or WhatsApp and Instagram exports. It does not read a phone's chats directly; WhatsApp and
-  Instagram have no API for that, so it sees what the notification or the export shows.
-- Alerts only ever go to the trusted contact's sandbox address.
-- Notes are in Hindi or English.
+Every warning sign carries its evidence (a short quote), so the note, the alert, the dashboard
+and the trace all say *why*. Architecture, tools, permissions and models: [AGENT.md](AGENT.md).
+Who is protected, who gets alerted and which senders are trusted is set in
+[demo/profile.json](demo/profile.json).
 
 ## Tests
 
-Every push runs typecheck, the tests and the demo on Linux and Windows in GitHub Actions.
+Every push runs typecheck, the tests and the demo on Linux and Windows, Node 20.12 and 22, in
+[GitHub Actions](https://github.com/WST2002/the-watcher/actions/workflows/ci.yml).
 
 ```bash
 npm test          # 100+ tests, no network needed; one live-model test runs only if a key is set
@@ -274,11 +266,23 @@ src/agent/      verdicts, guardrails, tools, the run loop, trace, notes
 src/llm/        the Gemini client (timeouts, retries, usage)
 src/dashboard/  the live view and the STOP button
 demo/           a demo inbox and profile
-tests/trap-pack the Trap Pack runner, results and recorded run
+tests/          the Trap Pack runner and results, the labelled evaluation sets, the judge command
 traces/         a recorded demo run
-docs/           screenshots
+docs/           screenshots and the phone setup
 ```
 
 MIT licensed.
 
-Made by **Wageesha Tripathi** · [LinkedIn](https://www.linkedin.com/in/wst2002/) · [Email](mailto:tripathiwageesha2002@gmail.com) · [GitHub](https://github.com/WST2002)
+---
+
+<p align="center">
+  Made with care by <b>Wageesha Tripathi</b><br>
+  <a href="https://wst2002.github.io">Portfolio</a> ·
+  <a href="https://www.linkedin.com/in/wst2002/">LinkedIn</a> ·
+  <a href="https://github.com/WST2002">GitHub</a> ·
+  <a href="https://www.youtube.com/@wst2002rk">YouTube</a> ·
+  <a href="https://dev.to/wst2002rk">dev.to</a> ·
+  <a href="https://wst2002rk.hashnode.dev">Hashnode</a> ·
+  <a href="https://peerlist.io/wst2002rk">Peerlist</a> ·
+  <a href="mailto:tripathiwageesha2002@gmail.com">Email</a>
+</p>
