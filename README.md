@@ -8,6 +8,10 @@ it moves the scam aside, leaves the person a short note in their own language ex
 why, alerts someone they trust, and drafts a cybercrime complaint. Genuine messages are left
 alone. Nobody has to press a button in between.
 
+**Demo video (2:28):** [youtu.be/t0zJXuz4RU4](https://youtu.be/t0zJXuz4RU4): setup in a fresh
+clone, checking your own messages, what it writes, the STOP button, an unattended run of the
+built-in demo, the audit trail and a real (sandbox) mailbox.
+
 ![TheWatcher dashboard: every message checked live, with evidence, verdict and actions](docs/dashboard.png)
 
 It was built for the people scammers like most: parents and grandparents who get
