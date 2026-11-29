@@ -23,7 +23,8 @@
     "@types/nodemailer": "8.0.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
-    "vitest": "^5.1.2"
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
   },
   "dependencies": {
     "imapflow": "2.11.0",
