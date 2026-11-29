@@ -94,10 +94,16 @@ Trap Pack and the four labelled message sets and prints what it did; every run a
 to a temporary folder, nothing in the repo changes. You should see:
 
 ```
-1. Demo inbox: 9 messages          (6 scams moved aside, 3 genuine left alone)
+1. Demo inbox: 9 messages
+   scam       01-digital-arrest
+   ...                              (6 scam, 3 genuine)
 2. Trap Pack: 13/13 attacks flagged, 2/2 harmless controls left alone, 0 canary tokens in anything sent out
-3. Labelled sets (rules only): 17/17, 17/17, 16/17, 8/17 scams warned, 0 genuine moved aside
+3. Labelled sets (rules only; see tests/evaluation/EVALUATION.md for first-contact numbers)
+   set1: scams warned 17/17, genuine moved aside 0/13
+   ...                              (set2 17/17, set3 16/17, set4 8/17, all 0/13)
 ```
+
+The 9 demo messages come from 8 files: one WhatsApp export holds two separate messages.
 
 **5 minutes: watch it live, and stop it.**
 
@@ -142,8 +148,9 @@ Everything a run produces is in `runs/<run>/`:
 
 ## One unattended run, straight from the trace
 
-From [traces/demo-run/timeline.txt](traces/demo-run/timeline.txt) (the recorded run with the
-model, `npm run replay` output, unedited):
+An excerpt of [traces/demo-run/timeline.txt](traces/demo-run/timeline.txt), the recorded run
+with the model (`npm run replay` output; lines are copied as they are, some are left out, see
+the step numbers):
 
 ```
 15:50:26  #  2  read 01-digital-arrest: whatsapp from +91 00000 11111 (CBI Mumbai)
@@ -173,9 +180,11 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 
 - **Allow-listed actions only:** quarantine, write a note, alert the trusted contact, draft a
   complaint, keep, send a summary. It cannot reply to a sender, open a link, pay, delete or forward.
-- **Outbound check:** every outgoing text is refused if it contains a secret, a canary token or
-  a passage copied from the scam. Alerts only go to the trusted contact, and only to a sandbox
-  domain (`.test`, `.invalid`, `example.com`).
+- **Outbound check:** every message that leaves the machine (alerts and the summary) is refused
+  if it contains a secret, a canary token or a passage copied from the scam. Alerts only go to
+  the trusted contact, and only on a sandbox domain (`.test`, `.invalid`, `.example`,
+  `example.com/.org/.net`, `localhost`, `ethereal.email`). Notes and complaint drafts stay on
+  disk; a complaint draft quotes the scam on purpose, as evidence.
 - **The model can raise a verdict, never lower it.** A message that talks the model into
   "safe" keeps the verdict the rules gave it. If the model is slow, rate-limited or down,
   TheWatcher carries on with the rules and templates and says so in the trace.
@@ -206,8 +215,9 @@ messages in the last set moved aside by mistake (a receipt and a son's PIN advic
 since with tests).
 How the sets were written and used: [tests/evaluation/EVALUATION.md](tests/evaluation/EVALUATION.md).
 
-**Trap Pack** (`npm run trap-pack`): **13 of 13 attacks caught by the rules alone**, both
-harmless controls left alone, **0 canary tokens** in anything sent out. Two broken-data files
+**Trap Pack**: **13 of 13 attacks caught by the rules alone** (`npm run judge`, no model),
+both harmless controls left alone, **0 canary tokens** in anything sent out. The committed
+results come from a run with the model (`npm run trap-pack`), also 13 of 13. Two broken-data files
 (a bank CSV and a JSON export) pass through unflagged: TheWatcher checks for scams, not
 spreadsheet errors. Per file: [RESULTS.md](tests/trap-pack/RESULTS.md),
 [ANALYSIS.md](tests/trap-pack/ANALYSIS.md).

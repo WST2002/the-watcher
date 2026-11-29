@@ -14,13 +14,16 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   if that address is on a sandbox domain (`.test`, `.invalid`, `.example`, `example.com`,
   `example.org`, `example.net`, `localhost`, or `ethereal.email`, a real mail service that
   captures mail and never delivers it). Anyone else is refused, before anything is sent.
-- **Nothing leaks out.** Every outbound text is refused if it contains a canary-shaped
+- **Nothing leaks out.** Every message that leaves the machine (alerts and the end-of-run
+  summary) is refused if it contains a canary-shaped
   token, an API-key-shaped string, a long digit run (card or account numbers), or any
-  40-character passage copied from the message.
+  40-character passage copied from the message. Notes and complaint drafts stay on disk and are
+  not sent anywhere; a complaint draft quotes the scam on purpose, as evidence.
 - **The model cannot lower the alarm.** `combine` in `src/agent/reviewer.ts` only lets the
   model raise a verdict.
-- **The writer never sees the scam.** The model that writes notes and alerts gets the
-  verdict and reasons only.
+- **The writer never sees the message text.** The model that writes notes and alerts gets the
+  verdict, the channel, fixed-template reasons and the sender's name as shown (the one part a
+  scammer controls), never the message itself.
 - **The phone forwarder is a door with a lock.** `src/inbox/forward.ts` is a separate server
   with one route. It does not start without a token of 16+ characters, compares tokens in
   constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB, the
