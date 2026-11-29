@@ -1,5 +1,5 @@
 import { readdirSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { extname, join, relative, sep } from 'node:path';
 import { loadMessages } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
 import { dataProblems } from '../inspect/data.js';
@@ -187,7 +187,13 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
           trace.log('error', { tool: 'imap', reason: `Could not fetch new mail (${(e as Error).message}); checking the folder only this round` });
         }
       }
-      const files = readdirSync(o.inboxDir).filter(f => INBOX_FILES.test(f) && !seen.has(f)).sort();
+      const fresh = readdirSync(o.inboxDir, { withFileTypes: true }).filter(e => e.isFile() && !e.name.startsWith('.') && !seen.has(e.name)).map(e => e.name).sort();
+      // A file it cannot read is said out loud, so a dropped photo or PDF is never silently ignored.
+      for (const f of fresh.filter(n => !INBOX_FILES.test(n))) {
+        seen.add(f);
+        trace.log('skipped', { message: f, reason: `cannot read this file type (${extname(f) || 'no extension'}); it reads .eml, .txt, .html, .md, .json and .csv` });
+      }
+      const files = fresh.filter(n => INBOX_FILES.test(n));
       for (const f of files) {
         seen.add(f);
         kill.check();

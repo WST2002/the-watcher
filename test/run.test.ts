@@ -70,6 +70,20 @@ describe('runInbox', () => {
     expect(ceo?.complete).toBe(false);
   });
 
+  it('says in the trace which files it cannot read, instead of ignoring them', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    writeFileSync(join(dir, 'photo.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0]));
+    writeFileSync(join(dir, 'note.txt'), 'Channel: sms\nFrom: Riya\n\nPapa, I reached home.\n');
+    writeFileSync(join(dir, '.DS_Store'), 'x');
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const r = await runInbox({ inboxDir: dir, runDir: out, profile });
+    expect(r.outcomes.map(o => o.id)).toEqual(['note']);
+    const trace = readFileSync(join(out, r.run, 'trace.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as { type: string; message?: string; reason?: string });
+    const skipped = trace.filter(e => e.type === 'skipped');
+    expect(skipped.map(e => e.message)).toEqual(['photo.jpg']);
+    expect(skipped[0]?.reason).toMatch(/cannot read this file type \(\.jpg\)/);
+  });
+
   it('stops at once when the kill switch is pressed', async () => {
     const out = mkdtempSync(join(tmpdir(), 'watcher-'));
     mkdirSync(out, { recursive: true });

@@ -406,6 +406,7 @@
         case 'blocked': return ['⛔', `Blocked ${e.tool}: ${e.reason || ''}`];
         case 'fallback': return ['↩️', e.reason || 'Fell back to rules'];
         case 'error': return ['⚠️', e.reason || 'Something failed'];
+        case 'skipped': return ['🙈', `Skipped ${name}: ${e.reason || 'cannot read this file type'}`];
         case 'killed': return ['🛑', 'Kill switch pressed: everything stopped'];
         case 'run-end': return ['🏁', r.killed ? 'Run stopped' : `Run finished: ${r.handled} message(s) handled`];
         default: return ['•', e.type];

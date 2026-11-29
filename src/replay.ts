@@ -39,6 +39,8 @@ export function describe(e: TraceEvent): string {
         return `fallback on ${e.message ?? 'run'}: ${e.reason ?? ''}`;
       case 'error':
         return `could not handle ${e.message}: ${e.reason ?? ''}`;
+      case 'skipped':
+        return `skipped ${e.message}: ${e.reason ?? ''}`;
       case 'killed':
         return `KILL SWITCH: ${e.reason ?? ''}`;
       case 'run-end':
