@@ -197,8 +197,8 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 - **Live monitor and audit trail:** the dashboard streams every step, with token use and latency
   of each model call; `trace.jsonl` is append-only and `npm run replay` turns it into a timeline.
 - **Local by default:** the dashboard listens on `127.0.0.1` only; only the page itself can
-  start a run or add a message (JSON bodies only; a request from any other site's `Origin` is
-  refused). The phone forwarder needs a token of 16+ characters.
+  start a run or add a message (JSON bodies only), and a request from any other site's `Origin`
+  is refused, STOP included, so a web page cannot switch the agent off. The phone forwarder needs a token of 16+ characters.
 
 ## Results
 

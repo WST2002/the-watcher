@@ -39,7 +39,16 @@ describe('dashboard: tour and adding messages', () => {
     expect((await post('/add', { channel: 'sms', sender: 'x', text: 'hi' }, { origin: 'https://evil.example' })).status).toBe(403);
     const form = await fetch(d.url + '/add', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' });
     expect(form.status).toBe(403);
+    // A plain cross-site POST (no preflight needed) must not switch the agent off either.
+    const stop = await fetch(d.url + '/stop', { method: 'POST', headers: { origin: 'https://evil.example' } });
+    expect(stop.status).toBe(403);
+    expect(readdirSync(root)).not.toContain('KILL');
     expect(started).toBe(false);
+  });
+
+  it('answers 413 to a body over 1 MB instead of dropping the connection', async () => {
+    const res = await post('/add', { channel: 'sms', sender: 'x', text: 'a'.repeat(1_100_000) });
+    expect(res.status).toBe(413);
   });
 
   it('starts the run when the page says so, and stops showing the tour', async () => {

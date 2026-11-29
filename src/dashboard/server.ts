@@ -74,8 +74,13 @@ export function parseAdded(body: unknown): { kind: 'text'; channel: string; send
 
 /** Only the page itself may change anything: a JSON body (so other sites cannot post without a preflight) from no origin or our own. */
 function fromOurPage(req: IncomingMessage, url: string): boolean {
+  return sameOrigin(req, url) && (req.headers['content-type'] ?? '').startsWith('application/json');
+}
+
+/** No origin (a local script or curl, which could write the KILL file anyway) or our own page; never another website. */
+function sameOrigin(req: IncomingMessage, url: string): boolean {
   const origin = req.headers.origin;
-  return (origin === undefined || origin === url || origin === url.replace('127.0.0.1', 'localhost')) &&(req.headers['content-type'] ?? '').startsWith('application/json');
+  return origin === undefined || origin === url || origin === url.replace('127.0.0.1', 'localhost');
 }
 
 function readJson(req: IncomingMessage, max: number): Promise<unknown> {
@@ -84,10 +89,9 @@ function readJson(req: IncomingMessage, max: number): Promise<unknown> {
     let size = 0;
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > max) {
-        reject(new Error('too large'));
-        req.destroy();
-      } else chunks.push(c);
+      // Too large: answer 413 at once and drop the rest of the body instead of cutting the connection.
+      if (size > max) reject(new Error('too large'));
+      else chunks.push(c);
     });
     req.on('end', () => {
       try {
@@ -130,6 +134,8 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
       return;
     }
     if (req.method === 'POST' && req.url === '/stop') {
+      // Another website must not be able to switch the agent off behind the user's back.
+      if (!sameOrigin(req, url)) return json(403, { error: 'only the dashboard page can press STOP' });
       writeFileSync(join(runDir, 'KILL'), `Stopped from the dashboard at ${new Date().toISOString()}\n`);
       stop.abort();
       return json(200, { stopped: true });
