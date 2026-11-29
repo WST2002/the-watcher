@@ -132,6 +132,20 @@ route: no token (16+ characters) means it does not start, a wrong token gets `40
 `sms`, `whatsapp` and `instagram` are accepted, and the sender (80) and text (4,000) are
 capped. The dashboard and its STOP button stay on `127.0.0.1` either way.
 
+Example phone setup with MacroDroid (Android). The phone and the laptop must be on the same
+Wi-Fi; find the laptop's address with `ipconfig` (Windows) or `ip addr` (Linux).
+
+1. Install MacroDroid and give it notification access when it asks.
+2. Add a macro. **Trigger:** Notification Received, app WhatsApp.
+3. **Action:** HTTP Request, method `POST`, URL `http://<laptop-ip>:4318/forward`, with two
+   headers: `authorization` = `Bearer <your WATCHER_FORWARD_TOKEN>` and
+   `content-type` = `application/json`. Body:
+   `{"channel":"whatsapp","sender":"[not_title]","text":"[notification]"}`, where
+   `[not_title]` (who sent it) and `[notification]` (the message) are inserted with the
+   magic-text button.
+4. Save and switch the macro on. For SMS, copy the macro, pick your Messages app and use
+   `"channel":"sms"`.
+
 For older chats, export them: WhatsApp's *Export chat* `.txt`, or the Instagram DM thread
 `message_1.json` from *Settings > Your activity > Download your information* (JSON format).
 Drop either into the inbox folder and it is split into one message per burst from each other
