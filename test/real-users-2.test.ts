@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decide } from '../src/agent/verdict.js';
-import { digest, templateWriter } from '../src/agent/writer.js';
+import { withFirmTips } from '../src/agent/gemini-writer.js';
+import { digest, firmTips, templateWriter } from '../src/agent/writer.js';
 import { readForwardBody } from '../src/inbox/forward.js';
 import type { InboxMessage } from '../src/inbox/types.js';
 import { inspect } from '../src/inspect/signals.js';
@@ -73,5 +74,19 @@ describe('notes and the summary', () => {
     expect(text).not.toContain('fwd-mx3fp0ti');
     expect(text).toMatch(/- a WhatsApp message, 30 Nov.* \(scam\)/);
     expect(text).toContain('- 02-urgent-from-the-ceo (scam)');
+  });
+});
+
+// Found by running both rounds with the model: its own words left out the advice that matters most.
+describe('a note the model wrote', () => {
+  it('still carries the fixed digital-arrest advice, above the sign-off', () => {
+    const m = msg('whatsapp', '+91 90000 22222', 'मैं सीबीआई अधिकारी बोल रहा हूँ। डिजिटल अरेस्ट है। वीडियो कॉल पर रहिए, तुरंत 2,00,000 रुपये भेजिए।');
+    const note = withFirmTips('मम्मी, यह संदेश फर्जी है।\n— आपका रखवाला, TheWatcher', firmTips(decide(inspect(m, hi)), 'hi', m.text), hi);
+    expect(note).toMatch(/फर्जी है।\nपुलिस, CBI .*\n— आपका रखवाला, TheWatcher$/);
+  });
+
+  it('is left as it is when there is no fixed advice for it', () => {
+    const m = msg('whatsapp', '+91 90000 44444', 'Mummy naya number hai, 20000 bhejo');
+    expect(withFirmTips('note\n— आपका रखवाला, TheWatcher', firmTips(decide(inspect(m, hi)), 'hi', m.text), hi)).toBe('note\n— आपका रखवाला, TheWatcher');
   });
 });

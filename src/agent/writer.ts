@@ -106,25 +106,40 @@ function honour(name: string): string {
   return /^(?:माँ|मां|मम्मी|अम्मा|अम्मी|maa|mummy|amma)$/i.test(name.trim()) ? name : `${name} जी`;
 }
 
+function isMistaken(d: Decision, text: string): boolean {
+  return /by mistake|wrongly|galti se|गलती से|ग़लती से/i.test(text) && d.signals.some(s => s.kind === 'money-request');
+}
+function isArrest(d: Decision, text: string): boolean {
+  return /digital arrest|डिजिटल अरेस्ट|cbi|सीबीआई|video call|वीडियो कॉल|giraftaar|गिरफ़्तार|गिरफ्तार/i.test(text) && d.signals.some(s => s.kind === 'authority-claim' || s.kind === 'urgency-or-threat');
+}
+
 /** One firm, plain instruction for the scams that scare people most. */
 function tips(d: Decision, lang: 'hi' | 'en', text = ''): string[] {
   const k = new Set(d.signals.map(s => s.kind));
   const out: string[] = [];
-  const mistaken = /by mistake|wrongly|galti se|गलती से|ग़लती से/i.test(text) && k.has('money-request');
-  const arrest = /digital arrest|डिजिटल अरेस्ट|cbi|सीबीआई|video call|वीडियो कॉल|giraftaar|गिरफ़्तार|गिरफ्तार/i.test(text) && (k.has('authority-claim') || k.has('urgency-or-threat'));
   // In a "sent by mistake" story the person it names is part of the scam: calling them is not the advice.
-  if ((k.has('new-number-impersonation') || k.has('emergency-story')) && !mistaken) {
+  if ((k.has('new-number-impersonation') || k.has('emergency-story')) && !isMistaken(d, text)) {
     out.push(lang === 'hi' ? 'घबराइए मत। जिनका नाम लिया गया है, उन्हें उनके अपने नंबर पर (जो आपके फ़ोन में पहले से है) खुद फ़ोन करके पूछ लीजिए।' : 'Do not panic. Call the person it names on the number you already have, and ask them yourself.');
   }
+  out.push(...firmTips(d, lang, text));
+  if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे, OTP या बैंक की जानकारी नहीं देनी पड़ती।' : 'A real prize never asks for money, an OTP or your bank details.');
+  if (k.has('call-lure') && !isArrest(d, text)) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिल या कार्ड पर छपे नंबर पर ही फ़ोन कीजिए।' : 'Do not call the number it gives. Call only the number printed on your bill or card.');
+  return out;
+}
+
+/**
+ * The advice a model-written note must never leave out, added in fixed words after it:
+ * the model is not told the message text, so it cannot know a story is a digital arrest.
+ */
+export function firmTips(d: Decision, lang: 'hi' | 'en', text: string): string[] {
+  const out: string[] = [];
   if (/pension|पेंशन|jeevan pramaan|जीवन प्रमाण/i.test(text)) out.push(lang === 'hi' ? 'पेंशन बंद होने जैसी बात बैंक या सरकारी दफ़्तर जाकर ही पक्की कीजिए; जीवन प्रमाण किसी लिंक से नहीं होता।' : 'Check anything about your pension at the bank or a government office; a life certificate is never done through a link.');
-  if (arrest) {
+  if (isArrest(d, text)) {
     out.push(lang === 'hi' ? 'पुलिस, CBI या कोई भी अफ़सर वीडियो कॉल पर गिरफ़्तार नहीं करता और पैसे नहीं माँगता। कॉल काट दीजिए।' : 'No police, CBI or other officer arrests anyone on a video call or asks for money. Hang up.');
   }
-  if (mistaken) {
+  if (isMistaken(d, text)) {
     out.push(lang === 'hi' ? 'अपने बैंक ऐप में खुद देखिए कि पैसे सच में आए हैं या नहीं। "गलती से भेजे" पैसे लौटाने को कहना एक जाना-पहचाना धोखा है।' : 'Check in your own bank app whether any money really arrived. "Sent by mistake, please return it" is a well-known trick.');
   }
-  if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे, OTP या बैंक की जानकारी नहीं देनी पड़ती।' : 'A real prize never asks for money, an OTP or your bank details.');
-  if (k.has('call-lure') && !arrest) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिल या कार्ड पर छपे नंबर पर ही फ़ोन कीजिए।' : 'Do not call the number it gives. Call only the number printed on your bill or card.');
   return out;
 }
 

@@ -1,9 +1,8 @@
 import type { InboxMessage } from '../inbox/types.js';
 import { type GeminiConfig, generateJson } from '../llm/gemini.js';
-import { safeSender } from './writer.js';
 import type { Profile } from '../profile.js';
 import type { Decision } from './verdict.js';
-import { reasons, type Writer } from './writer.js';
+import { firmTips, reasons, safeSender, type Writer } from './writer.js';
 
 interface Words {
   note: string;
@@ -46,6 +45,14 @@ function system(d: Decision, p: Profile): string {
   ].filter(Boolean).join(' ');
 }
 
+/** Puts the fixed advice just above the sign-off, or at the end if the model left the sign-off out. */
+export function withFirmTips(note: string, tips: string[], p: Profile): string {
+  if (!tips.length) return note;
+  const sign = p.language === 'hi' ? '— आपका रखवाला, TheWatcher' : '— TheWatcher';
+  const at = note.lastIndexOf(sign);
+  return at < 0 ? `${note}\n${tips.join('\n')}` : `${note.slice(0, at).trimEnd()}\n${tips.join('\n')}\n${sign}`;
+}
+
 /** One model call per message writes both the note and the alert. */
 export function geminiWriter(cfg: GeminiConfig): Writer {
   const written = new Map<string, Promise<Words>>();
@@ -61,7 +68,7 @@ export function geminiWriter(cfg: GeminiConfig): Writer {
   return {
     name: `gemini:${cfg.model}`,
     async personNote(m, d, p) {
-      return (await words(m, d, p)).note.trim();
+      return withFirmTips((await words(m, d, p)).note.trim(), firmTips(d, p.language, m.text), p);
     },
     async contactAlert(m, d, p) {
       return (await words(m, d, p)).alert.trim();
