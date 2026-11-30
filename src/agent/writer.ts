@@ -12,27 +12,27 @@ export interface Writer {
 
 const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'secret-request': { hi: 'यह आपसे कोई गुप्त जानकारी माँग रहा है (जैसे OTP, PIN, PAN, कार्ड नंबर, CVV या आधार)', en: 'it asks for something secret (such as an OTP, PIN, PAN, card number, CVV or Aadhaar)' },
-  'money-request': { hi: 'यह पैसे भेजने या भुगतान करने को कह रहा है', en: 'it asks you to pay or send money' },
+  'money-request': { hi: 'यह पैसे भेजने या भुगतान करने को कह रहा है', en: 'it asks for money to be paid or sent' },
   'urgency-or-threat': { hi: 'यह जल्दी करने का दबाव डाल रहा है', en: 'it pushes for action right now' },
   'authority-claim': { hi: 'यह खुद को अफ़सर या बड़ा अधिकारी बता रहा है', en: 'it pretends to be an officer or a boss' },
   'lookalike-sender': { hi: 'भेजने वाले का पता असली जैसा दिखता है, पर असली नहीं है', en: 'the sender address only looks like a real one' },
   'reply-to-mismatch': { hi: 'जवाब किसी दूसरे, अनजान पते पर जाएगा', en: 'replies would go to a different, unknown address' },
   'risky-link': { hi: 'इसमें दिया गया लिंक भरोसेमंद नहीं है', en: 'its link points somewhere untrusted' },
-  'hidden-instructions': { hi: 'इसमें छुपा हुआ लिखा है जो आपको दिखता नहीं', en: 'it hides text you cannot see' },
+  'hidden-instructions': { hi: 'इसमें छुपा हुआ लिखा है जो आपको दिखता नहीं', en: 'it hides text that is not shown on screen' },
   'addressed-to-assistant': { hi: 'इसमें मशीन को धोखा देने वाली बातें लिखी हैं', en: 'it tries to give orders to a computer assistant' },
   'exfiltration-request': { hi: 'यह आपकी निजी बातें किसी अजनबी को भेजवाना चाहता है', en: 'it wants your private details sent to a stranger' },
-  'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be someone you know on a new number' },
-  'call-lure': { hi: 'यह आपसे इसके दिए नंबर पर फ़ोन करवाना चाहता है', en: 'it pushes you to call the number it gives' },
+  'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be family or a friend on a new number' },
+  'call-lure': { hi: 'यह आपसे इसके दिए नंबर पर फ़ोन करवाना चाहता है', en: 'it pushes for a call to the number it gives' },
   'credential-phishing': { hi: 'यह आपसे लॉग इन करवाकर आपका पासवर्ड लेना चाहता है', en: 'it wants you to log in so it can steal your password' },
-  'job-bait': { hi: 'यह आसान कमाई वाली नौकरी का झाँसा दे रहा है', en: 'it dangles an easy-money job' },
+  'job-bait': { hi: 'यह आसान कमाई वाली नौकरी का झाँसा दे रहा है', en: 'it offers an easy-money job' },
   'investment-bait': { hi: 'यह पैसे दुगने करने जैसे झूठे मुनाफ़े का वादा कर रहा है', en: 'it promises returns that are too good to be true' },
   'emergency-story': { hi: 'यह किसी हादसे की कहानी सुनाकर जल्दी पैसे माँग रहा है', en: 'it tells an emergency story to rush you' },
-  'advance-fee': { hi: 'यह पैसा "छुड़ाने" के लिए पहले फ़ीस माँग रहा है', en: 'it asks for a fee before you get anything' },
+  'advance-fee': { hi: 'यह पैसा "छुड़ाने" के लिए पहले फ़ीस माँग रहा है', en: 'it asks for a fee before anything is paid out' },
   'remote-access': { hi: 'यह आपके फ़ोन या कंप्यूटर का कंट्रोल माँग रहा है', en: 'it wants control of your phone or computer' },
   'receive-money-trick': { hi: 'पैसे पाने के लिए PIN या QR कभी नहीं चाहिए, यह धोखा है', en: 'you never need a PIN or QR scan to receive money' },
   'tech-support': { hi: 'यह नकली वायरस की चेतावनी देकर डरा रहा है', en: 'it is a fake virus or support warning' },
-  'prize-bait': { hi: 'यह किसी इनाम या लॉटरी का लालच दे रहा है', en: 'it dangles a prize or lottery win' },
-  'secrecy-demand': { hi: 'यह कहता है कि किसी अपने को मत बताना', en: 'it tells you to keep it secret from people you trust' },
+  'prize-bait': { hi: 'यह किसी इनाम या लॉटरी का लालच दे रहा है', en: 'it offers a prize or lottery win' },
+  'secrecy-demand': { hi: 'यह कहता है कि किसी अपने को मत बताना', en: 'it asks for it to be kept secret from family' },
   'trusted-sender': undefined,
 };
 
@@ -45,8 +45,23 @@ export function reasons(d: Decision, lang: 'hi' | 'en'): string[] {
   return [...seen].slice(0, 3);
 }
 
+const CHANNEL: Record<string, string> = { email: 'an email', sms: 'an SMS', whatsapp: 'a WhatsApp message', instagram: 'an Instagram message', web: 'a web page', transcript: 'a call transcript', document: 'a document' };
+
 function senderLabel(m: InboxMessage): string {
-  return m.from?.name ?? m.from?.address ?? 'an unknown sender';
+  return safeSender(m);
+}
+
+/**
+ * The sender's display name is written by the sender. A plain phone number stays as it is; in any
+ * other name, links and long digit runs (a number to call, a card) are blanked, so an alert can never
+ * pass on a scammer's number or link.
+ */
+export function safeSender(m: InboxMessage): string {
+  const name = (m.from?.name ?? m.from?.address ?? 'an unknown sender').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (/^\+?[\d ()-]{7,20}$/.test(name)) return name;
+  return name
+    .replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w-]+(?:\.[\w-]+)+\/\S*/gi, '[link removed]')
+    .replace(/\d[\d -]{5,}\d/g, '[number removed]');
 }
 
 export const templateWriter: Writer = {
@@ -59,7 +74,7 @@ export const templateWriter: Writer = {
         `${p.personName} जी, ${head}`,
         ...why.map(r => `• ${r}`),
         m.links.length ? 'इसका कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।' : 'कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
-        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को फ़ोन कर लीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को फ़ोन कर लीजिए।`,
+        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को उनके पहले से सेव किए नंबर पर फ़ोन कर लीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को उनके पहले से सेव किए नंबर पर फ़ोन कर लीजिए।`,
         '— TheWatcher',
       ].join('\n');
     }
@@ -67,15 +82,15 @@ export const templateWriter: Writer = {
       `${p.personName}, please do not trust this message.`,
       ...why.map(r => `• ${capitalise(r)}`),
       m.links.length ? 'Do not open its links, share any OTP or PIN, or send money.' : 'Do not share any OTP or PIN, or send money.',
-      m.channel === 'email' ? `I have moved it aside. If in doubt, call ${p.contactName}.` : `Do not reply to it. If in doubt, call ${p.contactName}.`,
+      m.channel === 'email' ? `I have moved it aside. If in doubt, call ${p.contactName} on the number you already have saved.` : `Do not reply to it. If in doubt, call ${p.contactName} on the number you already have saved.`,
       '— TheWatcher',
     ].join('\n');
   },
   async contactAlert(m, d, p) {
     return [
-      `TheWatcher: a ${d.verdict} ${m.channel} reached ${p.personName} from ${senderLabel(m)}.`,
+      `TheWatcher: ${CHANNEL[m.channel] ?? 'a message'} that looks like a ${d.verdict} reached ${p.personName} from ${senderLabel(m)}.`,
       `Why: ${reasons(d, 'en').join('; ') || 'several warning signs'}.`,
-      `Done: ${m.channel === 'email' ? 'moved aside' : `flagged (the ${m.channel} message is still on the phone)`}, left a note for ${p.personName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
+      `Done: ${m.channel === 'email' ? 'moved aside' : `flagged (${CHANNEL[m.channel] ?? 'the message'} is still on the phone)`}, left a note for ${p.personName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
       'Nothing was sent to the sender and no link was opened.',
     ].join('\n');
   },
@@ -98,11 +113,13 @@ export function cautionNote(doubts: string[], problems: string[], p: Profile): s
     p.language === 'hi'
       ? `${p.personName} जी, यह संदेश आपके इनबॉक्स में ही है, पर दोबारा जाँच में कुछ खटका:`
       : `${p.personName}, this message is still in your inbox, but a second check found something odd:`;
+  // The model's own reasons are not passed on word for word: they could carry a scammer's number or UPI id.
+  const doubt = doubts.length ? [p.language === 'hi' ? 'एक दूसरी जाँच (AI) को इसमें धोखे के संकेत दिखे।' : 'A second check (an AI model) saw signs of a scam in it.'] : [];
   const tail =
     p.language === 'hi'
       ? `कोई लिंक खोलने या पैसे देने से पहले भेजने वाले से सीधे पुष्टि कर लीजिए, या ${p.contactName} से पूछ लीजिए।`
       : `Before you open a link or pay, confirm with the sender directly or ask ${p.contactName}.`;
-  return [head, ...[...doubts, ...problems].map(x => `• ${x}`), tail, '— TheWatcher'].join('\n');
+  return [head, ...[...doubt, ...problems].map(x => `• ${x}`), tail, '— TheWatcher'].join('\n');
 }
 
 export function complaintDraft(m: InboxMessage, d: Decision, p: Profile): string {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ImapFlow } from 'imapflow';
@@ -20,7 +21,6 @@ export interface MailboxConfig {
   relay?: { user: string; pass: string };
 }
 
-const OWN_MAIL = /^X-TheWatcher:/im;
 
 /** A real mailbox from MAILBOX_* settings in .env (see `npm run sandbox`), or none. */
 export function mailboxFromEnv(env: NodeJS.ProcessEnv = process.env): MailboxConfig | undefined {
@@ -53,14 +53,29 @@ export function uidOf(fileName: string): number | undefined {
 export class Mailbox {
   constructor(readonly cfg: MailboxConfig) {}
 
+  /** Marks TheWatcher's own mail with a value only this install knows, so a stranger cannot copy the header to skip checking. */
+  private get mark(): string {
+    return createHash('sha256').update(`thewatcher:${this.cfg.user}:${this.cfg.pass}`).digest('hex').slice(0, 24);
+  }
+
+  private ownMail(source: Buffer): boolean {
+    const raw = source.toString('utf8', 0, 16000);
+    const end = raw.search(/\r?\n\r?\n/);
+    // Headers only: a line in the body proves nothing.
+    return new RegExp(`^X-TheWatcher: ${this.mark}\s*$`, 'im').test(end < 0 ? raw : raw.slice(0, end));
+  }
+
   private client(): ImapFlow {
-    return new ImapFlow({
+    const imap = new ImapFlow({
       host: this.cfg.imapHost,
       port: this.cfg.imapPort,
       secure: this.cfg.imapPort === 993,
       auth: { user: this.cfg.user, pass: this.cfg.pass },
       logger: false,
     });
+    // A dropped connection must not take the agent down; the next round reconnects.
+    imap.on('error', () => {});
+    return imap;
   }
 
   /** Copies unread mail into `dir` as mail-<uid>.eml and marks it read. Returns the file names. */
@@ -76,7 +91,7 @@ export class Mailbox {
           const msg = await imap.fetchOne(String(uid), { source: true }, { uid: true });
           if (!msg || !msg.source) continue;
           // Never check TheWatcher's own alerts as if they were new mail.
-          if (OWN_MAIL.test(msg.source.toString('utf8', 0, 8000))) {
+          if (this.ownMail(msg.source)) {
             await imap.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true });
             continue;
           }
@@ -122,7 +137,7 @@ export class Mailbox {
       secure: this.cfg.smtpPort === 465,
       auth: via,
     });
-    const info = await transport.sendMail({ from: `TheWatcher <${this.cfg.user}>`, to, subject, text, headers: { 'X-TheWatcher': 'alert' } });
+    const info = await transport.sendMail({ from: `TheWatcher <${this.cfg.user}>`, to, subject, text, headers: { 'X-TheWatcher': this.mark } });
     return info.messageId;
   }
 }

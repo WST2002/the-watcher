@@ -1,5 +1,6 @@
 import type { InboxMessage } from '../inbox/types.js';
 import { type GeminiConfig, generateJson } from '../llm/gemini.js';
+import { safeSender } from './writer.js';
 import type { Profile } from '../profile.js';
 import type { Decision } from './verdict.js';
 import { reasons, type Writer } from './writer.js';
@@ -23,7 +24,7 @@ function facts(m: InboxMessage, d: Decision, p: Profile): string {
   return [
     `Verdict: ${d.verdict}`,
     `Channel: ${m.channel}`,
-    `Sender as shown: ${(m.from?.name ?? m.from?.address ?? 'unknown').replace(/\s+/g, ' ').slice(0, 80)}`,
+    `Sender as shown: ${safeSender(m)}`,
     `Warning signs: ${reasons(d, 'en').join('; ') || 'several'}`,
     `Protected person: ${p.personName}`,
     `Trusted contact: ${p.contactName}`,
@@ -37,7 +38,7 @@ function system(d: Decision, p: Profile): string {
     `"note": a short, warm note in ${language} to ${p.personName}, who received a ${d.verdict} message.`,
     'At most 5 short lines. Say plainly why it is not to be trusted, using only the warning signs given; never name something it did not ask for.',
     p.language === 'hi' ? 'Write the whole note in Hindi, with no English sentences.' : '',
-    `Tell them not to open links, share any OTP or PIN, or send money, and to call ${p.contactName} if unsure. End with the line "— TheWatcher".`,
+    `Tell them not to open links, share any OTP or PIN, or send money, and, if unsure, to call ${p.contactName} on the number already saved (never a number from the message). End with the line "— TheWatcher".`,
     `"alert": a calm alert in English to ${p.contactName}, the trusted contact of ${p.personName}.`,
     `At most 4 short lines: what arrived and from whom, the warning signs it showed, and that it was ${d.verdict === 'genuine' ? 'kept' : 'set aside'}, a note was left for ${p.personName} and nothing was sent to the sender.`,
     'Do not invent details.',

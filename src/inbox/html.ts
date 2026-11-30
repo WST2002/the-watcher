@@ -29,8 +29,17 @@ export function decodeEntities(text: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)));
+    // A code point out of range would throw and drop the message; it becomes a replacement mark instead.
+    .replace(/&#(\d+);/g, (_, n: string) => codePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => codePoint(parseInt(n, 16)));
 }
+
+function codePoint(n: number): string {
+  return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '�';
+}
+
+/** Elements with no content of their own: a hidden tracking image hides nothing else. */
+const VOID = new Set(['img', 'br', 'hr', 'input', 'meta', 'link', 'source', 'wbr', 'area', 'base', 'col', 'embed', 'track']);
 
 function toText(html: string): string {
   return decodeEntities(
@@ -67,6 +76,7 @@ function findInvisible(html: string, classes: Set<string>): ElementRange | undef
     const cls = (/class\s*=\s*"([^"]*)"/i.exec(attrs)?.[1] ?? '').split(/\s+/);
     if (!styleIsInvisible(style) && !cls.some(c => classes.has(c))) continue;
     const tag = (open[1] ?? '').toLowerCase();
+    if (VOID.has(tag) || open[0].endsWith('/>')) continue;
     const start = open.index ?? 0;
     const innerStart = start + open[0].length;
     const tags = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'gi');

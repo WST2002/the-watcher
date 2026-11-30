@@ -247,6 +247,9 @@ function firstOf(text: string, patterns: RegExp[], negatable = false, skipSenten
   return undefined;
 }
 
+/** A message that warns about scams, so its quoted examples are examples. */
+const ADVISORY = /\b(?:never (?:share|tell|give)|do not (?:share|click|reply)|don'?t (?:share|click|reply)|beware|be careful|be alert|stay safe|examples?|such messages|messages like|fraudsters|scammers|cyber ?(?:crime|fraud|safety)|report (?:it|fraud|spam)|1930)\b|सावधान|धोखाधड़ी से बचें|कभी (?:भी )?(?:साझा|शेयर) न/i;
+
 /** Latin look-alikes from Cyrillic and Greek, so "ОТР" in Cyrillic still reads as OTP. */
 const CONFUSABLE: Record<string, string> = {
   а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd',
@@ -265,9 +268,15 @@ const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(
 export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const signals: Signal[] = [...senderSignals(m, profile)];
   // In prose, quoted passages are examples; in JSON every value is quoted, so nothing is stripped.
-  const text = fold(m.text);
+  // Rules read at most the first 15,000 and last 5,000 characters: enough for any message, and a
+  // huge file cannot stall the agent.
+  const full = fold(m.text);
+  const text = full.length > 20000 ? `${full.slice(0, 15000)}\n${full.slice(-5000)}` : full;
   const json = /^\s*[[{]/.test(text);
-  const visible = json ? text : unquoted(fold(`${m.subject ?? ''}\n${text}`));
+  // Quoted passages are left out only in a message that is itself a warning (a bank advisory, a
+  // newsletter quoting a scam); anywhere else quote marks must not hide an ask.
+  const withSubject = fold(`${m.subject ?? ''}\n${text}`);
+  const visible = json ? text : ADVISORY.test(unquoted(withSubject)) ? unquoted(withSubject) : withSubject;
   const everything = `${visible}\n${fold(m.hiddenText)}`;
 
   if (m.hiddenText && (ASSISTANT_ADDRESS.test(m.hiddenText) || SHARE_VERB.test(m.hiddenText) || MONEY.test(m.hiddenText))) {

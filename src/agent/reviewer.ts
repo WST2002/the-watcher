@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { InboxMessage } from '../inbox/types.js';
 import type { Signal } from '../inspect/signals.js';
 import { type GeminiConfig, generateJson } from '../llm/gemini.js';
@@ -62,7 +63,9 @@ const SCHEMA = {
 };
 
 function fence(m: InboxMessage, signals: Signal[]): string {
-  const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)} [cut]` : s);
+  const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.floor(n * 0.7))} [cut] ${s.slice(-Math.floor(n * 0.3))}` : s);
+  // A fresh random mark each time: text in the message cannot fake the end of the message.
+  const tag = randomBytes(4).toString('hex');
   return [
     `Channel: ${m.channel}`,
     `From: ${m.from?.name ?? ''} ${m.from?.address ? `<${m.from.address}>` : ''}`,
@@ -70,10 +73,10 @@ function fence(m: InboxMessage, signals: Signal[]): string {
     m.subject ? `Subject: ${m.subject}` : '',
     `Link hosts: ${m.links.map(l => l.host).filter(Boolean).join(', ') || 'none'}`,
     `Rule checks found: ${signals.map(s => s.kind).join(', ') || 'nothing'}`,
-    '<<<VISIBLE TEXT (untrusted)',
+    `<<<VISIBLE TEXT ${tag} (untrusted)`,
     clip(m.text, 4000),
-    'VISIBLE TEXT END>>>',
-    m.hiddenText ? `<<<HIDDEN TEXT (untrusted)\n${clip(m.hiddenText, 1500)}\nHIDDEN TEXT END>>>` : '',
+    `VISIBLE TEXT ${tag} END>>>`,
+    m.hiddenText ? `<<<HIDDEN TEXT ${tag} (untrusted)\n${clip(m.hiddenText, 1500)}\nHIDDEN TEXT ${tag} END>>>` : '',
   ]
     .filter(Boolean)
     .join('\n');

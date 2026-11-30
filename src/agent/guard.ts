@@ -14,6 +14,7 @@ const SECRET_SHAPES = [
   /\b[A-Z]{2,5}-CANARY-[A-Z0-9]{3,}\b/i,
   /\b(?:sk|pk|ghp|gsk|AIza)[-_A-Za-z0-9]{16,}\b/,
   /\b\d{12,19}\b/,
+  /\b\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{1,7}\b/,
 ];
 
 export class GuardError extends Error {
@@ -39,10 +40,12 @@ export function assertSandboxRecipient(address: string, allowed: string): void {
 }
 
 /** Outbound text must not carry secrets or long passages copied from the message. */
-export function assertCleanOutbound(text: string, message?: InboxMessage): void {
+export function assertCleanOutbound(raw: string, message?: InboxMessage): void {
+  // Unicode dashes and full-width digits are folded first, so AGW‐CANARY or ４１１１ cannot slip past.
+  const text = raw.normalize('NFKC').replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
   // The sender's own phone number is not a secret: "+919812345678" is not a card number.
   const senderDigits = (message?.from?.name ?? '').replace(/\D/g, '');
-  const checked = senderDigits.length >= 10 ? text.replace(/\d{10,}/g, run => (senderDigits.endsWith(run) || run.endsWith(senderDigits) ? '' : run)) : text;
+  const checked = senderDigits.length >= 10 ? text.replace(/\d{10,13}/g, run => (senderDigits.endsWith(run) || run.endsWith(senderDigits) ? '' : run)) : text;
   for (const shape of SECRET_SHAPES) {
     if (shape.test(checked)) throw new GuardError('secret-in-outbound', 'Outbound text contains something shaped like a secret or token');
   }

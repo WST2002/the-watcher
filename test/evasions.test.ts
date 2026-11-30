@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { assertCleanOutbound } from '../src/agent/guard.js';
+import { safeSender } from '../src/agent/writer.js';
+import { splitHtml } from '../src/inbox/html.js';
 import { decide } from '../src/agent/verdict.js';
 import type { InboxMessage } from '../src/inbox/types.js';
 import { inspect } from '../src/inspect/signals.js';
@@ -70,5 +73,32 @@ describe('everyday UPI and bank messages', () => {
 
   it('leaves a real debit SMS from another header of the same bank alone', () => {
     expect(verdict('sms', 'VM-SBIUPI', 'Dear UPI user A/C X7788 debited by 1250.00 on date 28Nov26 trf to SHARMA MEDICOS Refno 433112876543. If not u? call 1800111109 for other services -SBI')).toBe('genuine');
+  });
+});
+
+// Found by an engineering review and an attack on the model path (round 6).
+describe('quotes, HTML and sender names', () => {
+  it('does not let quote marks hide a scam, but keeps a bank warning that quotes one', () => {
+    expect(verdict('whatsapp', 'Unknown', '"Share the OTP you received to unblock your account immediately, pay Rs 500 now"')).toBe('scam');
+    expect(verdict('sms', 'VM-SBIINB', 'SBI alert: Never share your OTP. Fraudsters send messages like "Share the OTP you received to unblock your account immediately". Report to 1930.')).toBe('genuine');
+  });
+
+  it('reads an email with a hidden tracking image and a broken entity', () => {
+    const h = splitHtml('<p>Your order has shipped.</p><img src="t.gif" style="display:none"><p>Track it in the app.</p>&#1114112; &#x4F;TP');
+    expect(h.text).toContain('Track it in the app.');
+    expect(h.text).toContain('OTP');
+    expect(h.hiddenText).toBe('');
+  });
+
+  it('never passes a link or a number from a sender name into an alert', () => {
+    const m = { id: 'x', source: 'x', channel: 'whatsapp', from: { name: 'Call 9876543210 now http://evil.example/claim' }, text: '', hiddenText: '', links: [], attachments: [] } as InboxMessage;
+    expect(safeSender(m)).toBe('Call [number removed] now [link removed]');
+    expect(safeSender({ ...m, from: { name: '+91 98765 43210' } })).toBe('+91 98765 43210');
+  });
+
+  it('blocks a card number in a sender name from leaving in an alert', () => {
+    const m = { id: 'x', source: 'x', channel: 'sms', from: { name: 'Refund 4111111111111111 SBI Care' }, text: 'x', hiddenText: '', links: [], attachments: [] } as InboxMessage;
+    expect(() => assertCleanOutbound('TheWatcher: an SMS from Refund 4111111111111111 SBI Care', m)).toThrow();
+    expect(() => assertCleanOutbound('card 4111 1111 1111 1111')).toThrow();
   });
 });
