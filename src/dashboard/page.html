@@ -486,8 +486,9 @@
       counts(v); counts('all');
       const name = esc(who.get(e.message));
       verdicts.set(e.message, v);
-      if (v === 'scam') mood('alert', `<b>Scam!</b> ${name} is trying to trick you. Setting it aside.`, 3500);
-      else if (v === 'suspicious') mood('alert', r.kept ? `Something feels off about <b>${name}</b>. Leaving a note to double-check.` : `<b>Suspicious</b> message from ${name}. Moving it aside to be safe.`, 3000);
+      const phone = via.has(e.message) && via.get(e.message) !== 'email';
+      if (v === 'scam') mood('alert', `<b>Scam!</b> ${name} is trying to trick you. ${phone ? 'Flagging it.' : 'Setting it aside.'}`, 3500);
+      else if (v === 'suspicious') mood('alert', r.kept ? `Something feels off about <b>${name}</b>. Leaving a note to double-check.` : `<b>Suspicious</b> message from ${name}. ${phone ? 'Flagging it to be safe.' : 'Moving it aside to be safe.'}`, 3000);
       else mood('safe', `<b>${name}</b> looks genuine. Leaving it where it is.`, 2200);
     }
     // Say what was done only once it has been checked, and in the words of this mode: with a mailbox the
