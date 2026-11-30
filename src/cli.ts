@@ -73,9 +73,11 @@ const forwarder = values.forward
   : undefined;
 if (forwarder) {
   // 0.0.0.0 is not an address a phone can use: print the ones it can.
-  const lan = values['forward-host'] === '0.0.0.0'
-    ? Object.values(networkInterfaces()).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => `http://${n!.address}:${values['forward-port']}/forward`)
-    : [forwarder.url];
+  // Wi-Fi first: a phone reaches the computer over Wi-Fi, not over a virtual adapter.
+  const nets = Object.entries(networkInterfaces()).flatMap(([name, list]) => (list ?? []).filter(n => n.family === 'IPv4' && !n.internal && !n.address.startsWith('169.254.')).map(n => ({ name, address: n.address })));
+  const wifi = nets.filter(n => /wi-?fi|wlan|wlp|wireless|^en0$/i.test(n.name));
+  const usable = wifi.length ? wifi : nets.filter(n => !/vethernet|virtualbox|vmware|docker|wsl|hyper-v|vbox|tailscale|zerotier/i.test(n.name));
+  const lan = values['forward-host'] === '0.0.0.0' ? usable.map(n => `http://${n.address}:${values['forward-port']}/forward`) : [forwarder.url];
   console.log(`Phone forwarder: POST ${lan.join(' or ') || forwarder.url} (WhatsApp, Instagram and SMS notifications, token required)`);
 }
 
