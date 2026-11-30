@@ -283,9 +283,9 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
 - **An attacker who has read the rules can still get past them.** An attack test on 30 Nov found
   eight disguised scams the rules called genuine (soft hyphens, look-alike letters, "the code you
   received", gift vouchers, a "sent by mistake" refund and more); all eight are caught now, with
-  tests. Still open: base64 hidden in plain text is not decoded, and a message whose whole ask is
-  in quotation marks is read as a quoted example. The model reviewer helps here; the rules alone
-  do not.
+  tests. Still open: base64 hidden in plain text is not decoded, and a scam written only in
+  another Indian language, with no English or Hindi words, is not read. The model reviewer helps
+  here; the rules alone do not.
 - **In a plain folder, "moved aside" is a copy.** With a mailbox the scam is really moved to a
   quarantine folder on the server. When TheWatcher watches a folder (the demo, the phone
   forwarder) it copies the scam to `quarantine/` and marks it, but leaves the original file in

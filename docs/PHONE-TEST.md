@@ -27,7 +27,7 @@ A tester followed a written guide (the steps now in [PHONE.md](PHONE.md)) on his
 | Which WhatsApp to pick when a dual-app copy is listed | Said in the steps |
 | The phone's "Danger" screen and MacroDroid's adverts | Said in the steps |
 | The token travels over plain HTTP on the home network | Said in the steps and the honest limits: use a fresh token, change it after a test |
-| The same notification arrived three times | A notification reposted within 10 minutes is checked once |
+| The same notification arrived three times | A notification reposted within two hours is checked once |
 | A quote mark or line break could break the JSON body | The forwarder reads the MacroDroid template even when it is not valid JSON |
 
 Not tested on that phone: SMS and Instagram notifications, Android's hiding of one-time codes,
