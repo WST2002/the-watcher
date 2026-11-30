@@ -494,7 +494,7 @@
     // scam is moved and the alert emailed; in a folder a copy is kept and the alert is written to outbox/.
     if (e.type === 'verified' && verdicts.has(e.message)) {
       const v = verdicts.get(e.message), done = r.done || [];
-      const said = { quarantine: CONFIG.mail ? 'moved to quarantine on the mail server' : 'set aside, with a copy kept as evidence', 'write-note': 'note written', 'alert-contact': CONFIG.mail ? 'trusted contact alerted by email' : 'alert for the trusted contact written to outbox/', 'draft-complaint': 'complaint drafted', keep: v === 'genuine' ? 'left alone' : 'left in place with a note to double-check' };
+      const said = { quarantine: via.has(e.message) && via.get(e.message) !== 'email' ? 'flagged (it stays on the phone), with a copy kept as evidence' : CONFIG.mail ? 'moved to quarantine on the mail server' : 'set aside, with a copy kept as evidence', 'write-note': 'note written', 'alert-contact': CONFIG.mail ? 'trusted contact alerted by email' : 'alert for the trusted contact written to outbox/', 'draft-complaint': 'complaint drafted', keep: v === 'genuine' ? 'left alone' : 'left in place with a note to double-check' };
       const what = done.filter(a => said[a] && !(a === 'write-note' && done.includes('keep'))).map(a => said[a]).join(', ') || 'nothing to do';
       const mine = added && (e.message === added || e.message.startsWith(`${added}#`));
       if (mine) {
@@ -594,7 +594,7 @@
 
   /** First visit to the demo: a short guided tour, and the sample messages are only checked after it. */
   const TOUR = [
-    [null, 'Meet TheWatcher', 'It reads the messages someone gets, decides on its own which ones are scams, and acts: moves the scam aside, explains it, and alerts someone they trust. A quick look around first.'],
+    [null, 'Meet TheWatcher', 'It reads the messages someone gets, decides on its own which ones are scams, and acts: sets the scam aside (or flags it, if it is already on the phone), explains it, and alerts someone they trust. A quick look around first.'],
     ['.hero', 'This is Protemon', 'Its face shows what it is doing: reading, thinking, red eyes and a raised shield on a scam, a green check when a message is safe, asleep after STOP.'],
     ['.demo p', 'These are sample messages', 'Everything in this demo is made up: fake numbers, fake banks, nobody\'s real data. It shows what TheWatcher would do with messages like these.'],
     ['.counts', 'The scoreboard', 'Messages checked, scams caught, messages left alone, and what the AI model cost, live.'],
