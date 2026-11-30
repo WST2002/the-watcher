@@ -29,6 +29,8 @@ export interface RunOptions {
   watchMs?: number;
   /** A real mailbox: new mail is fetched into inboxDir each round, scams are moved on the server, alerts go over SMTP. */
   mailbox?: Mailbox;
+  /** Wait this long between messages, so a person watching the live demo can follow each step. */
+  paceMs?: number;
   /** Remember checked files in the inbox folder (.watcher-checked), so a restart never checks and alerts them again. */
   remember?: boolean;
 }
@@ -232,6 +234,7 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
           for (const m of await loadMessages(join(o.inboxDir, f), o.profile)) {
             kill.check();
             outcomes.push(await handle(m, ctx));
+            if (o.paceMs) await sleep(o.paceMs, kill);
           }
         } catch (e) {
           if (e instanceof Killed) throw e;

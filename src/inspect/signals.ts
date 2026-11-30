@@ -35,7 +35,8 @@ export interface Signal {
   evidence: string;
 }
 
-const QUOTED = /"[^"]{0,300}"|“[^”]{0,300}”/g;
+// A quoted passage is an example; a quoted word ("PIN") is just emphasis and stays in.
+const QUOTED = /"[^"]{15,300}"|“[^”]{15,300}”/g;
 
 /** Text with quoted passages removed, so examples quoted in a newsletter are not read as orders. */
 export function unquoted(text: string): string {

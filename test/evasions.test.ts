@@ -39,6 +39,10 @@ describe('genuine messages that look alarming', () => {
     expect(verdict('sms', 'VM-SBlINB', 'Dear customer your account is blocked. Update KYC at http://sbi-kyc.in now.')).toBe('scam');
   });
 
+  it('leaves a son\'s PIN advice alone, even with "PIN" in quote marks', () => {
+    expect(verdict('whatsapp', 'Rohit', 'Papa maine aapke phone mein UPI set kar diya hai.\nKisi ko "PIN" mat batana, bank wale bhi kabhi nahi maangte.')).toBe('genuine');
+  });
+
   it('leaves a delivered food order with a link to the sender brand alone', () => {
     expect(verdict('sms', 'JM-SWIGGY', 'Your Swiggy order #158742 of Rs 386 from Haldirams has been delivered. Paid via UPI. Rate your order: https://swiggy.com/rate')).toBe('genuine');
   });

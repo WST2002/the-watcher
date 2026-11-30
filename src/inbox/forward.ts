@@ -35,7 +35,8 @@ export function parseForwarded(body: unknown): Forwarded | string {
   if (!body || typeof body !== 'object') return 'body must be a JSON object';
   const b = body as Record<string, unknown>;
   if (!FORWARD_CHANNELS.includes(b.channel as Forwarded['channel'])) return `channel must be one of ${FORWARD_CHANNELS.join(', ')}`;
-  if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 80) return 'sender must be 1-80 characters';
+  // A long sender (a WhatsApp group title) is cut to 80 by cleanSender; it is never a reason to drop the message.
+  if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 1000) return 'sender must be 1-1000 characters';
   if (typeof b.text !== 'string' || !b.text.trim()) return 'text must not be empty';
   // A longer text is cut, not refused: padding a scam past the limit must not get it past the check.
   const text = b.text.trim();
@@ -47,10 +48,10 @@ export function parseForwarded(body: unknown): Forwarded | string {
  * for a group and "Riya (3 messages)" for a busy chat. Keep the person, and the group as context.
  */
 export function cleanSender(title: string): string {
-  const flat = title.replace(/[\r\n]+/g, ' ').trim();
+  const flat = title.replace(/\s+/g, ' ').trim();
   const group = /^(.+?)(?: \(\d+ messages?\))?: (.+)$/.exec(flat);
-  if (group) return `${group[2]!.trim()} (in ${group[1]!.trim()})`;
-  return flat.replace(/ \(\d+ messages?\)$/, '');
+  const name = group ? `${group[2]!.trim()} (in ${group[1]!.trim()})` : flat.replace(/ \(\d+ messages?\)$/, '');
+  return name.slice(0, 80);
 }
 
 /** Writes one message into the watched folder in the plain-text shape the loader reads; returns the file name. */

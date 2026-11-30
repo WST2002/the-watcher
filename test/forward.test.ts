@@ -88,6 +88,15 @@ describe('phone forwarder', () => {
     expect((await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: raw })).status).toBe(202);
   });
 
+  it('cuts a long group title to 80 characters instead of dropping the message', async () => {
+    const res = await post({ channel: 'whatsapp', sender: `${'Very Long Family Group Name '.repeat(5)}(64 messages): Riya`, text: 'Papa dinner pe aa rahe ho na?' });
+    expect(res.status).toBe(202);
+    const { queued } = (await res.json()) as { queued: string };
+    const from = /From: (.*)/.exec(readFileSync(join(inbox, queued), 'utf8'))![1]!;
+    expect(from.startsWith('Riya (in Very Long Family')).toBe(true);
+    expect(from.length).toBeLessThanOrEqual(80);
+  });
+
   it('skips a photo or voice-note notification, which has no text to check', async () => {
     for (const text of ['📷 Sent a photo', 'Voice message', 'Sticker']) {
       const res = await post({ channel: 'whatsapp', sender: 'Riya', text });

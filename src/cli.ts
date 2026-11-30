@@ -114,6 +114,8 @@ const result = await runInbox({
   ...(values.watch ? { watchMs: 2000 } : {}),
   // Your own folder is remembered across restarts; the bundled demo is checked afresh every time.
   remember: Boolean(values.watch) && !demo,
+  // The live demo is paced so Protemon's reading, thinking and alarm can be seen; everything else runs at full speed.
+  ...(values.watch && demo ? { paceMs: 700 } : {}),
   onTrace: t => {
     dashboard?.attach(t);
     t.onEvent(explain);

@@ -439,7 +439,7 @@
     if (e.type === 'saw') who.set(e.message, e.input?.from || e.message);
     feed(e);
     const r = e.result || {};
-    if (e.type === 'run-start') { run = e.run; mood('watching', thinking('Watching the inbox for anything new')); }
+    if (e.type === 'run-start') { run = e.run; $('status').textContent = 'Watching the inbox'; mood('watching', thinking('Watching the inbox for anything new')); }
     if (e.type === 'fetched') mood('reading', thinking(`<b>${r.count}</b> new mail arrived, opening it`));
     if (e.type === 'model-call') {
       usage.calls++; if (!r.ok) usage.failed++;
@@ -538,6 +538,8 @@
       say('Not added: TheWatcher is not running.', true);
     }
   }
+  // Until the visitor presses Start, nothing is being watched yet; say so.
+  if (CONFIG.tour) $('status').textContent = 'Ready: press Start the demo';
   if (CONFIG.add) {
     $('add').hidden = false;
     $('add-go').onclick = async () => {
