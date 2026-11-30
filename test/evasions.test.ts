@@ -165,3 +165,11 @@ describe('global scams in English', () => {
     expect(verdict('sms', 'AX-DHLIND', 'DHL: your parcel 4581 is out for delivery today. Track at https://www.dhl.com')).toBe('genuine');
   });
 });
+
+// Found by a widow living alone (round 11).
+describe('pension, FD and legal scams', () => {
+  it('catches "send the OTP to this number" in Hinglish and a fake court notice', () => {
+    expect(verdict('sms', '+91 91234 56789', 'Aapki FD mature ho gayi hai. Paisa account mein lene ke liye jo OTP aaya hai wo is number par bhejein.')).not.toBe('genuine');
+    expect(verdict('email', 'Court Notice', 'Legal notice: your land in Lucknow will be seized under court order. Call our advocate at 98111 22233 today to settle.')).not.toBe('genuine');
+  });
+});

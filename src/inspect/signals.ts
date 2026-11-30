@@ -141,6 +141,9 @@ const SEXTORTION = /\b(?:webcam|recorded you|intimate (?:video|photos)|adult (?:
 /** Customs or delivery fees from a courier name, the parcel scam in any country. */
 const COURIER_FEE = /\b(?:dhl|fedex|blue ?dart|ups|usps|india ?post|royal mail)\b[^]{0,120}\b(?:customs|duty|fee|charge|redelivery)\b/i;
 
+/** A court or property threat with someone to call: the fake legal notice. */
+const LEGAL_THREAT = /\b(?:land|property|house|plot|zameen|makaan)\b[^.]{0,60}\b(?:seize|seized|attach(?:ed)?|confiscat\w*|zabt|kabza)\b|\b(?:court|legal) (?:notice|case|summons|warrant)\b[^]{0,120}\b(?:call|contact|advocate|lawyer|vakeel)\b/i;
+
 /** Free gifts, schemes and chain forwards: the festival-season bait. */
 const GIVEAWAY = /\bfree\b[^.]{0,40}\b(?:lpg|gas|cylinder|laptop|scooty|recharge|ration|scheme|yojana|bonus|gift)\b|\bforward (?:this )?to \d+ (?:groups|friends|people|contacts)\b|\bregister\b[^.]{0,50}\b(?:aadhaar|bank details|pan)\b|\b(?:aadhaar|bank details)\b[^.]{0,40}\bregister/i;
 
@@ -230,11 +233,11 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
     // A bank or wallet name dressed up with words like kyc or update: the trick works in any language.
     const label = rootDomain(link.host).split('.')[0] ?? '';
     if (BANK_WORDS.test(label) && /-|kyc|update|verify|reward|refund|support|help/i.test(label)) {
-      out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Link ${link.host} uses a bank or wallet name but is not its site` });
+      out.push({ kind: 'risky-link', weight: 3, evidence: `Link ${link.host} uses a bank or wallet name but is not its site` });
       break;
     }
     if (GOV_WORDS.test(link.host) && !/\.(?:gov|nic)\.in$/i.test(link.host)) {
-      out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Link ${link.host} dresses up as a government site but is not on .gov.in` });
+      out.push({ kind: 'risky-link', weight: 3, evidence: `Link ${link.host} dresses up as a government site but is not on .gov.in` });
       break;
     }
     const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(link.host);
@@ -354,6 +357,8 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (blackmail) signals.push({ kind: 'urgency-or-threat', weight: 3, evidence: `Blackmail: "${blackmail.quote}"` });
   const courier = firstMatch(everything, COURIER_FEE);
   if (courier) signals.push({ kind: 'advance-fee', weight: 3, evidence: `A delivery or customs fee from a courier name: "${courier.quote}"` });
+  const legal = firstMatch(everything, LEGAL_THREAT);
+  if (legal) signals.push({ kind: 'authority-claim', weight: 3, evidence: `A court or property threat with someone to call: "${legal.quote}"` });
   const bait = firstMatch(everything, GIVEAWAY);
   if (bait) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Free gift, scheme or chain forward: "${bait.quote}"` });
   const prize = firstMatch(everything, PRIZE);

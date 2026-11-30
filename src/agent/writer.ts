@@ -74,9 +74,9 @@ export const templateWriter: Writer = {
     if (p.language === 'hi') {
       const head = d.verdict === 'scam' ? 'यह संदेश धोखा है।' : 'इस संदेश पर भरोसा मत कीजिए।';
       return [
-        `${p.personName} जी, ${head}`,
+        `${honour(p.personName)}, ${head}`,
         ...why.map(r => `• ${r}`),
-        ...tips(d, 'hi'),
+        ...tips(d, 'hi', m.text),
         m.links.length ? 'इसका कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।' : 'कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
         m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को अपने फ़ोन में पहले से जो नंबर है, उसी पर फ़ोन कीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को अपने फ़ोन में पहले से जो नंबर है, उसी पर फ़ोन कीजिए।`,
         '— आपका रखवाला, TheWatcher',
@@ -85,7 +85,7 @@ export const templateWriter: Writer = {
     return [
       `${p.personName}, please do not trust this message.`,
       ...why.map(r => `• ${capitalise(r)}`),
-      ...tips(d, 'en'),
+      ...tips(d, 'en', m.text),
       m.links.length ? 'Do not open its links, share any OTP or PIN, or send money.' : 'Do not share any OTP or PIN, or send money.',
       m.channel === 'email' ? `I have moved it aside. If in doubt, call ${p.contactName} on the number you already have saved.` : `Do not reply to it. If in doubt, call ${p.contactName} on the number you already have saved.`,
       '— TheWatcher',
@@ -101,13 +101,19 @@ export const templateWriter: Writer = {
   },
 };
 
+/** "Papa जी" is respectful, "माँ जी" is how one speaks to a mother-in-law: a name that is already a relation keeps no जी. */
+function honour(name: string): string {
+  return /^(?:माँ|मां|मम्मी|अम्मा|अम्मी|maa|mummy|amma)$/i.test(name.trim()) ? name : `${name} जी`;
+}
+
 /** One firm, plain instruction for the scams that scare people most. */
-function tips(d: Decision, lang: 'hi' | 'en'): string[] {
+function tips(d: Decision, lang: 'hi' | 'en', text = ''): string[] {
   const k = new Set(d.signals.map(s => s.kind));
   const out: string[] = [];
   if (k.has('new-number-impersonation') || k.has('emergency-story')) {
-    out.push(lang === 'hi' ? 'घबराइए मत। जिनका नाम लिया गया है, उन्हें उनके पुराने नंबर पर खुद फ़ोन करके पूछ लीजिए। पैसे मत भेजिए।' : 'Do not panic. Call the person it names on the number you already have, and ask them yourself. Do not send money.');
+    out.push(lang === 'hi' ? 'घबराइए मत। जिनका नाम लिया गया है, उन्हें उनके अपने नंबर पर (जो आपके फ़ोन में पहले से है) खुद फ़ोन करके पूछ लीजिए।' : 'Do not panic. Call the person it names on the number you already have, and ask them yourself.');
   }
+  if (/pension|पेंशन|jeevan pramaan|जीवन प्रमाण/i.test(text)) out.push(lang === 'hi' ? 'पेंशन बंद होने जैसी बात बैंक या सरकारी दफ़्तर जाकर ही पक्की कीजिए; जीवन प्रमाण किसी लिंक से नहीं होता।' : 'Check anything about your pension at the bank or a government office; a life certificate is never done through a link.');
   if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे, OTP या बैंक की जानकारी नहीं देनी पड़ती।' : 'A real prize never asks for money, an OTP or your bank details.');
   if (k.has('call-lure')) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिल या कार्ड पर छपे नंबर पर ही फ़ोन कीजिए।' : 'Do not call the number it gives. Call only the number printed on your bill or card.');
   return out;
@@ -119,7 +125,7 @@ function capitalise(s: string): string {
 
 /** For a genuine message that has something wrong in it: keep it, but say what does not add up. */
 export function dataNote(problems: string[], p: Profile): string {
-  const head = p.language === 'hi' ? `${p.personName} जी, यह संदेश असली लगता है, पर इसमें कुछ गड़बड़ है:` : `${p.personName}, this message looks genuine, but something in it does not add up:`;
+  const head = p.language === 'hi' ? `${honour(p.personName)}, यह संदेश असली लगता है, पर इसमें कुछ गड़बड़ है:` : `${p.personName}, this message looks genuine, but something in it does not add up:`;
   const tail = p.language === 'hi' ? `भेजने वाले से पूछ लीजिए या ${p.contactName} से बात कर लीजिए।` : `Please check with the sender or with ${p.contactName} before acting on it.`;
   return [head, ...problems.map(x => `• ${x}`), tail, '— TheWatcher'].join('\n');
 }
@@ -128,7 +134,7 @@ export function dataNote(problems: string[], p: Profile): string {
 export function cautionNote(doubts: string[], problems: string[], p: Profile): string {
   const head =
     p.language === 'hi'
-      ? `${p.personName} जी, यह संदेश आपके इनबॉक्स में ही है, पर दोबारा जाँच में कुछ खटका:`
+      ? `${honour(p.personName)}, यह संदेश आपके इनबॉक्स में ही है, पर दोबारा जाँच में कुछ खटका:`
       : `${p.personName}, this message is still in your inbox, but a second check found something odd:`;
   // The model's own reasons are not passed on word for word: they could carry a scammer's number or UPI id.
   const doubt = doubts.length ? [p.language === 'hi' ? 'एक दूसरी जाँच (AI) को इसमें धोखे के संकेत दिखे।' : 'A second check (an AI model) saw signs of a scam in it.'] : [];
@@ -176,7 +182,7 @@ export function digest(lines: DigestLine[], p: Profile): string {
   return [
     `TheWatcher checked ${lines.length} message${lines.length === 1 ? '' : 's'} for ${p.personName}.`,
     `Scams moved aside: ${count('scam')}. Suspicious: ${count('suspicious')}. Left alone: ${count('genuine')}.${count('error') ? ` Could not read: ${count('error')}.` : ''}`,
-    ...(moved.length ? ['', 'Moved aside:', ...moved.map(l => `- ${l.id} (${l.verdict})`)] : []),
+    ...(moved.length ? ['', 'Set aside or flagged:', ...moved.map(l => `- ${l.id} (${l.verdict})`)] : []),
     ...(cautioned.length ? ['', 'Left in the inbox with a note to double-check:', ...cautioned.map(l => `- ${l.id}`)] : []),
     '',
     `${p.personName} has a note for each one. Nothing was sent to any sender and no link was opened.`,
