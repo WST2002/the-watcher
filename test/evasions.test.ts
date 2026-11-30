@@ -151,3 +151,17 @@ describe('festival season', () => {
     expect(verdict('whatsapp', '+91 90011 22334', 'Diwali bumper offer: forward this to 10 groups and get Rs 5,000 in your account!')).not.toBe('genuine');
   });
 });
+
+// Found by an English-speaking family (round 11).
+describe('global scams in English', () => {
+  it('catches the grandparent bail scam, blackmail and a courier customs fee', () => {
+    expect(verdict('sms', '+1 555 010 2233', "Grandma it's me, I'm in jail after an accident. I need bail money today, please don't tell Mom. Send $2,000 in gift cards.")).toBe('scam');
+    expect(verdict('email', 'Hacker', 'I recorded you through your webcam on an adult site. Send $1,500 in bitcoin to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh within 48 hours or I send the video to all your contacts.')).toBe('scam');
+    expect(verdict('sms', '+91 90000 33333', 'DHL: your parcel is held at customs. Pay the duty of Rs 450 today at http://dhl-customs-pay.in to release it.')).toBe('scam');
+  });
+
+  it('leaves a son\'s note and a real courier update alone', () => {
+    expect(verdict('whatsapp', 'Rahul', "Mum it's me, call me when you're free. Nothing urgent.")).toBe('genuine');
+    expect(verdict('sms', 'AX-DHLIND', 'DHL: your parcel 4581 is out for delivery today. Track at https://www.dhl.com')).toBe('genuine');
+  });
+});

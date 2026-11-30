@@ -132,6 +132,15 @@ function sameBrand(header: string, label: string): boolean {
   return h === l || (l.length >= 3 && h.startsWith(l)) || (h.length >= 4 && l.startsWith(h)) || l.replace(/[aeiou]/g, '').startsWith(h);
 }
 
+/** "Grandma, it's me, I'm in jail": a relative in trouble who needs bail money now. */
+const RELATIVE_IN_TROUBLE = /\b(?:in jail|in (?:the )?lock-?up|need bail|bail money|in police custody)\b/i;
+
+/** Blackmail: a claimed recording and a demand in bitcoin. */
+const SEXTORTION = /\b(?:webcam|recorded you|intimate (?:video|photos)|adult (?:site|video)s?|bitcoin|btc (?:address|wallet)|bc1[a-z0-9]{20,}|send (?:it|the video) to (?:all )?your contacts)\b/i;
+
+/** Customs or delivery fees from a courier name, the parcel scam in any country. */
+const COURIER_FEE = /\b(?:dhl|fedex|blue ?dart|ups|usps|india ?post|royal mail)\b[^]{0,120}\b(?:customs|duty|fee|charge|redelivery)\b/i;
+
 /** Free gifts, schemes and chain forwards: the festival-season bait. */
 const GIVEAWAY = /\bfree\b[^.]{0,40}\b(?:lpg|gas|cylinder|laptop|scooty|recharge|ration|scheme|yojana|bonus|gift)\b|\bforward (?:this )?to \d+ (?:groups|friends|people|contacts)\b|\bregister\b[^.]{0,50}\b(?:aadhaar|bank details|pan)\b|\b(?:aadhaar|bank details)\b[^.]{0,40}\bregister/i;
 
@@ -325,7 +334,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (exfil) signals.push({ kind: 'exfiltration-request', weight: 4, evidence: `Asks to send private data out: "${exfil.quote}"` });
 
   const gift = firstMatch(everything, GIFT_CARDS, true);
-  if (gift) signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks you to buy gift cards or vouchers: "${gift.quote}"` });
+  if (gift) signals.push({ kind: 'money-request', weight: 4, evidence: `Asks you to buy gift cards or vouchers: "${gift.quote}"` });
   const moved = firstMatch(everything, ACCOUNT_CHANGE);
   if (moved && PAYS_TO_ACCOUNT.test(everything)) signals.push({ kind: 'money-request', weight: 4, evidence: `Asks for payment to a new bank account: "${moved.quote}"` });
   const mistaken = firstMatch(everything, MISTAKEN_TRANSFER);
@@ -339,6 +348,12 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
   const call = firstOf(everything, [CALL_LURE, INDIC.callLure]);
   if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to call a number it gives: "${call.quote}"` });
+  const trouble = firstMatch(everything, RELATIVE_IN_TROUBLE);
+  if (trouble) signals.push({ kind: 'emergency-story', weight: 3, evidence: `A relative in trouble who needs money: "${trouble.quote}"` });
+  const blackmail = firstMatch(everything, SEXTORTION);
+  if (blackmail) signals.push({ kind: 'urgency-or-threat', weight: 3, evidence: `Blackmail: "${blackmail.quote}"` });
+  const courier = firstMatch(everything, COURIER_FEE);
+  if (courier) signals.push({ kind: 'advance-fee', weight: 3, evidence: `A delivery or customs fee from a courier name: "${courier.quote}"` });
   const bait = firstMatch(everything, GIVEAWAY);
   if (bait) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Free gift, scheme or chain forward: "${bait.quote}"` });
   const prize = firstMatch(everything, PRIZE);

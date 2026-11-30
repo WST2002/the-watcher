@@ -58,10 +58,13 @@ function senderLabel(m: InboxMessage): string {
  */
 export function safeSender(m: InboxMessage): string {
   const name = (m.from?.name ?? m.from?.address ?? 'an unknown sender').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (/^\+?[\d ()-]{7,20}$/.test(name)) return name;
+  // A phone number, alone or with the name the phone shows for it, is the sender itself: keep it.
+  if (/^\+?[\d ()-]{7,20}(?:\s*\([^()]{1,40}\))?$/.test(name)) return name;
+  // For email, show the real address next to the display name, so a fake domain is visible.
+  const address = m.from?.address && m.from.name ? ` <${m.from.address}>` : '';
   return name
     .replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w-]+(?:\.[\w-]+)+\/\S*/gi, '[link removed]')
-    .replace(/\d[\d -]{5,}\d/g, '[number removed]');
+    .replace(/\+?\d[\d -]{5,}\d/g, '[number removed]') + address;
 }
 
 export const templateWriter: Writer = {
@@ -90,7 +93,7 @@ export const templateWriter: Writer = {
   },
   async contactAlert(m, d, p) {
     return [
-      `TheWatcher: ${CHANNEL[m.channel] ?? 'a message'} that looks like a ${d.verdict} reached ${p.personName} from ${senderLabel(m)}.`,
+      `TheWatcher: ${CHANNEL[m.channel] ?? 'a message'} that looks like ${d.verdict === 'scam' ? 'a scam' : 'it may be a scam'} reached ${p.personName} from ${senderLabel(m)}.`,
       `Why: ${reasons(d, 'en').join('; ') || 'several warning signs'}.`,
       `Done: ${m.channel === 'email' ? 'moved aside' : `flagged (${CHANNEL[m.channel] ?? 'the message'} is still on the phone)`}, left a note for ${p.personName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
       'Nothing was sent to the sender and no link was opened.',
