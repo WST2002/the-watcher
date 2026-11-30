@@ -138,3 +138,16 @@ describe('other Indian languages', () => {
     expect(verdict('email', 'HDFC Bank', 'Your statement is ready. Log in at https://www.hdfcbank.com to view it.')).toBe('genuine');
   });
 });
+
+// Found by a mother's Diwali-season messages (round 10).
+describe('festival season', () => {
+  it('leaves real sale offers from abbreviated sender ids alone', () => {
+    expect(verdict('sms', 'VM-FLPKRT', 'Big Billion Days: up to 80% off, offer ends tonight! Shop now: https://www.flipkart.com/bbd')).toBe('genuine');
+    expect(verdict('sms', 'JM-JIOINF', 'Diwali offer: Rs 899 recharge with 3 months unlimited. Recharge at https://www.jio.com/recharge')).toBe('genuine');
+  });
+
+  it('flags free-scheme and chain-forward bait', () => {
+    expect(verdict('whatsapp', '+91 81234 56789', 'Indian Oil Diwali free LPG cylinder scheme! Register with Aadhaar and bank details today: http://indianoil-diwali-offer.in. Last date today.')).not.toBe('genuine');
+    expect(verdict('whatsapp', '+91 90011 22334', 'Diwali bumper offer: forward this to 10 groups and get Rs 5,000 in your account!')).not.toBe('genuine');
+  });
+});

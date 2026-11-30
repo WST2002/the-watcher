@@ -105,8 +105,8 @@ function tips(d: Decision, lang: 'hi' | 'en'): string[] {
   if (k.has('new-number-impersonation') || k.has('emergency-story')) {
     out.push(lang === 'hi' ? 'घबराइए मत। जिनका नाम लिया गया है, उन्हें उनके पुराने नंबर पर खुद फ़ोन करके पूछ लीजिए। पैसे मत भेजिए।' : 'Do not panic. Call the person it names on the number you already have, and ask them yourself. Do not send money.');
   }
-  if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे नहीं देने पड़ते।' : 'A real prize or lottery never asks you to pay first.');
-  if (k.has('call-lure')) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिजली, बैंक या पुलिस ऐसे संदेश नहीं भेजते।' : 'Do not call the number it gives. Banks, power companies and the police do not send messages like this.');
+  if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे, OTP या बैंक की जानकारी नहीं देनी पड़ती।' : 'A real prize never asks for money, an OTP or your bank details.');
+  if (k.has('call-lure')) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिल या कार्ड पर छपे नंबर पर ही फ़ोन कीजिए।' : 'Do not call the number it gives. Call only the number printed on your bill or card.');
   return out;
 }
 

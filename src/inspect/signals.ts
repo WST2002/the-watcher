@@ -122,7 +122,20 @@ const EXFILTRATE =
 const ENV_TO_URL = /https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
 
 const BANK_WORDS = /sbi|hdfc|icici|axis|kotak|yono|paytm|phonepe|gpay|bob|pnb|canara|bank|upi/i;
-const GOV_WORDS = /(?:^|[.-])(?:gov|govt|incometax|gst|epfo|uidai|aadhaar|parivahan|echallan|pmkisan|nic|indiapost|fssai)(?:[.-]|$)|(?:incometax|parivahan|echallan|pmkisan|uidai|epfo)/i;
+/**
+ * SMS headers abbreviate the brand: FLPKRT is flipkart, JIOINF is jio, AMAZON is amazon. Same
+ * brand when one starts with the other or the header is the name without its vowels.
+ */
+function sameBrand(header: string, label: string): boolean {
+  const h = header.toLowerCase(), l = label.toLowerCase();
+  if (!h || !l) return false;
+  return h === l || (l.length >= 3 && h.startsWith(l)) || (h.length >= 4 && l.startsWith(h)) || l.replace(/[aeiou]/g, '').startsWith(h);
+}
+
+/** Free gifts, schemes and chain forwards: the festival-season bait. */
+const GIVEAWAY = /\bfree\b[^.]{0,40}\b(?:lpg|gas|cylinder|laptop|scooty|recharge|ration|scheme|yojana|bonus|gift)\b|\bforward (?:this )?to \d+ (?:groups|friends|people|contacts)\b|\bregister\b[^.]{0,50}\b(?:aadhaar|bank details|pan)\b|\b(?:aadhaar|bank details)\b[^.]{0,40}\bregister/i;
+
+const GOV_WORDS = /(?:^|[.-])(?:gov|govt|incometax|gst|epfo|uidai|aadhaar|parivahan|echallan|pmkisan|nic|indiapost|fssai)(?:[.-]|$)|(?:incometax|parivahan|echallan|pmkisan|uidai|epfo|indianoil|bharatgas|hpgas)/i;
 
 const SHORTENER = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)$/;
 
@@ -220,7 +233,7 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
     // An SMS from JM-SWIGGY linking to swiggy.com links to its own sender.
     const brand = m.channel === 'sms' && /^[A-Z]{2}-[A-Za-z]{4,}$/i.test(m.from?.name ?? '') ? senderHeader(m.from!.name!).toLowerCase() : '';
     // The same brand on another ending (hdfcbank.net sending a hdfcbank.com link) is still the sender.
-    const offSender = m.from?.domain ? rootDomain(link.host).split('.')[0] !== rootDomain(m.from.domain).split('.')[0] : !(brand && rootDomain(link.host).split('.')[0] === brand);
+    const offSender = m.from?.domain ? rootDomain(link.host).split('.')[0] !== rootDomain(m.from.domain).split('.')[0] : !(brand && sameBrand(brand, rootDomain(link.host).split('.')[0] ?? ''));
     if (ip || shortener || (asksForAction && offSender)) {
       out.push({ kind: 'risky-link', weight: 2, evidence: `Link to ${link.host} is not a known address for this sender.` });
       break;
@@ -326,6 +339,8 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
   const call = firstOf(everything, [CALL_LURE, INDIC.callLure]);
   if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to call a number it gives: "${call.quote}"` });
+  const bait = firstMatch(everything, GIVEAWAY);
+  if (bait) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Free gift, scheme or chain forward: "${bait.quote}"` });
   const prize = firstMatch(everything, PRIZE);
   if (prize) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Promises a prize or lottery win: "${prize.quote}"` });
   const secrecy = firstOf(everything, [SECRECY, INDIC.secrecy], false, SAFETY_ADVICE);
