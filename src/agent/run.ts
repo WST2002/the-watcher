@@ -146,10 +146,12 @@ async function act(m: InboxMessage, d: Decision, problems: string[], caution: st
   if (plan.includes('draft-complaint')) await tools.draftComplaint(m, complaintDraft(m, d, p));
 }
 
+const KIND: Record<string, string> = { email: 'an email', sms: 'an SMS', whatsapp: 'a WhatsApp message', instagram: 'an Instagram message', web: 'a web page', transcript: 'a call transcript' };
+
 /** Fixed words only: nothing a scammer wrote, so the outbound check has nothing to refuse. */
 function fixedAlert(m: InboxMessage, d: Decision, p: Profile): string {
   return [
-    `TheWatcher judged a ${m.channel} message to ${p.personName} as ${d.verdict}.`,
+    `TheWatcher judged ${KIND[m.channel] ?? 'a message'} to ${p.personName} as ${d.verdict}.`,
     `Its text and sender are left out of this email on purpose. Please call ${p.personName}, and look at the TheWatcher dashboard or the run folder for the details.`,
   ].join('\n\n');
 }
