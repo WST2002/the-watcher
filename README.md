@@ -150,7 +150,7 @@ npm run watch -- --mailbox      # TheWatcher reads that mailbox over IMAP
 npm run sandbox -- check        # genuine mail in the inbox, scams in quarantine, alerts sent
 ```
 
-[Ethereal](https://ethereal.email) is a real SMTP and IMAP service run by the Nodemailer project
+[Ethereal](https://ethereal.email) is a real SMTP and IMAP service from the makers of Nodemailer (provided by EmailEngine)
 that captures mail and never delivers it. Any other mailbox works through the `MAILBOX_*`
 settings in `.env.example`; SMS, WhatsApp and Instagram from a phone are covered in
 [docs/PHONE.md](docs/PHONE.md).

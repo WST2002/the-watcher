@@ -83,7 +83,8 @@ Export a chat and drop the file into the inbox folder (or onto **Add a message**
 dashboard):
 
 - WhatsApp: *More > Export chat > Without media* gives a `.txt`.
-- Instagram: *Settings > Your activity > Download your information* (JSON format) gives the DM
+- Instagram: *Accounts Center > Your information and permissions > Download your information*
+  (JSON format; some versions say *Export your information*) gives the DM
   thread as `message_1.json`.
 
 The export is split into one message per burst from each other sender; the person's own
