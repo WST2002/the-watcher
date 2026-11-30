@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TheWatcher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #f4f6fb; --panel: #ffffff; --ink: #141a2e; --muted: #5f6680; --line: #e3e7f1;
@@ -491,7 +492,12 @@
       console.error('dashboard could not show an event', err);
     }
   };
-  $('stop').onclick = async () => { $('stop').disabled = true; mood('stopped', 'Stopping everything…'); await fetch('/stop', { method: 'POST' }); };
+  $('stop').onclick = async () => { $('stop').disabled = true; mood('stopped', 'Stopping everything…');
+    // The agent may exit before its "killed" event reaches the page, so the server's answer is enough to show it stopped.
+    const res = await fetch('/stop', { method: 'POST' }).catch(() => undefined);
+    if (res?.ok) { stopped('Stopped by the kill switch'); mood('stopped', '<b>Stopped.</b> Nothing more will happen until the kill switch is cleared.'); }
+    else { $('stop').disabled = false; mood('watching', 'STOP did not reach TheWatcher. Press it again, or press Ctrl+C in the terminal.'); }
+  };
 
   /** Hands a message to the watched folder; TheWatcher picks it up like any other. */
   async function addMessage(body) {
