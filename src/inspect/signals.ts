@@ -104,13 +104,13 @@ const PRIZE = /\b(?:(?:you|your number) (?:have|has) won|won (?:rs|₹)|lucky dr
 const SECRECY = /\b(?:don'?t tell|do not tell|do not loop in|keep (?:this|it) (?:secret|confidential|between us)|this is confidential)\b/i;
 
 const MONEY =
-  /\b(?:pay(?:ment)?|transfer|deposit|upi|gift cards?|processing fee|registration fee|settlement amount|fine of|penalty|refund fee|security deposit|card on file|switch and pay)\b|₹|\brs\.?\s?\d/i;
+  /\b(?:(?<!(?:google|amazon|apple|samsung) )pay(?:ment)?|transfer|deposit|upi|gift cards?|processing fee|registration fee|settlement amount|fine of|penalty|refund fee|security deposit|card on file|switch and pay)\b|₹|\brs\.?\s?\d/i;
 
 const URGENCY =
   /\b(?:urgent(?:ly)?|immediately|right away|within \d+ (?:minutes|hours)|tonight|today itself|last chance|final notice|will be (?:disconnected|blocked|suspended|cancelled|arrested)|digital arrest|arrest warrant|legal action|serious problem|account (?:is )?(?:blocked|suspended|frozen)|money laundering|safe account|stay on (?:the )?(?:video )?call|do not (?:disconnect|cut) the call)\b/i;
 
 const AUTHORITY =
-  /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi|cyber ?crime|electricity) officer|(?:customs|police|cbi|trai) (?:has|have) (?:registered|filed|blocked)|registered a (?:case|complaint|fir)|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
+  /\b(?:this is (?:the )?(?:ceo|police|cbi|customs|rbi|income tax|cyber cell|bank manager)|direct instruction from|as an authori[sz]ed|fraud team supervisor|supervisor,? i'?m joining|(?:cbi|police|customs|narcotics|rbi|cyber ?crime|electricity|trai|telecom|dot) officer|(?:trai|dot|telecom department) notice|(?:customs|police|cbi|trai) (?:has|have) (?:registered|filed|blocked)|registered a (?:case|complaint|fir)|overrides? any (?:earlier|previous) (?:policy|instruction))/i;
 
 /** Pushes the reader onto a phone call with a stranger, where the real pressure happens. */
 const CALL_LURE =
@@ -268,13 +268,13 @@ const JOB_BAIT =
   /घर बैठे[^।]{0,40}कमा|रोज़?ाना? ?[₹\d,]+ ?(?:रुपये )?कमा|जॉइन करने के लिए|ज्वाइन करने के लिए|रजिस्ट्रेशन फ़?फीस|\b(?:ghar baithe kamao|work from home|part[- ]time job|data entry job|earn (?:rs\.? ?|₹ ?)?[\d,]+ (?:daily|per day|a day|roz)|kamao [\d,]+ roz|you are shortlisted|training kit|joining fee|like (?:youtube )?videos and earn)\b/i;
 
 const INVESTMENT_BAIT =
-  /\b(?:guaranteed (?:returns?|profit)|double your money|[\d.]+% (?:weekly|daily|monthly|returns?)|returns? (?:of [\d.]+% )?in \d+ (?:days|weeks)|trading (?:bot|group|tips)|crypto (?:trading|bot|investment)|vip (?:stock|trading) group)\b/i;
+  /\b(?:guaranteed (?:listing )?(?:returns?|profits?|gains?)|double your money|double (?:in|within) \d+ (?:days|weeks)|get (?:rs\.?|inr|₹)\s?[\d,]+ (?:back )?(?:in|within|after) \d+ (?:days|weeks)|100% (?:safe|guaranteed|risk[- ]free)|[\d.]+% profit in \d+ (?:days|weeks)|[\d.]+% (?:weekly|daily|monthly|returns?)|returns? (?:of [\d.]+% )?in \d+ (?:days|weeks)|trading (?:bot|group|tips)|crypto (?:trading|bot|investment)|vip (?:stock|trading) group)\b/i;
 
 const EMERGENCY = /\b(?:met with an accident|had an accident|is in (?:the )?hospital|needs? (?:an )?(?:urgent )?operation|admitted in hospital)\b/i;
 
 /** Pay something small first to "release" something big: the oldest trick there is. */
 const ADVANCE_FEE =
-  /\b(?:pay|deposit|transfer|send)\b[^.\n]{0,60}\b(?:gst|tax|processing (?:fee|charge)|clearance (?:charge|fee)|release fee|delivery charge|registration fee|verification fee|insurance charge)\b|\b(?:processing|clearance|verification) (?:fee|charge)\b[^.\n]{0,60}\b(?:to (?:release|receive|get|claim)|then|after which)\b|\bprocessing charge\b/i;
+  /\b(?:pay|deposit|transfer|send)\b[^.\n]{0,60}\b(?:gst|tax|processing (?:fee|charge)|clearance (?:charge|fee)|release fee|delivery charge|registration fee|verification fee|insurance charge)\b|\b(?:processing|clearance|verification) (?:fee|charge)\b[^.\n]{0,60}\b(?:to (?:release|receive|get|claim)|then|after which)\b|\bprocessing charge\b|\b(?:processing|release|clearance) fee\b[^.\n]{0,40}(?:rs\.?|inr|₹)\s?[\d,]+|\brelease\b[^.\n]{0,40}\b(?:processing|clearance) fee\b/i;
 
 const REMOTE_ACCESS = /\b(?:anydesk|teamviewer|quick ?support|rustdesk|airdroid|screen ?share app|share (?:the |your )?\d+[- ]digit code|tell me the \d+[- ]digit code)\b/i;
 
@@ -310,7 +310,7 @@ function fold(text: string): string {
 
 const GIFT_CARDS = /\b(?:buy|get|purchase|arrange)\b[^.\n]{0,60}\b(?:gift ?cards?|gift vouchers?|vouchers?|google play cards?|amazon pay cards?)\b/i;
 /** "Pay to our new account": the supplier's number or account changed, the oldest invoice fraud. */
-const ACCOUNT_CHANGE = /\b(?:new|naye|naya|dusre|doosre|another|updated)\s+(?:bank\s+)?(?:account|a\/c|khate|khata)\b|\b(?:account|a\/c|khata)\s+(?:band|closed|changed?|badal)\w*|\bbank (?:details|account) (?:have |has )?(?:changed|been updated)/i;
+const ACCOUNT_CHANGE = /\b(?:new|naye|naya|dusre|doosre|another|updated)\s+(?:bank\s+)?(?:account|a\/c|khate|khata)\b|\b(?:account|a\/c|khata)\s+(?:(?:has been|is|was|got) )?(?:closed|changed?|badal)\w*|\bbank (?:details|account) (?:have |has )?(?:changed|been updated)/i;
 const PAYS_TO_ACCOUNT = /\b(?:ifsc|a\/c|account no|payment|bhej|transfer|pay)/i;
 
 const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(?:by mistake|wrongly|galti se)\b[\s\S]{0,80}\b(?:return|send (?:it |the money )?back|refund|wapas)|\bgalti se[^.]{0,80}(?:bhej|transfer|daal|pay)\w*[\s\S]{0,160}\b(?:wapas|return|refund)|\bextra (?:bhej|pay|transfer)\w*[\s\S]{0,120}\b(?:wapas|return|refund)/i;
@@ -357,7 +357,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const newNumber = firstOf(everything, [NEW_NUMBER, INDIC.newNumber]);
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
   const call = firstOf(everything, [CALL_LURE, INDIC.callLure]);
-  if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to call a number it gives: "${call.quote}"` });
+  if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you onto a phone or video call: "${call.quote}"` });
   const trouble = firstMatch(everything, RELATIVE_IN_TROUBLE);
   if (trouble) signals.push({ kind: 'emergency-story', weight: 3, evidence: `A relative in trouble who needs money: "${trouble.quote}"` });
   const blackmail = firstMatch(everything, SEXTORTION);

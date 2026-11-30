@@ -79,7 +79,18 @@ describe('phone forwarder', () => {
   });
 
   it('answers 413 to an oversized body instead of dropping the connection', async () => {
-    expect((await post({ channel: 'sms', sender: 'x', text: 'a'.repeat(20_000) })).status).toBe(413);
+    expect((await post({ channel: 'sms', sender: 'x', text: 'a'.repeat(250_000) })).status).toBe(413);
+  });
+
+  it('takes a long Hindi message (over 16 KB) and cuts it, a query string included', async () => {
+    const res = await fetch(`${url}?from=macrodroid`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ channel: 'sms', sender: 'x', text: `तुरंत OTP बताइए। ${'नमस्ते '.repeat(1_200)}` }) });
+    expect(res.status).toBe(202);
+  });
+
+  it('skips phone notices that hold no message', async () => {
+    for (const text of ['2 new messages', 'This message was deleted', 'Missed voice call']) {
+      expect(await (await post({ channel: 'whatsapp', sender: 'WhatsApp', text })).json()).toHaveProperty('skipped');
+    }
   });
 
   it('cuts a long text instead of refusing it, so padding cannot hide a scam', async () => {

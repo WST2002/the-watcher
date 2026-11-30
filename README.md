@@ -165,7 +165,9 @@ settings in `.env.example`; SMS, WhatsApp and Instagram from a phone are covered
 [docs/PHONE.md](docs/PHONE.md).
 
 **For your own family**, make your own profile (names, `language` "hi" or "en", trusted senders,
-the contact's address), a forwarder token, and point TheWatcher at your own folder:
+the contact's address), a forwarder token, and point TheWatcher at your own folder. If you
+pressed STOP in the demo, delete `runs/KILL` first. The phone and this computer must be on the
+same Wi-Fi, so set it up on a computer in the protected person's home:
 
 ```bash
 mkdir -p my && cp demo/profile.json my/profile.json        # then edit my/profile.json
@@ -185,7 +187,7 @@ Everything a run produces is in `runs/<run>/`:
 |---|---|
 | `trace.jsonl` | Every step: what it saw, what it found, what it decided, every action and every action the guard refused |
 | `notes/` | The note left for the protected person (Hindi in the demo profile) |
-| `outbox/` | Alerts to the trusted contact, and a summary at the end of a run (once a day while watching) |
+| `outbox/` | Alerts to the trusted contact, and a summary at the end of a run; while watching, after every 24 hours of watching (a run stopped with STOP or Ctrl+C sends none) |
 | `complaints/` | Draft complaints for cybercrime.gov.in / the 1930 helpline, never filed automatically |
 | `quarantine/` | The scam messages, kept as evidence (with a mailbox they are also moved out of the inbox on the server; in a plain folder the original file stays where it was) |
 
@@ -278,6 +280,8 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   treated as scams on their own, so genuine strangers are not blocked.
 - **Without the model it misses many new scams.** On first contact the rules caught 40 of 68;
   the friendly openers that ask for nothing yet ("let's invest together") are the hardest.
+- **Text only.** A photo or screenshot of a message is not read (images are refused with a
+  message); paste the text, or forward the notification.
 - **No conversation memory.** It judges each message on its own (it only remembers which files it already checked); a scam that builds up over a
   long conversation is only caught once a message in it asks for something.
 - **An attacker who has read the rules can still get past them.** An attack test on 30 Nov found

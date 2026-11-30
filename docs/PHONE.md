@@ -20,8 +20,8 @@ curl -X POST http://<laptop-ip>:4318/forward \
 Each message becomes a file in the watched folder and gets exactly the same checks, note,
 alert and quarantine as everything else. No token (16+ characters) means the forwarder does
 not start, a wrong token gets `401`, only `sms`, `whatsapp` and `instagram` are accepted, and
-the sender is cut at 80 characters and the text at 4,000 (cut, not refused); photo, voice-note
-and sticker notifications are skipped because they have no text. The dashboard and its STOP button stay on
+the sender is cut at 80 characters and the text at 4,000 (cut, not refused; only a body over 200 KB is refused); photo, voice-note
+and sticker notifications, "2 new messages", deleted-message and call notices are skipped because they have no message to check. The dashboard and its STOP button stay on
 `127.0.0.1` either way. With `--forward` TheWatcher starts checking at once, without the
 dashboard tour, so nothing waits for someone to press a button. It prints the address the
 phone should use (for example `http://192.168.1.7:4318/forward`); other ports with
@@ -31,8 +31,9 @@ phone should use (for example `http://192.168.1.7:4318/forward`); other ports wi
 On Windows, allow Node.js through the firewall for **private** networks when it asks. The
 token lives in `.env`, not in your shell: in Git Bash run `export $(grep ^WATCHER_FORWARD_TOKEN .env)`
 before the `curl` line (write the token in `.env` without quotes). In PowerShell, use
-`Invoke-RestMethod -Method Post -Uri http://<laptop-ip>:4318/forward -Headers @{ authorization = 'Bearer <token>' } -ContentType 'application/json' -Body '{"channel":"sms","sender":"Test","text":"Share the OTP now"}'`. Git Bash can garble emoji and Hindi typed into a command; put such a
-body in a UTF-8 file and send it with `--data-binary @file.json`. The computer has to stay on and awake, and its address should not
+`Invoke-RestMethod -Method Post -Uri http://<laptop-ip>:4318/forward -Headers @{ authorization = 'Bearer <token>' } -ContentType 'application/json' -Body '{"channel":"sms","sender":"Test","text":"Share the OTP now"}'`. Windows PowerShell 5.1 and Git Bash can both turn Hindi and emoji into `????`; put such a
+body in a UTF-8 file and send it with curl `--data-binary @file.json`, or in PowerShell pass
+`-Body ([Text.Encoding]::UTF8.GetBytes($json))`. The real phone app sends UTF-8 and is not affected. The computer has to stay on and awake, and its address should not
 change: reserve it in the router, or check it again with `ipconfig` after a restart.
 
 **Read this first.** The forwarder receives *every* notification of the app you pick, not

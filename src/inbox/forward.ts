@@ -24,7 +24,10 @@ export const FORWARD_CHANNELS = ['sms', 'whatsapp', 'instagram'] as const;
 /** Instagram's own activity notices: someone followed, liked or mentioned. Nothing to check. */
 const ACTIVITY_ONLY = /^(?:.{0,60}\s)?(?:started following you|liked your (?:reel|post|photo|comment|story)|mentioned you in (?:their|a) (?:story|comment|post)|commented on your (?:reel|post|photo)|reacted to your (?:story|message))\b/i;
 const MEDIA_ONLY = /^(?:\p{Extended_Pictographic}\s*)?(?:sent an? )?(?:photo|image|video|gif|sticker|voice (?:message|note)|audio|document|attachment|contact card|location)(?: \(\d+(?::\d+)?\))?$/iu;
-const MAX_BODY = 16_000;
+/** Phone notices that hold no message of their own: a count, a sync, a deleted message, a missed call. */
+const NOTICE_ONLY = /^(?:\d+ new messages?|\d+ messages? from \d+ chats?|checking for new messages|this message was deleted|you deleted this message|missed (?:voice |video )?call|incoming (?:voice |video )?call|ongoing (?:voice |video )?call)\.?$/i;
+// Big enough for a long Hindi message (3 bytes a letter) plus the template; the text itself is cut to 4,000 characters.
+const MAX_BODY = 200_000;
 
 export interface Forwarded {
   channel: (typeof FORWARD_CHANNELS)[number];
@@ -77,11 +80,16 @@ export function queueMessage(inboxDir: string, prefix: string, m: { channel: str
  * template's exact shape the fields are read as they stand instead of dropping the message.
  */
 export function readForwardBody(raw: string): unknown {
+  const t = /^\s*\{\s*"channel"\s*:\s*"(\w+)"\s*,\s*"sender"\s*:\s*"([^\r\n]*?)"\s*,\s*"text"\s*:\s*"([\s\S]*)"\s*\}\s*$/.exec(raw);
+  const template = t ? { channel: t[1], sender: t[2], text: t[3] } : undefined;
+  // A message that ends in '","text":"Good morning' makes the template valid JSON with a second
+  // "text" key, and JSON keeps the last one: the scam would be swapped for its own harmless tail.
+  // A field named twice means the message wrote it, so read the template as it stands.
+  if ((raw.match(/"(?:channel|sender|text)"\s*:/g) ?? []).length > 3) return template;
   try {
     return JSON.parse(raw);
   } catch {
-    const t = /^\s*\{\s*"channel"\s*:\s*"(\w+)"\s*,\s*"sender"\s*:\s*"([^\r\n]*?)"\s*,\s*"text"\s*:\s*"([\s\S]*)"\s*\}\s*$/.exec(raw);
-    return t ? { channel: t[1], sender: t[2], text: t[3] } : undefined;
+    return template;
   }
 }
 
@@ -106,7 +114,8 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
   }
   const server = createServer((req, res) => {
     const reply = (status: number, body: object) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
-    if (req.method !== 'POST' || req.url !== '/forward') return reply(404, { error: 'only POST /forward' });
+    // Some forwarding apps add a query string; the route is the path.
+    if (req.method !== 'POST' || (req.url ?? '').split('?')[0] !== '/forward') return reply(404, { error: 'only POST /forward' });
     if (!tokenMatches(req.headers.authorization, o.token)) return reply(401, { error: 'missing or wrong token' });
     let size = 0;
     const chunks: Buffer[] = [];
@@ -121,6 +130,7 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
       if (MEDIA_ONLY.test(m.text)) return reply(200, { skipped: 'a photo, voice note or sticker has no text to check' });
+      if (NOTICE_ONLY.test(m.text)) return reply(200, { skipped: 'a phone notice (message count, deleted message or call) has no message to check' });
       if (m.channel === 'instagram' && ACTIVITY_ONLY.test(m.text)) return reply(200, { skipped: 'an Instagram activity notice (follow, like or mention) has nothing to check' });
       const key = createHash('sha256').update(`${m.channel}\n${m.sender}\n${m.text}`).digest('hex');
       const now = Date.now();

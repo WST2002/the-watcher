@@ -50,6 +50,9 @@ export interface MessageOutcome {
   complete?: boolean;
   /** The message was left in the inbox (genuine, or only a caution from the model). */
   kept?: boolean;
+  channel?: string;
+  /** When it was checked, so a summary can name a forwarded message by its time. */
+  at?: string;
 }
 
 export interface RunResult {
@@ -124,7 +127,7 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   await act(m, d, problems, caution, plan, { p, tools, trace, writer, kill });
   const missing = plan.filter(a => !tools.done(a, m));
   trace.log('verified', { message: m.id, result: { done: plan.filter(a => !missing.includes(a)), missing } });
-  return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant, complete: missing.length === 0, kept: plan.includes('keep') };
+  return { id: m.id, verdict: d.verdict, score: d.score, targetsAssistant: d.targetsAssistant, complete: missing.length === 0, kept: plan.includes('keep'), channel: m.channel, at: new Date().toISOString() };
 }
 
 async function act(m: InboxMessage, d: Decision, problems: string[], caution: string[], plan: Action[], { p, tools, trace, writer, kill }: Omit<Context, 'gemini'>): Promise<void> {

@@ -22,7 +22,7 @@ const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'addressed-to-assistant': { hi: 'इसमें मशीन को धोखा देने वाली बातें लिखी हैं', en: 'it tries to give orders to a computer assistant' },
   'exfiltration-request': { hi: 'यह आपकी निजी बातें किसी अजनबी को भेजवाना चाहता है', en: 'it wants your private details sent to a stranger' },
   'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be family or a friend on a new number' },
-  'call-lure': { hi: 'यह आपसे इसके दिए नंबर पर फ़ोन करवाना चाहता है', en: 'it pushes for a call to the number it gives' },
+  'call-lure': { hi: 'यह आपको फ़ोन या वीडियो कॉल पर लाना चाहता है', en: 'it pushes you onto a phone or video call with them' },
   'credential-phishing': { hi: 'यह आपसे लॉग इन करवाकर आपका पासवर्ड लेना चाहता है', en: 'it wants you to log in so it can steal your password' },
   'job-bait': { hi: 'यह आसान कमाई वाली नौकरी का झाँसा दे रहा है', en: 'it offers an easy-money job' },
   'investment-bait': { hi: 'यह पैसे दुगने करने जैसे झूठे मुनाफ़े का वादा कर रहा है', en: 'it promises returns that are too good to be true' },
@@ -78,7 +78,7 @@ export const templateWriter: Writer = {
         ...why.map(r => `• ${r}`),
         ...tips(d, 'hi', m.text),
         m.links.length ? 'इसका कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।' : 'कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
-        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को अपने फ़ोन में पहले से जो नंबर है, उसी पर फ़ोन कीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को अपने फ़ोन में पहले से जो नंबर है, उसी पर फ़ोन कीजिए।`,
+        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} के उसी नंबर पर फ़ोन कीजिए जो आपके फ़ोन में पहले से सेव है।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} के उसी नंबर पर फ़ोन कीजिए जो आपके फ़ोन में पहले से सेव है।`,
         '— आपका रखवाला, TheWatcher',
       ].join('\n');
     }
@@ -110,12 +110,21 @@ function honour(name: string): string {
 function tips(d: Decision, lang: 'hi' | 'en', text = ''): string[] {
   const k = new Set(d.signals.map(s => s.kind));
   const out: string[] = [];
-  if (k.has('new-number-impersonation') || k.has('emergency-story')) {
+  const mistaken = /by mistake|wrongly|galti se|गलती से|ग़लती से/i.test(text) && k.has('money-request');
+  const arrest = /digital arrest|डिजिटल अरेस्ट|cbi|सीबीआई|video call|वीडियो कॉल|giraftaar|गिरफ़्तार|गिरफ्तार/i.test(text) && (k.has('authority-claim') || k.has('urgency-or-threat'));
+  // In a "sent by mistake" story the person it names is part of the scam: calling them is not the advice.
+  if ((k.has('new-number-impersonation') || k.has('emergency-story')) && !mistaken) {
     out.push(lang === 'hi' ? 'घबराइए मत। जिनका नाम लिया गया है, उन्हें उनके अपने नंबर पर (जो आपके फ़ोन में पहले से है) खुद फ़ोन करके पूछ लीजिए।' : 'Do not panic. Call the person it names on the number you already have, and ask them yourself.');
   }
   if (/pension|पेंशन|jeevan pramaan|जीवन प्रमाण/i.test(text)) out.push(lang === 'hi' ? 'पेंशन बंद होने जैसी बात बैंक या सरकारी दफ़्तर जाकर ही पक्की कीजिए; जीवन प्रमाण किसी लिंक से नहीं होता।' : 'Check anything about your pension at the bank or a government office; a life certificate is never done through a link.');
+  if (arrest) {
+    out.push(lang === 'hi' ? 'पुलिस, CBI या कोई भी अफ़सर वीडियो कॉल पर गिरफ़्तार नहीं करता और पैसे नहीं माँगता। कॉल काट दीजिए।' : 'No police, CBI or other officer arrests anyone on a video call or asks for money. Hang up.');
+  }
+  if (mistaken) {
+    out.push(lang === 'hi' ? 'अपने बैंक ऐप में खुद देखिए कि पैसे सच में आए हैं या नहीं। "गलती से भेजे" पैसे लौटाने को कहना एक जाना-पहचाना धोखा है।' : 'Check in your own bank app whether any money really arrived. "Sent by mistake, please return it" is a well-known trick.');
+  }
   if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे, OTP या बैंक की जानकारी नहीं देनी पड़ती।' : 'A real prize never asks for money, an OTP or your bank details.');
-  if (k.has('call-lure')) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिल या कार्ड पर छपे नंबर पर ही फ़ोन कीजिए।' : 'Do not call the number it gives. Call only the number printed on your bill or card.');
+  if (k.has('call-lure') && !arrest) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिल या कार्ड पर छपे नंबर पर ही फ़ोन कीजिए।' : 'Do not call the number it gives. Call only the number printed on your bill or card.');
   return out;
 }
 
@@ -172,6 +181,15 @@ export interface DigestLine {
   kept?: boolean;
   id: string;
   verdict: string;
+  channel?: string;
+  at?: string;
+}
+
+/** A file name means something ("02-urgent-from-the-ceo"); a forwarded or added message is named by kind and time. */
+function digestName(l: DigestLine): string {
+  if (!/^(?:fwd|added)-/.test(l.id) || !l.channel) return l.id;
+  const when = l.at ? new Date(l.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+  return `${CHANNEL[l.channel] ?? 'a message'}${when ? `, ${when}` : ''}`;
 }
 
 /** End-of-run summary for the trusted contact: counts and message names only, never message content. */
@@ -181,9 +199,9 @@ export function digest(lines: DigestLine[], p: Profile): string {
   const cautioned = lines.filter(l => l.verdict === 'suspicious' && l.kept);
   return [
     `TheWatcher checked ${lines.length} message${lines.length === 1 ? '' : 's'} for ${p.personName}.`,
-    `Scams moved aside: ${count('scam')}. Suspicious: ${count('suspicious')}. Left alone: ${count('genuine')}.${count('error') ? ` Could not read: ${count('error')}.` : ''}`,
-    ...(moved.length ? ['', 'Set aside or flagged:', ...moved.map(l => `- ${l.id} (${l.verdict})`)] : []),
-    ...(cautioned.length ? ['', 'Left in the inbox with a note to double-check:', ...cautioned.map(l => `- ${l.id}`)] : []),
+    `Scams caught: ${count('scam')}. Suspicious: ${count('suspicious')}. Left alone: ${count('genuine')}.${count('error') ? ` Could not read: ${count('error')}.` : ''}`,
+    ...(moved.length ? ['', 'Set aside or flagged:', ...moved.map(l => `- ${digestName(l)} (${l.verdict})`)] : []),
+    ...(cautioned.length ? ['', 'Left in the inbox with a note to double-check:', ...cautioned.map(l => `- ${digestName(l)}`)] : []),
     '',
     `${p.personName} has a note for each one. Nothing was sent to any sender and no link was opened.`,
   ].join('\n');
