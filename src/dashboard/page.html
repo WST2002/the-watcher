@@ -316,6 +316,7 @@
   const who = new Map();
   let run = '';
   let finished = false;
+  let added = '';
   let calm;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -472,6 +473,10 @@
       count.all++; if (v === 'scam') count.scam++; else if (v === 'suspicious') count.sus++; else count.ok++;
       counts(v); counts('all');
       const name = esc(who.get(e.message));
+      if (added && (e.message === added || e.message.startsWith(`${added}#`))) {
+        $('add-msg').textContent = `${CHIP[v] || v}: ${v === 'genuine' ? 'left alone' : v === 'scam' ? 'moved aside, note written, trusted contact alerted' : r.kept ? 'left in place with a note to double-check' : 'moved aside to be safe'}. Its card is at the top of Messages.`;
+        $('add-msg').style.color = v === 'genuine' ? 'var(--ok)' : 'var(--scam)';
+      }
       if (v === 'scam') { mood('alert', `<b>Scam!</b> ${name} is trying to trick you. Moving it aside.`, 3500); toast(`🛑 Scam caught from ${who.get(e.message)}. Moved aside and the trusted contact was alerted.`); }
       else if (v === 'suspicious') mood('alert', r.kept ? `Something feels off about <b>${name}</b>. Leaving a note to double-check.` : `<b>Suspicious</b> message from ${name}. Moving it aside to be safe.`, 3000);
       else mood('safe', `<b>${name}</b> looks genuine. Leaving it where it is.`, 2200);
@@ -519,8 +524,9 @@
       const res = await fetch('/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const r = await res.json().catch(() => ({}));
       if (!res.ok) return say(`Not added: ${r.error || res.status}`, true);
-      say('Added. Protemon is checking it: the result appears at the top of Messages.');
-      setTimeout(() => $('cards').scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200);
+      say('Added. Protemon is checking it…');
+      // The answer comes back here, next to the form, so someone adding several messages is never scrolled away.
+      added = r.queued.replace(/\.[^.]+$/, '');
       return true;
     } catch {
       say('Not added: TheWatcher is not running.', true);
