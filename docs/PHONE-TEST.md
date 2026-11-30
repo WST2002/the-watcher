@@ -12,7 +12,7 @@ A tester followed a written guide (the steps now in [PHONE.md](PHONE.md)) on his
 
 - A scam WhatsApp sent from a second phone ("send 15,000 urgently, don't tell Papa", written in Hinglish, from a new
   number) reached the laptop within seconds and was marked **scam** (score 9) with four quoted
-  reasons; it was set aside, a Hindi note and a complaint draft were written, and the alert for
+  reasons; it was flagged (the message stays on the phone), a Hindi note and a complaint draft were written, and the alert for
   the trusted contact was written to `outbox/`.
 - A normal message from the same phone was marked **genuine** (score 0) and left alone.
 - The self-check with `curl` returned `queued`, and a wrong token returned `401`.

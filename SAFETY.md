@@ -29,7 +29,7 @@ Everything below is enforced in code and covered by tests, not asked of a model.
 - **The writer never sees the message text.** The model that writes notes and alerts gets the
   verdict, the channel, fixed-template reasons and the sender's name as shown (the one part a
   scammer controls, capped at 80 characters), never the message itself. A few fixed lines of advice (a digital arrest, money "sent by
-  mistake", a pension) are added to its note by code, not by the model. Alerts written from
+  mistake", a pension, a QR or PIN "to receive money") are added to its note by code, not by the model. Alerts written from
   it still pass the outbound check above.
 - **The phone forwarder is a door with a lock.** `src/inbox/forward.ts` is a separate server
   with one route. It does not start without a token of 16+ characters, compares tokens in
