@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -40,9 +40,10 @@ const loaded = await loadProfile(resolve(values.profile));
 // With a real mailbox, alerts go to the trusted contact's real (sandbox) address.
 const profile = process.env.WATCHER_CONTACT_ADDRESS && mailboxCfg ? { ...loaded, contactAddress: process.env.WATCHER_CONTACT_ADDRESS } : loaded;
 const inbox = values.inbox ?? (mailboxCfg ? 'mailbox-inbox' : 'demo/inbox');
-mkdirSync(resolve(inbox), { recursive: true });
+// Only this user can open the folders that hold the family's messages.
+mkdirSync(resolve(inbox), { recursive: true, mode: 0o700 });
 const runDir = resolve(values.out);
-mkdirSync(runDir, { recursive: true });
+mkdirSync(runDir, { recursive: true, mode: 0o700 });
 if (existsSync(join(runDir, 'KILL'))) {
   console.error(`Kill switch is on (${join(values.out, 'KILL')}): delete that file to run TheWatcher again.`);
   process.exit(1);
@@ -64,7 +65,9 @@ if (values.forward && (process.env.WATCHER_FORWARD_TOKEN ?? '').length < 16) {
   process.exit(1);
 }
 const stop = new AbortController();
+// Ctrl+C and a service manager's stop (SIGTERM) both end the run cleanly: trace closed, folder lock released.
 process.on('SIGINT', () => stop.abort());
+process.on('SIGTERM', () => stop.abort());
 const demo = resolve(inbox) === resolve('demo/inbox');
 const dashboard = values.watch
   ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'] && !values.forward, inboxDir: resolve(inbox), mail: Boolean(mailboxCfg) }).catch((e: Error) => {
@@ -85,6 +88,10 @@ if (forwarder) {
   const usable = wifi.length ? wifi : nets.filter(n => !/vethernet|virtualbox|vmware|docker|wsl|hyper-v|vbox|tailscale|zerotier/i.test(n.name));
   const lan = values['forward-host'] === '0.0.0.0' ? usable.map(n => `http://${n.address}:${values['forward-port']}/forward`) : [forwarder.url];
   console.log(`Phone forwarder: POST ${lan.join(' or ') || forwarder.url} (WhatsApp, Instagram and SMS notifications, token required)`);
+  // Inside WSL that address is a virtual one; the phone needs the Windows address and a port forward.
+  if (existsSync('/proc/version') && /microsoft/i.test(readFileSync('/proc/version', 'utf8'))) {
+    console.log('Running inside WSL: a phone cannot reach this address. Use the Windows Wi-Fi address and forward the port (netsh interface portproxy), or run TheWatcher on Windows.');
+  }
 }
 
 const told = new Set<string>();

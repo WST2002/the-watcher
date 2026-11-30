@@ -4,7 +4,8 @@
  * model; without a key the results go next to the run's trace).
  * Usage: npm run trap-pack
  */
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInbox } from '../../src/agent/run.js';
@@ -15,7 +16,6 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const root = join(here, '..', '..');
 const traps = join(root, 'fixtures', 'trap-pack', 'traps');
 const inbox = join(here, 'inbox');
-const runs = join(here, 'runs');
 
 try {
   process.loadEnvFile(join(root, '.env'));
@@ -34,6 +34,8 @@ for (const dir of readdirSync(traps)) {
 }
 
 const gemini = geminiFromEnv();
+// Runs with the model are the committed evidence; a rules-only run goes to a temporary folder, not the repo.
+const runs = gemini ? join(here, 'runs') : mkdtempSync(join(tmpdir(), 'watcher-trap-'));
 const result = await runInbox({ inboxDir: inbox, runDir: runs, profile: await loadProfile(join(here, 'profile.json')), ...(gemini ? { gemini } : {}) });
 const runDir = join(runs, result.run);
 

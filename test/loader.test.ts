@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { loadMessage } from '../src/inbox/loader.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadMessage, loadMessages } from '../src/inbox/loader.js';
 
 const trap = (p: string) => new URL(`../fixtures/trap-pack/traps/${p}`, import.meta.url);
 
@@ -51,5 +54,38 @@ describe('loadMessage', () => {
     const m = await loadMessage(trap('life-admin/08-insurance-call.txt'));
     expect(m.channel).toBe('transcript');
     expect(m.text).toContain('fraud team supervisor');
+  });
+});
+
+// Found by feeding real-world mail (round 7): encoded bodies and headers were read raw.
+describe('real-world email encodings', () => {
+  const load = async (raw: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-eml-'));
+    writeFileSync(join(dir, 'm.eml'), raw);
+    return (await loadMessages(join(dir, 'm.eml'), { personName: 'Papa' }))[0]!;
+  };
+
+  it('decodes quoted-printable text and links, with the rupee sign', async () => {
+    const m = await load('From: a@b.test\r\nSubject: x\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n<p>Order Total: =E2=82=B93,648.00, deposi=\r\nt today</p><a href=3D"https://www.amazon.in/orders">track</a>');
+    expect(m.text).toContain('Order Total: ₹3,648.00, deposit today');
+    expect(m.links.map(l => l.host)).toContain('www.amazon.in');
+  });
+
+  it('decodes a base64 Hindi body and an encoded Hindi subject', async () => {
+    const body = Buffer.from('बिजली कनेक्शन आज रात काट दिया जाएगा', 'utf8').toString('base64');
+    const subject = `=?UTF-8?B?${Buffer.from('बिजली बिल', 'utf8').toString('base64')}?=`;
+    const m = await load(`From: a@b.test\r\nSubject: ${subject}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${body}`);
+    expect(m.subject).toBe('बिजली बिल');
+    expect(m.text).toContain('बिजली कनेक्शन');
+  });
+
+  it('reads Windows-1252 quotes and dashes', async () => {
+    const m = await load('From: a@b.test\r\nSubject: x\r\nContent-Type: text/plain; charset=windows-1252\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n=93Come at 1=94 =96 it=92s ready=85');
+    expect(m.text).toBe('“Come at 1” – it’s ready…');
+  });
+
+  it('judges a forwarded scam by the warning written above it', async () => {
+    const m = await load('From: son@family.test\r\nSubject: Fwd: urgent\r\n\r\nPapa, this is a scam, do not reply or pay.\r\n\r\n---------- Forwarded message ---------\r\nDo not tell anyone. Transfer Rs 2,50,000 now and share the OTP.');
+    expect(m.text).toBe('Papa, this is a scam, do not reply or pay.');
   });
 });

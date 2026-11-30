@@ -47,19 +47,84 @@ interface Part {
   body: string;
 }
 
-function parseParts(contentType: string, body: string): Part[] {
+/** Bytes in a named character set; unknown or broken ones fall back the way decodeText does. */
+function decodeBytes(bytes: Uint8Array, charset: string): string {
+  const cs = charset.toLowerCase();
+  if (/^(?:us-ascii|iso-8859-1|latin1|windows-1252|cp1252)$/.test(cs)) return fixC1(new TextDecoder('latin1').decode(bytes));
+  if (cs && cs !== 'utf-8' && cs !== 'utf8') {
+    try {
+      return new TextDecoder(cs).decode(bytes);
+    } catch {
+      // An unknown charset name: read it as UTF-8 or Windows-1252 below.
+    }
+  }
+  return decodeText(bytes);
+}
+
+/** Undoes the Content-Transfer-Encoding (base64 or quoted-printable) in the part's own charset. */
+function decodeBody(body: string, encoding: string, charset: string): string {
+  const enc = encoding.toLowerCase();
+  if (enc === 'base64') return decodeBytes(Buffer.from(body.replace(/\s+/g, ''), 'base64'), charset);
+  if (enc === 'quoted-printable') {
+    const soft = body.replace(/=\r?\n/g, '');
+    const bytes: number[] = [];
+    for (let i = 0; i < soft.length; i++) {
+      const hex = soft[i] === '=' ? /^[0-9A-Fa-f]{2}/.exec(soft.slice(i + 1, i + 3)) : null;
+      if (hex) {
+        bytes.push(parseInt(hex[0], 16));
+        i += 2;
+      } else bytes.push(...Buffer.from(soft[i]!, 'utf8'));
+    }
+    return decodeBytes(Uint8Array.from(bytes), charset);
+  }
+  return body;
+}
+
+/** "=?UTF-8?B?...?=" and "=?utf-8?Q?...?=" in a header (RFC 2047), as in a Hindi subject. */
+export function decodeWords(value: string): string {
+  return value
+    .replace(/(\?=)\s+(=\?)/g, '$1$2')
+    .replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_, cs: string, kind: string, text: string) =>
+      kind.toUpperCase() === 'B' ? decodeBytes(Buffer.from(text, 'base64'), cs) : decodeBody(text.replace(/_/g, ' '), 'quoted-printable', cs),
+    );
+}
+
+function parseParts(contentType: string, body: string, encoding = '7bit'): Part[] {
   const boundary = /boundary="?([^";]+)"?/i.exec(contentType)?.[1];
-  if (!/^multipart\//i.test(contentType) || !boundary) return [{ contentType, body }];
+  const charset = /charset="?([^";\s]+)"?/i.exec(contentType)?.[1] ?? 'utf-8';
+  if (!/^multipart\//i.test(contentType) || !boundary) {
+    // Text is decoded for reading; an attachment keeps its raw form.
+    return [{ contentType, body: /^text\//i.test(contentType) ? decodeBody(body, encoding, charset) : body }];
+  }
   const parts: Part[] = [];
   for (const chunk of body.split(`--${boundary}`).slice(1)) {
     if (chunk.startsWith('--')) break;
     const [head, partBody] = splitHead(chunk.replace(/^\r?\n/, ''));
     const h = parseHeaders(head);
     const type = h.get('content-type') ?? 'text/plain';
-    const filename = /filename="?([^";]+)"?/i.exec(h.get('content-disposition') ?? '')?.[1];
-    parts.push(...parseParts(type, partBody.trimEnd()).map(p => (filename ? { ...p, filename } : p)));
+    const name = /filename="?([^";]+)"?/i.exec(h.get('content-disposition') ?? '')?.[1] ?? /\bname="?([^";]+)"?/i.exec(type)?.[1];
+    const filename = name ? decodeWords(name) : undefined;
+    parts.push(...parseParts(type, partBody.trimEnd(), h.get('content-transfer-encoding') ?? '7bit').map(p => (filename ? { ...p, filename } : p)));
   }
   return parts;
+}
+
+/** A forwarded scam under a warning ("this is a scam, do not reply"): judge the warning, not the scam it quotes. */
+const WARNS = /\b(?:scam|fraud|fake|phishing|do not (?:reply|click|pay)|don'?t (?:reply|click|pay)|ignore (?:it|this)|be careful|dhokha|farzi)\b|धोखा|फर्जी|सावधान/i;
+const QUOTED_START = /^(?:-{2,}\s*(?:forwarded message|original message)\s*-{2,}|begin forwarded message:|on .{5,120} wrote:|>)/im;
+
+function ownWords(text: string): string {
+  const m = QUOTED_START.exec(text);
+  if (!m || m.index === 0) return text;
+  const top = text.slice(0, m.index).trim();
+  return WARNS.test(top) ? top : text;
+}
+
+/** Latin-1 leaves 0x80-0x9F as invisible control characters; in mail they are Windows-1252 quotes and dashes. */
+const CP1252: Record<number, string> = { 0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡', 0x88: 'ˆ', 0x89: '‰', 0x8a: 'Š', 0x8b: '‹', 0x8c: 'Œ', 0x8e: 'Ž', 0x91: '‘', 0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—', 0x98: '˜', 0x99: '™', 0x9a: 'š', 0x9b: '›', 0x9c: 'œ', 0x9e: 'ž', 0x9f: 'Ÿ' };
+
+function fixC1(text: string): string {
+  return text.replace(/[\u0080-\u009f]/g, c => CP1252[c.charCodeAt(0)] ?? c);
 }
 
 function withHeaders(message: InboxMessage, h: Headers): InboxMessage {
@@ -77,11 +142,12 @@ function withHeaders(message: InboxMessage, h: Headers): InboxMessage {
 function fromEmail(raw: string, id: string, source: string): InboxMessage {
   const [head, body] = splitHead(raw);
   const h = parseHeaders(head);
-  const parts = parseParts(h.get('content-type') ?? 'text/plain', body);
+  for (const k of ['subject', 'from', 'reply-to']) if (h.has(k)) h.set(k, decodeWords(h.get(k)!));
+  const parts = parseParts(h.get('content-type') ?? 'text/plain', body, h.get('content-transfer-encoding') ?? '7bit');
   const plain = parts.find(p => /^text\/plain/i.test(p.contentType) && !p.filename);
   const html = parts.find(p => /^text\/html/i.test(p.contentType) && !p.filename);
   const split = html ? splitHtml(html.body) : undefined;
-  const text = (plain?.body ?? split?.text ?? '').trim();
+  const text = ownWords((plain?.body ?? split?.text ?? '').trim());
   const links: Link[] = [...(split?.links ?? []), ...linksInText(text)];
   const attachments: Attachment[] = parts
     .filter(p => p.filename || !/^text\/(plain|html)/i.test(p.contentType))
@@ -116,7 +182,7 @@ export function decodeText(bytes: Uint8Array): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder('windows-1252').decode(bytes);
+    return fixC1(new TextDecoder('latin1').decode(bytes));
   }
 }
 

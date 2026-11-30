@@ -65,6 +65,10 @@ function latestTrace(dir: string): string {
 
 if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/').replace(/^(?=[A-Za-z]:)/, '/')}`) {
   const target = resolve(process.argv[2] ?? 'runs');
+  if (!existsSync(target)) {
+    console.error(`No runs yet in ${target}: run "npm start" or "npm run judge" first, or pass a run folder.`);
+    process.exit(1);
+  }
   const file = target.endsWith('.jsonl') ? target : latestTrace(target);
   for (const line of readFileSync(file, 'utf8').trim().split('\n')) console.log(describe(JSON.parse(line) as TraceEvent));
 }

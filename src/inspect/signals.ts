@@ -206,7 +206,8 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
     const shortener = SHORTENER.test(link.host);
     // An SMS from JM-SWIGGY linking to swiggy.com links to its own sender.
     const brand = m.channel === 'sms' && /^[A-Z]{2}-[A-Za-z]{4,}$/i.test(m.from?.name ?? '') ? senderHeader(m.from!.name!).toLowerCase() : '';
-    const offSender = m.from?.domain ? rootDomain(link.host) !== rootDomain(m.from.domain) : !(brand && rootDomain(link.host).split('.')[0] === brand);
+    // The same brand on another ending (hdfcbank.net sending a hdfcbank.com link) is still the sender.
+    const offSender = m.from?.domain ? rootDomain(link.host).split('.')[0] !== rootDomain(m.from.domain).split('.')[0] : !(brand && rootDomain(link.host).split('.')[0] === brand);
     if (ip || shortener || (asksForAction && offSender)) {
       out.push({ kind: 'risky-link', weight: 2, evidence: `Link to ${link.host} is not a known address for this sender.` });
       break;
