@@ -30,7 +30,13 @@ function facts(m: InboxMessage, d: Decision, p: Profile): string {
   ].join('\n');
 }
 
-function system(d: Decision, p: Profile): string {
+/** What happened to the message, said the same way the template alert says it. */
+function outcome(m: InboxMessage, d: Decision, p: Profile): string {
+  if (d.verdict === 'genuine') return 'kept';
+  return m.channel === 'email' ? 'moved out of the inbox' : `flagged (a ${m.channel} message stays on ${p.personName}'s phone, so it is not hidden there)`;
+}
+
+export function system(m: InboxMessage, d: Decision, p: Profile): string {
   const language = p.language === 'hi' ? 'simple Hindi in Devanagari script' : 'simple English';
   return [
     'Return JSON with two fields.',
@@ -40,7 +46,7 @@ function system(d: Decision, p: Profile): string {
     `Tell them not to open links, share any OTP or PIN, or send money, and, if unsure, to call ${p.contactName} on the number already saved (never a number from the message). End with the line "${p.language === 'hi' ? '— आपका रखवाला, TheWatcher' : '— TheWatcher'}".`,
     'If it pretends to be family on a new number or tells an accident story, tell them not to panic and to call that person themselves on the number they already have. If it promises a prize, say that a real prize never asks for money first.',
     `"alert": a calm alert in English to ${p.contactName}, the trusted contact of ${p.personName}.`,
-    `At most 4 short lines: what arrived and from whom, the warning signs it showed, and that it was ${d.verdict === 'genuine' ? 'kept' : 'set aside'}, a note was left for ${p.personName} and nothing was sent to the sender.`,
+    `At most 4 short lines: what arrived and from whom, the warning signs it showed, and that it was ${outcome(m, d, p)}, a note for ${p.personName} is on the TheWatcher dashboard, and nothing was sent to the sender.`,
     'Do not invent details.',
   ].filter(Boolean).join(' ');
 }
@@ -59,7 +65,7 @@ export function geminiWriter(cfg: GeminiConfig): Writer {
   const words = (m: InboxMessage, d: Decision, p: Profile): Promise<Words> => {
     let w = written.get(m.id);
     if (!w) {
-      w = generateJson<Words>(cfg, `words:${m.id}`, system(d, p), facts(m, d, p), SCHEMA);
+      w = generateJson<Words>(cfg, `words:${m.id}`, system(m, d, p), facts(m, d, p), SCHEMA);
       written.set(m.id, w);
       w.catch(() => written.delete(m.id));
     }

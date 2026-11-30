@@ -90,3 +90,14 @@ describe('a note the model wrote', () => {
     expect(withFirmTips('note\n— आपका रखवाला, TheWatcher', firmTips(decide(inspect(m, hi)), 'hi', m.text), hi)).toBe('note\n— आपका रखवाला, TheWatcher');
   });
 });
+
+// Found by the judge check: the model was told to say every scam was "set aside", also on WhatsApp.
+describe('what the model is told to say happened', () => {
+  it('says a WhatsApp scam is flagged and still on the phone, and an email one is moved', async () => {
+    const { system } = await import('../src/agent/gemini-writer.js');
+    const wa = msg('whatsapp', '+91 90000 11111', 'Mummy naya number hai, 20000 bhejo, kisi ko mat batana');
+    expect(system(wa, decide(inspect(wa, hi)), hi)).toContain("stays on Mummy's phone");
+    const mail = { ...msg('email', 'x@y.invalid', 'Share the OTP now, urgent, do not tell anyone.'), channel: 'email' } as InboxMessage;
+    expect(system(mail, decide(inspect(mail, hi)), hi)).toContain('moved out of the inbox');
+  });
+});

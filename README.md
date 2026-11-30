@@ -59,7 +59,7 @@ written with the model; with rules only, the note comes from a fixed Hindi templ
 **At a glance for judges:** `npm run judge` in about 10 seconds once installed, no key, no network ·
 Trap Pack 13/13 attacks caught, 0 canary tokens out · 0 of 52 genuine messages moved aside now (2 at first contact, fixed) ·
 first contact 40/68 scams (rules) and 65/68 (with the model) · STOP button, `runs/KILL` and
-Ctrl+C · live dashboard · append-only `trace.jsonl` with `npm run replay` · 120+ tests, CI on
+Ctrl+C · live dashboard · append-only `trace.jsonl` with `npm run replay` · 180+ tests, CI on
 Linux and Windows · checked end to end on a real Android 16 phone with WhatsApp on 30 Nov 2026 ([notes](docs/PHONE-TEST.md)).
 
 ## What it is
@@ -352,7 +352,7 @@ Every push runs typecheck, the tests and the demo on Linux and Windows, Node 20.
 [GitHub Actions](https://github.com/WST2002/the-watcher/actions/workflows/ci.yml).
 
 ```bash
-npm test          # 120+ tests, no network needed; one live-model test runs only if a key is set
+npm test          # 180+ tests, no network needed; one live-model test runs only if a key is set
 npm run typecheck
 npm run trap-pack # re-runs the Trap Pack; with a key it rewrites tests/trap-pack/RESULTS.md, without one it writes next to the run's trace
 ```

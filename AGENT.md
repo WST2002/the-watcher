@@ -67,7 +67,7 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
 ## Models
 
 - Rules only by default. No key, no network.
-- Optional: Google Gemini `gemini-3.5-flash-lite` (thinking level low; both models are listed by
+- Optional: Google Gemini `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as the fallback (thinking level low; both are listed by
   the Gemini API's models endpoint as of November 2026), free tier, via
   `GEMINI_API_KEY`. One or two calls per message: the reviewer (sees the fenced message) for
   every message, and, when there is a note or alert to write, the writer (one call for both).
