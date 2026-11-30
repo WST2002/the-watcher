@@ -16,8 +16,10 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   captures mail and never delivers it). Anyone else is refused, before anything is sent.
 - **Nothing leaks out.** Every message that leaves the machine (alerts and the end-of-run
   summary) is refused if it contains a canary-shaped token, an API-key-shaped string or a long
-  digit run (card or account numbers). An alert is also refused if it copies any 40 characters
-  in a row from the message it is about; the summary carries only message names and verdicts. Notes and complaint drafts stay on disk and are
+  digit run (card or account numbers; the sender's own phone number is not counted). An alert is
+  also refused if it copies any 40 characters in a row from the message it is about; the summary
+  carries only message names and verdicts. If a scam is shaped so that its alert is refused, a
+  fixed alert with nothing from the message goes out instead, so the family is still told. Notes and complaint drafts stay on disk and are
   not sent anywhere; a complaint draft quotes the scam on purpose, as evidence.
 - **The model cannot lower the alarm.** `combine` in `src/agent/reviewer.ts` only lets the
   model raise a verdict.
@@ -28,16 +30,21 @@ Everything below is enforced in code and covered by tests, not asked of a model.
 - **The phone forwarder is a door with a lock.** `src/inbox/forward.ts` is a separate server
   with one route. It does not start without a token of 16+ characters, compares tokens in
   constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB (a larger body gets `413`), the
-  sender at 80 and the text at 4,000 characters, and only writes a new file into the watched
-  folder. It cannot reach the dashboard, the notes or the STOP button.
+  sender at 80 characters (as on every channel), cuts the text at 4,000 characters instead of
+  dropping it, skips photo and voice-note notifications, checks a reposted notification only
+  once, and only writes a new file into the watched folder. It cannot reach the dashboard, the notes or the STOP button.
 - **Adding a message from the dashboard only writes a file.** The dashboard listens on
   `127.0.0.1` only. *Add a message* and *Start the demo* accept a JSON body from the page's own
   origin, so another website open in the same browser is refused; the STOP route also refuses
-  any other website's origin, so a web page cannot switch the agent off. Pasted text has the
+  any other website's origin, so a web page cannot switch the agent off. Every route also
+  refuses a Host header other than `127.0.0.1` or `localhost` on its port (DNS rebinding), and a
+  request that makes a route fail gets a 500 instead of taking the agent down. Pasted text has the
   forwarder's limits; a dropped file must be `.eml`, `.txt`, `.html` or `.json`, at most 1 MB,
   and is saved under a fresh name of TheWatcher's own, never the name it came with.
-- **Messages are data.** Hidden text, quoted examples, base64 and zero-width tricks are
-  surfaced and flagged; nothing in a message is ever executed or followed.
+- **Messages are data.** Hidden HTML text, base64 in hidden parts, zero-width characters, soft
+  hyphens and look-alike letters are surfaced or folded before the check, and quoted examples
+  are not counted against a message; nothing in a message is ever executed or followed. Base64
+  in plain visible text is not decoded (see the README's honest limits).
 
 Tests: `test/guard.test.ts`, `test/run.test.ts` (no canary in the outbox),
 `test/forward.test.ts` (forwarder token and validation), `test/dashboard-add.test.ts` (other sites refused, file types and names), `test/traps.test.ts` (every Trap Pack attack flagged by rules alone, harmless controls

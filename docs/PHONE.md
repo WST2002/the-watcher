@@ -20,9 +20,13 @@ curl -X POST http://<laptop-ip>:4318/forward \
 Each message becomes a file in the watched folder and gets exactly the same checks, note,
 alert and quarantine as everything else. No token (16+ characters) means the forwarder does
 not start, a wrong token gets `401`, only `sms`, `whatsapp` and `instagram` are accepted, and
-the sender (80) and text (4,000) are capped. The dashboard and its STOP button stay on
+the sender is cut at 80 characters and the text at 4,000 (cut, not refused); photo, voice-note
+and sticker notifications are skipped because they have no text. The dashboard and its STOP button stay on
 `127.0.0.1` either way. With `--forward` TheWatcher starts checking at once, without the
-dashboard tour, so nothing waits for someone to press a button.
+dashboard tour, so nothing waits for someone to press a button. It prints the address the
+phone should use (for example `http://192.168.1.7:4318/forward`); other ports with
+`--port` and `--forward-port`. A restart does not check old messages again: the folder keeps a
+`.watcher-checked` list.
 
 On Windows, allow Node.js through the firewall for **private** networks when it asks, and run
 the `curl` line from Git Bash (or use `curl.exe` and type the token in place of

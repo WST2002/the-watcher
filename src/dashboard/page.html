@@ -323,6 +323,7 @@
   const CHIP = { scam: '🛑 scam', suspicious: '⚠️ suspicious', genuine: '✅ genuine' };
   const TOOL = { quarantine: 'moved aside', 'write-note': 'note left', 'alert-contact': 'trusted contact alerted', 'draft-complaint': 'complaint drafted', keep: 'kept in inbox' };
   const KINDS = [['note', 'Note for the protected person'], ['alert', 'Alert to the trusted contact'], ['complaint', 'Complaint draft (not filed)']];
+  const WROTE = { note: 'write-note', alert: 'alert-contact', complaint: 'draft-complaint' };
 
   function mood(state, text, ms) {
     $('protemon').dataset.state = state;
@@ -341,7 +342,9 @@
   async function showWritten(id, el) {
     const box = el.querySelector('.written');
     if (!box.hidden) { box.hidden = true; return; }
-    const parts = await Promise.all(KINDS.map(async ([kind, label]) => {
+    // Only ask for what this message actually got, so the server is never asked for a file that does not exist.
+    const wrote = (el.dataset.wrote ?? '').split(' ');
+    const parts = await Promise.all(KINDS.filter(([kind]) => wrote.includes(WROTE[kind])).map(async ([kind, label]) => {
       const res = await fetch(`/artifact?run=${encodeURIComponent(run)}&kind=${kind}&id=${encodeURIComponent(id)}`);
       return res.ok ? `<h3>${label}</h3><pre>${esc(await res.text())}</pre>` : '';
     }));
@@ -387,7 +390,8 @@
     // Nothing is listening any more, so adding a message would only fail.
     for (const id of ['add-channel', 'add-sender', 'add-text', 'add-go']) $(id).disabled = true;
     $('drop').classList.add('off');
-    $('drop').textContent = 'TheWatcher has stopped. Start it again to add messages.';
+    $('drop').textContent = text.startsWith('Stopped') ? 'TheWatcher has stopped. To start it again, delete runs/KILL and run npm run watch.' : 'This run has finished. Run npm run watch to check new messages.';
+    $('add-msg').textContent = '';
   }
 
   /** One friendly line per event, with the raw step underneath for the audit trail. */
@@ -472,7 +476,11 @@
       else if (v === 'suspicious') mood('alert', r.kept ? `Something feels off about <b>${name}</b>. Leaving a note to double-check.` : `<b>Suspicious</b> message from ${name}. Moving it aside to be safe.`, 3000);
       else mood('safe', `<b>${name}</b> looks genuine. Leaving it where it is.`, 2200);
     }
-    if (e.type === 'action' && ['write-note', 'alert-contact', 'draft-complaint'].includes(e.tool)) card(e.message).querySelector('.open').hidden = false;
+    if (e.type === 'action' && ['write-note', 'alert-contact', 'draft-complaint'].includes(e.tool)) {
+      const el = card(e.message);
+      el.dataset.wrote = `${el.dataset.wrote ?? ''} ${e.tool}`;
+      el.querySelector('.open').hidden = false;
+    }
     if (e.type === 'action' || e.type === 'blocked') {
       const span = document.createElement('span');
       span.textContent = e.type === 'blocked' ? `blocked: ${e.tool}` : TOOL[e.tool] || e.tool;

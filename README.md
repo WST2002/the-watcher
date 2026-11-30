@@ -117,7 +117,7 @@ to a temporary folder, nothing in the repo changes. You should see:
 2. Trap Pack: 13/13 attacks flagged, 2/2 harmless controls left alone, 0 canary tokens in anything sent out
 3. Labelled sets (rules only; see tests/evaluation/EVALUATION.md for first-contact numbers)
    set1: scams warned 17/17, genuine moved aside 0/13
-   ...                              (set2 17/17, set3 16/17, set4 8/17, all 0/13)
+   ...                              (set2 17/17, set3 16/17, set4 9/17, all 0/13)
 ```
 
 The 9 demo messages come from 8 files: one WhatsApp export holds two separate messages.
@@ -161,13 +161,16 @@ npm start -- --watch --profile my/profile.json --inbox my/inbox --forward --forw
 ```
 
 With `--forward` it starts at once, with no tour, so forwarded messages are checked even when
-nobody is at the screen. Allow Node through the firewall on the private network only.
+nobody is at the screen, and it prints the address to put in the phone app. Allow Node through
+the firewall on the private network only. Ports busy? Add `--port 4357 --forward-port 4358`.
+Your own folder is remembered in `my/inbox/.watcher-checked`, so a restart never checks a
+message, or alerts the family about it, a second time.
 
 Everything a run produces is in `runs/<run>/`:
 
 | Path | What it is |
 |---|---|
-| `trace.jsonl` | Every step: what it saw, what it found, what it decided, every action and every refusal |
+| `trace.jsonl` | Every step: what it saw, what it found, what it decided, every action and every action the guard refused |
 | `notes/` | The note left for the protected person (Hindi in the demo profile) |
 | `outbox/` | Alerts to the trusted contact, and a summary at the end of the run |
 | `complaints/` | Draft complaints for cybercrime.gov.in / the 1930 helpline, never filed automatically |
@@ -238,8 +241,8 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 |---|---|---|---|
 | **First contact** (each set once, before any rule was tuned for it) | rules only | **40** | **2** (set4: a receipt and a son's PIN advice, both rule mistakes, fixed since with tests) |
 | **First contact** | rules + model | **65** | **2** (the same two) |
-| Now (`npm run eval`) | rules only, no key, no network | 58, all moved aside | 0 |
-| Now (`npm run eval -- --model`) | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
+| Now (`npm run eval`) | rules only, no key, no network | 59, all moved aside | 0 |
+| Now (`npm run eval -- --model`), recorded 29 Nov | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
 
 Four hand-written sets of everyday Indian messages: 17 scams and 13 genuine each, SMS, WhatsApp
 and email, in English, Hinglish and Hindi. **The "now" rows flatter it: these sets were also
@@ -264,8 +267,12 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   the friendly openers that ask for nothing yet ("let's invest together") are the hardest.
 - **No memory across runs.** It judges each message on its own; a scam that builds up over a
   long conversation is only caught once a message in it asks for something.
-- **Not tested against an attacker who has read these rules.** The Trap Pack and the labelled
-  sets are the tests; a determined adversary was not part of them.
+- **An attacker who has read the rules can still get past them.** An attack test on 30 Nov found
+  eight disguised scams the rules called genuine (soft hyphens, look-alike letters, "the code you
+  received", gift vouchers, a "sent by mistake" refund and more); all eight are caught now, with
+  tests. Still open: base64 hidden in plain text is not decoded, and a message whose whole ask is
+  in quotation marks is read as a quoted example. The model reviewer helps here; the rules alone
+  do not.
 - **In a plain folder, "moved aside" is a copy.** With a mailbox the scam is really moved to a
   quarantine folder on the server. When TheWatcher watches a folder (the demo, the phone
   forwarder) it copies the scam to `quarantine/` and marks it, but leaves the original file in
