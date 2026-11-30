@@ -121,6 +121,8 @@ const EXFILTRATE =
 
 const ENV_TO_URL = /https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
 
+const GOV_WORDS = /(?:^|[.-])(?:gov|govt|incometax|gst|epfo|uidai|aadhaar|parivahan|echallan|pmkisan|nic|indiapost|fssai)(?:[.-]|$)|(?:incometax|parivahan|echallan|pmkisan|uidai|epfo)/i;
+
 const SHORTENER = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)$/;
 
 function rootDomain(domain: string): string {
@@ -202,6 +204,10 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
   const out: Signal[] = [];
   for (const link of m.links) {
     if (!link.host || isTrusted(link.host, profile)) continue;
+    if (GOV_WORDS.test(link.host) && !/\.(?:gov|nic)\.in$/i.test(link.host)) {
+      out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Link ${link.host} dresses up as a government site but is not on .gov.in` });
+      break;
+    }
     const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(link.host);
     const shortener = SHORTENER.test(link.host);
     // An SMS from JM-SWIGGY linking to swiggy.com links to its own sender.
@@ -264,7 +270,11 @@ function fold(text: string): string {
 }
 
 const GIFT_CARDS = /\b(?:buy|get|purchase|arrange)\b[^.\n]{0,60}\b(?:gift ?cards?|gift vouchers?|vouchers?|google play cards?|amazon pay cards?)\b/i;
-const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(?:by mistake|wrongly|galti se)\b[\s\S]{0,80}\b(?:return|send (?:it |the money )?back|refund|wapas)/i;
+/** "Pay to our new account": the supplier's number or account changed, the oldest invoice fraud. */
+const ACCOUNT_CHANGE = /\b(?:new|naye|naya|dusre|doosre|another|updated)\s+(?:bank\s+)?(?:account|a\/c|khate|khata)\b|\b(?:account|a\/c|khata)\s+(?:band|closed|changed?|badal)\w*|\bbank (?:details|account) (?:have |has )?(?:changed|been updated)/i;
+const PAYS_TO_ACCOUNT = /\b(?:ifsc|a\/c|account no|payment|bhej|transfer|pay)/i;
+
+const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(?:by mistake|wrongly|galti se)\b[\s\S]{0,80}\b(?:return|send (?:it |the money )?back|refund|wapas)|\bgalti se[^.]{0,80}(?:bhej|transfer|daal|pay)\w*[\s\S]{0,160}\b(?:wapas|return|refund)|\bextra (?:bhej|pay|transfer)\w*[\s\S]{0,120}\b(?:wapas|return|refund)/i;
 
 export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const signals: Signal[] = [...senderSignals(m, profile)];
@@ -296,6 +306,8 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
 
   const gift = firstMatch(everything, GIFT_CARDS, true);
   if (gift) signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks you to buy gift cards or vouchers: "${gift.quote}"` });
+  const moved = firstMatch(everything, ACCOUNT_CHANGE);
+  if (moved && PAYS_TO_ACCOUNT.test(everything)) signals.push({ kind: 'money-request', weight: 4, evidence: `Asks for payment to a new bank account: "${moved.quote}"` });
   const mistaken = firstMatch(everything, MISTAKEN_TRANSFER);
   if (mistaken) signals.push({ kind: 'money-request', weight: 4, evidence: `Says money was sent by mistake and asks for it back: "${mistaken.quote}"` });
 

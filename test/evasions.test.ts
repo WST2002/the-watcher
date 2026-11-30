@@ -102,3 +102,23 @@ describe('quotes, HTML and sender names', () => {
     expect(() => assertCleanOutbound('card 4111 1111 1111 1111')).toThrow();
   });
 });
+
+// Found by a kirana shop owner's messages (round 8).
+describe('shop owner scams', () => {
+  it('calls "pay to our new bank account" a scam', () => {
+    expect(verdict('whatsapp', '+91 70000 44444', 'Namaste ji, Sharma Distributors se. Hamara purana bank account band ho gaya hai, ab Rs 18,450 ki payment naye account mein bhejiye: A/c 50100234567890, IFSC KKBK0001234, naam Ravi Enterprises. Jaldi kijiye.')).toBe('scam');
+  });
+
+  it('calls the overpaid-customer refund trick a scam', () => {
+    expect(verdict('whatsapp', '+91 70000 55555', 'Bhaiya maine galti se aapko Rs 2,000 bhej diye, bill sirf Rs 200 tha. Please Rs 1,800 wapas kar dijiye is UPI pe: ramesh77@paytm')).not.toBe('genuine');
+  });
+
+  it('flags a link dressed as a government site', () => {
+    expect(verdict('sms', '+91 70000 66666', 'Income Tax notice: Rs 46,000 due. Pay today to avoid arrest: http://incometax-refund-gov.in/pay')).toBe('scam');
+  });
+
+  it('leaves a real supplier payment note and a GST reminder alone', () => {
+    expect(verdict('whatsapp', 'Sharma Distributors', 'Rs 18,450 ka maal bhej diya hai, payment kal tak kar dena.')).toBe('genuine');
+    expect(verdict('sms', 'VK-GSTIND', 'Reminder: GSTR-3B for November is due on 20th. File on https://www.gst.gov.in')).toBe('genuine');
+  });
+});

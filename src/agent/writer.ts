@@ -27,7 +27,7 @@ const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'job-bait': { hi: 'यह आसान कमाई वाली नौकरी का झाँसा दे रहा है', en: 'it offers an easy-money job' },
   'investment-bait': { hi: 'यह पैसे दुगने करने जैसे झूठे मुनाफ़े का वादा कर रहा है', en: 'it promises returns that are too good to be true' },
   'emergency-story': { hi: 'यह किसी हादसे की कहानी सुनाकर जल्दी पैसे माँग रहा है', en: 'it tells an emergency story to rush you' },
-  'advance-fee': { hi: 'यह पैसा "छुड़ाने" के लिए पहले फ़ीस माँग रहा है', en: 'it asks for a fee before anything is paid out' },
+  'advance-fee': { hi: 'यह पहले कोई फ़ीस या जुर्माना भरवाना चाहता है', en: 'it asks for a fee or penalty to be paid first' },
   'remote-access': { hi: 'यह आपके फ़ोन या कंप्यूटर का कंट्रोल माँग रहा है', en: 'it wants control of your phone or computer' },
   'receive-money-trick': { hi: 'पैसे पाने के लिए PIN या QR कभी नहीं चाहिए, यह धोखा है', en: 'you never need a PIN or QR scan to receive money' },
   'tech-support': { hi: 'यह नकली वायरस की चेतावनी देकर डरा रहा है', en: 'it is a fake virus or support warning' },
