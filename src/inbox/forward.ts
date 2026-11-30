@@ -35,7 +35,18 @@ export function parseForwarded(body: unknown): Forwarded | string {
   if (!FORWARD_CHANNELS.includes(b.channel as Forwarded['channel'])) return `channel must be one of ${FORWARD_CHANNELS.join(', ')}`;
   if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 80) return 'sender must be 1-80 characters';
   if (typeof b.text !== 'string' || !b.text.trim() || b.text.length > 4000) return 'text must be 1-4000 characters';
-  return { channel: b.channel as Forwarded['channel'], sender: b.sender.replace(/[\r\n]+/g, ' ').trim(), text: b.text.trim() };
+  return { channel: b.channel as Forwarded['channel'], sender: cleanSender(b.sender), text: b.text.trim() };
+}
+
+/**
+ * Notification titles carry more than the sender: WhatsApp shows "Family (64 messages): Riya"
+ * for a group and "Riya (3 messages)" for a busy chat. Keep the person, and the group as context.
+ */
+export function cleanSender(title: string): string {
+  const flat = title.replace(/[\r\n]+/g, ' ').trim();
+  const group = /^(.+?)(?: \(\d+ messages?\))?: (.+)$/.exec(flat);
+  if (group) return `${group[2]!.trim()} (in ${group[1]!.trim()})`;
+  return flat.replace(/ \(\d+ messages?\)$/, '');
 }
 
 /** Writes one message into the watched folder in the plain-text shape the loader reads; returns the file name. */
@@ -73,6 +84,9 @@ function tokenMatches(header: string | undefined, token: string): boolean {
 
 export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; url: string }> {
   if (o.token.length < 16) throw new Error('WATCHER_FORWARD_TOKEN must be at least 16 characters: set a long random value in .env');
+  // Phones repost the same notification when a chat updates; check each message once.
+  const seen = new Map<string, number>();
+  const SAME_MS = 10 * 60_000;
   const server = createServer((req, res) => {
     const reply = (status: number, body: object) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     if (req.method !== 'POST' || req.url !== '/forward') return reply(404, { error: 'only POST /forward' });
@@ -89,6 +103,11 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
       if (body === undefined) return reply(400, { error: 'body is not JSON' });
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
+      const key = `${m.channel}\n${m.sender}\n${m.text}`;
+      const now = Date.now();
+      for (const [k, t] of seen) if (now - t > SAME_MS) seen.delete(k);
+      if (seen.has(key)) return reply(200, { duplicate: true });
+      seen.set(key, now);
       return reply(202, { queued: queueMessage(o.inboxDir, 'fwd', m) });
     });
   });

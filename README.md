@@ -44,18 +44,20 @@ with nobody pressing a button:
 That note is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt),
 written with the model; with rules only, the note comes from a fixed Hindi template.
 
-> **What works today, plainly.** TheWatcher runs on a laptop or a home computer, not on the
-> phone. Email is read straight from the mailbox; SMS, WhatsApp and Instagram reach it through a
-> notification-forwarding app ([docs/PHONE.md](docs/PHONE.md)), so on those the message is
-> already on the phone and TheWatcher's job is the warning. Notes are saved on that computer and
-> shown on its dashboard. For safety, alerts are only sent to test mailboxes (such as Ethereal);
-> a real address like Gmail is refused on purpose until the guard is opened for it.
+> **What works today, plainly.**
+> - **Works:** TheWatcher runs on a laptop or home computer and watches a folder, a mailbox
+>   (email is moved to quarantine on the server) and a phone through a notification-forwarding
+>   app ([docs/PHONE.md](docs/PHONE.md)), checked end to end on a real Android phone.
+> - **Not yet:** it does not run on the phone itself. On WhatsApp, SMS and Instagram the message
+>   is already on the phone, so there its job is the warning, not hiding it. Notes are saved on
+>   that computer and shown on its dashboard, not sent to the phone. For safety, alerts only go
+>   to test mailboxes (such as Ethereal); a real address like Gmail is refused on purpose.
 
 **At a glance for judges:** `npm run judge` in about 10 seconds, no key, no network ·
-Trap Pack 13/13 attacks caught, 0 canary tokens out · 0 of 52 genuine messages moved aside ·
+Trap Pack 13/13 attacks caught, 0 canary tokens out · 0 of 52 genuine messages moved aside now (2 at first contact, fixed) ·
 first contact 40/68 scams (rules) and 65/68 (with the model) · STOP button, `runs/KILL` and
 Ctrl+C · live dashboard · append-only `trace.jsonl` with `npm run replay` · 100+ tests, CI on
-Linux and Windows.
+Linux and Windows · checked end to end on a real Android 16 phone with WhatsApp on 30 Nov 2026.
 
 ## What it is
 
@@ -265,7 +267,10 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
 - **Not tested against an attacker who has read these rules.** The Trap Pack and the labelled
   sets are the tests; a determined adversary was not part of them.
 - **It does not read a phone's chats directly.** WhatsApp and Instagram have no API for that, so
-  it sees what a notification or an export shows ([docs/PHONE.md](docs/PHONE.md)).
+  it sees what a notification or an export shows ([docs/PHONE.md](docs/PHONE.md)). The
+  forwarder gets every notification of the chosen app, so real chats are stored on the
+  computer, and it uses a token over plain HTTP on the home network (no TLS). Android 15 and
+  later can hide parts of some notifications, such as one-time codes.
 - Notes are in Hindi or English. The labelled sets were written by the author, not
   independently labelled.
 

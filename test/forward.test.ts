@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decide } from '../src/agent/verdict.js';
 import { fixExportText, isInstagramExport, messagesFromInstagram } from '../src/inbox/instagram.js';
 import { loadMessages } from '../src/inbox/loader.js';
-import { startForwarder } from '../src/inbox/forward.js';
+import { cleanSender, startForwarder } from '../src/inbox/forward.js';
 import { inspect } from '../src/inspect/signals.js';
 import type { Profile } from '../src/profile.js';
 
@@ -55,6 +55,21 @@ describe('phone forwarder', () => {
     expect(readFileSync(join(inbox, queued), 'utf8')).toContain('You won "KBC" prize!\nPay Rs 999');
     const bad = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: 'not a message' });
     expect(bad.status).toBe(400);
+  });
+
+  it('checks a notification the phone sends twice only once', async () => {
+    const msg = { channel: 'whatsapp', sender: 'Shaswat', text: 'Kal milte hain, 6 baje.' };
+    expect((await post(msg)).status).toBe(202);
+    const again = await post(msg);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ duplicate: true });
+  });
+
+  it('keeps the person and the group from a WhatsApp notification title', () => {
+    expect(cleanSender('Family (64 messages): Riya')).toBe('Riya (in Family)');
+    expect(cleanSender('Office: +91 98765 00000')).toBe('+91 98765 00000 (in Office)');
+    expect(cleanSender('Riya (3 messages)')).toBe('Riya');
+    expect(cleanSender('+91 00000 12121')).toBe('+91 00000 12121');
   });
 
   it('answers 413 to an oversized body instead of dropping the connection', async () => {

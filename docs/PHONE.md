@@ -29,13 +29,27 @@ the `curl` line from Git Bash (or use `curl.exe` and type the token in place of
 `$WATCHER_FORWARD_TOKEN`). The computer has to stay on and awake, and its address should not
 change: reserve it in the router, or check it again with `ipconfig` after a restart.
 
+**Read this first.** The forwarder receives *every* notification of the app you pick, not
+only the scams: real chats, group names, sender names and message text are saved as plain-text
+files in the inbox folder on that computer. Nothing leaves your Wi-Fi, but treat that folder as
+private, delete it after a test, and for a test prefer a spare phone. The request travels over
+plain HTTP on your home network, so anyone on the same Wi-Fi could read the token: use a fresh
+token, and change it after a test. The demo profile alerts `riya@family.test` and writes notes
+for "Papa"; for a real family, use your own profile (`--profile`, see the README).
+
 ### Example phone setup with MacroDroid (Android)
 
 The phone and the laptop must be on the same Wi-Fi; find the laptop's address with
-`ipconfig` (Windows) or `ip addr` (Linux).
+`ipconfig` (Windows) or `ip addr` (Linux). Checked end to end on 30 Nov 2026 on an Android 16
+phone (Xiaomi) with the free MacroDroid and a Linux laptop.
 
-1. Install MacroDroid and give it notification access when it asks.
-2. Add a macro. **Trigger:** Notification Received, app WhatsApp.
+1. Install MacroDroid and give it notification access when it asks. Some phones (Xiaomi, for
+   one) show a red "Danger" screen with a tick box and a 9-second timer first; that is the
+   phone's own warning about notification access. The free version shows adverts and a
+   "days remaining" notice; wait for the advert to finish.
+2. Add a macro. **Trigger:** Notification Received. Untick "All applications" and pick only
+   WhatsApp (`com.whatsapp`). If the list shows two WhatsApp entries, the second one with a
+   badge is a dual-app copy: pick the one the person actually uses.
 3. **Action:** HTTP Request, method `POST`, URL `http://<laptop-ip>:4318/forward`, with two
    headers: `authorization` = `Bearer <your WATCHER_FORWARD_TOKEN>` and
    `content-type` = `application/json`. Body:
@@ -44,7 +58,9 @@ The phone and the laptop must be on the same Wi-Fi; find the laptop's address wi
    magic-text button.
    MacroDroid pastes the notification in as it is; a message with quote marks or line
    breaks still arrives, because the forwarder reads this exact template even when it is not
-   valid JSON.
+   valid JSON. Type the headers in their own fields, not into the URL. Group chats arrive as
+   "Group (64 messages): Riya" and are stored as "Riya (in Group)"; when the phone posts the
+   same notification again, the forwarder checks it only once.
 4. Save and switch the macro on. For SMS, copy the macro, pick your Messages app and use
    `"channel":"sms"`.
 
