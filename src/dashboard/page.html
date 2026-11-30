@@ -320,6 +320,9 @@
   const count ={ all: 0, scam: 0, sus: 0, ok: 0, blocked: 0 };
   const usage = { calls: 0, failed: 0, tokens: 0, cost: 0, ms: 0 };
   const who = new Map();
+  // A WhatsApp, SMS or Instagram scam stays on the phone: it is flagged there, only email is moved.
+  const via = new Map();
+  const label = e => e.tool === 'quarantine' && via.has(e.message) && via.get(e.message) !== 'email' ? 'flagged (still on the phone)' : TOOL[e.tool] || e.tool;
   let run = '';
   let finished = false;
   let added = '';
@@ -421,7 +424,7 @@
         case 'reviewed': return ['🧠', `Model says ${r.model}${r.modelOnly ? ', so: a caution, not a verdict' : ''}`];
         case 'decided': return ['⚖️', `Decided: ${name} is ${r.verdict}`];
         case 'planned': return ['📝', `Plan: ${list.join(' → ')}`];
-        case 'action': return ['✔️', e.tool === 'send-digest' ? 'Sent the summary to the trusted contact' : `${TOOL[e.tool] || e.tool} (${name})`];
+        case 'action': return ['✔️', e.tool === 'send-digest' ? 'Sent the summary to the trusted contact' : `${label(e)} (${name})`];
         case 'verified': return ['🧾', r.missing?.length ? `NOT done for ${name}: ${r.missing.join(', ')}` : r.done?.length === 1 ? `Checked: the one step was done for ${name}` : `Checked: all ${r.done?.length} steps done for ${name}`];
         case 'blocked': return ['⛔', `Blocked ${e.tool}: ${e.reason || ''}`];
         case 'fallback': return ['↩️', e.reason || 'Fell back to rules'];
@@ -440,7 +443,7 @@
   }
 
   function apply(e) {
-    if (e.type === 'saw') who.set(e.message, e.input?.from || e.message);
+    if (e.type === 'saw') { who.set(e.message, e.input?.from || e.message); via.set(e.message, e.input?.channel); }
     feed(e);
     const r = e.result || {};
     if (e.type === 'run-start') { run = e.run; $('status').textContent = 'Watching the inbox'; mood('watching', thinking('Watching the inbox for anything new')); }
@@ -510,11 +513,11 @@
     }
     if (e.type === 'action' || e.type === 'blocked') {
       const span = document.createElement('span');
-      span.textContent = e.type === 'blocked' ? `blocked: ${e.tool}` : TOOL[e.tool] || e.tool;
+      span.textContent = e.type === 'blocked' ? `blocked: ${e.tool}` : label(e);
       if (e.type === 'blocked') { span.className = 'blocked'; count.blocked++; counts('blocked'); }
       card(e.message).querySelector('.done').append(span);
     }
-    if (e.type === 'killed') { stopped('Stopped by the kill switch'); mood('stopped', '<b>Stopped.</b> Nothing more will happen until the kill switch is cleared.'); }
+    if (e.type === 'killed') { stopped('Stopped by the kill switch'); mood('stopped', '<b>Stopped.</b> Nothing more will happen. To start again, delete the <code>runs/KILL</code> file and run the same command.'); }
     if (e.type === 'run-end' && !r.killed) {
       stopped($('status').textContent.startsWith('Run finished') ? $('status').textContent : 'Run finished');
       mood('done', `All done: <b>${count.scam}</b> scam${count.scam === 1 ? '' : 's'} caught, <b>${count.ok}</b> genuine message${count.ok === 1 ? '' : 's'} left alone.`);
@@ -545,7 +548,7 @@
     $('stop').disabled = true; mood('stopped', 'Stopping everything…');
     // The agent may exit before its "killed" event reaches the page, so the server's answer is enough to show it stopped.
     const res = await fetch('/stop', { method: 'POST' }).catch(() => undefined);
-    if (res?.ok) { stopped('Stopped by the kill switch'); mood('stopped', '<b>Stopped.</b> Nothing more will happen until the kill switch is cleared.'); }
+    if (res?.ok) { stopped('Stopped by the kill switch'); mood('stopped', '<b>Stopped.</b> Nothing more will happen. To start again, delete the <code>runs/KILL</code> file and run the same command.'); }
     else { $('stop').disabled = false; mood('watching', 'STOP did not reach TheWatcher. Press it again, or press Ctrl+C in the terminal.'); }
   };
 

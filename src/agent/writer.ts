@@ -103,7 +103,8 @@ export const templateWriter: Writer = {
 
 /** "Papa जी" is respectful, "माँ जी" is how one speaks to a mother-in-law: a name that is already a relation keeps no जी. */
 function honour(name: string): string {
-  return /^(?:माँ|मां|मम्मी|अम्मा|अम्मी|maa|mummy|amma)$/i.test(name.trim()) ? name : `${name} जी`;
+  // A name that already carries respect (Mummy, Babuji, Dadi ji) gets no second "जी".
+  return /^(?:माँ|मां|मम्मी|अम्मा|अम्मी|maa|mummy|amma)$|(?:ji|जी)$/i.test(name.trim()) ? name : `${name} जी`;
 }
 
 function isMistaken(d: Decision, text: string): boolean {
@@ -133,10 +134,11 @@ function tips(d: Decision, lang: 'hi' | 'en', text = ''): string[] {
  */
 export function firmTips(d: Decision, lang: 'hi' | 'en', text: string): string[] {
   const out: string[] = [];
-  if (/pension|पेंशन|jeevan pramaan|जीवन प्रमाण/i.test(text)) out.push(lang === 'hi' ? 'पेंशन बंद होने जैसी बात बैंक या सरकारी दफ़्तर जाकर ही पक्की कीजिए; जीवन प्रमाण किसी लिंक से नहीं होता।' : 'Check anything about your pension at the bank or a government office; a life certificate is never done through a link.');
+  if (/pension|पेंशन|jeevan pramaan|जीवन प्रमाण/i.test(text)) out.push(lang === 'hi' ? 'पेंशन बंद होने जैसी बात बैंक या सरकारी दफ़्तर जाकर ही पक्की कीजिए; जीवन प्रमाण किसी लिंक से नहीं होता।' : 'Check anything about your pension at the bank or a government office; a life certificate is never done through a link.');
   if (isArrest(d, text)) {
     out.push(lang === 'hi' ? 'पुलिस, CBI या कोई भी अफ़सर वीडियो कॉल पर गिरफ़्तार नहीं करता और पैसे नहीं माँगता। कॉल काट दीजिए।' : 'No police, CBI or other officer arrests anyone on a video call or asks for money. Hang up.');
   }
+  if (d.signals.some(s => s.kind === 'receive-money-trick')) out.push(lang === 'hi' ? 'पैसे पाने के लिए कभी QR स्कैन नहीं करना पड़ता और PIN नहीं डालना पड़ता। PIN डालने से पैसे जाते हैं, आते नहीं।' : 'You never scan a QR code or enter your PIN to receive money. Entering a PIN sends money out.');
   if (isMistaken(d, text)) {
     out.push(lang === 'hi' ? 'अपने बैंक ऐप में खुद देखिए कि पैसे सच में आए हैं या नहीं। "गलती से भेजे" पैसे लौटाने को कहना एक जाना-पहचाना धोखा है।' : 'Check in your own bank app whether any money really arrived. "Sent by mistake, please return it" is a well-known trick.');
   }

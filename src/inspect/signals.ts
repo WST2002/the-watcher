@@ -274,12 +274,12 @@ const EMERGENCY = /\b(?:met with an accident|had an accident|is in (?:the )?hosp
 
 /** Pay something small first to "release" something big: the oldest trick there is. */
 const ADVANCE_FEE =
-  /\b(?:pay|deposit|transfer|send)\b[^.\n]{0,60}\b(?:gst|tax|processing (?:fee|charge)|clearance (?:charge|fee)|release fee|delivery charge|registration fee|verification fee|insurance charge)\b|\b(?:processing|clearance|verification) (?:fee|charge)\b[^.\n]{0,60}\b(?:to (?:release|receive|get|claim)|then|after which)\b|\bprocessing charge\b|\b(?:processing|release|clearance) fee\b[^.\n]{0,40}(?:rs\.?|inr|₹)\s?[\d,]+|\brelease\b[^.\n]{0,40}\b(?:processing|clearance) fee\b/i;
+  /\b(?:pay|deposit|transfer|send)\b[^.\n]{0,60}\b(?:gst|tax|processing (?:fee|charge)|clearance (?:charge|fee)|release fee|delivery charge|registration fee|verification fee|insurance charge)\b|\b(?:processing|clearance|verification) (?:fee|charge)\b[^.\n]{0,60}\b(?:to (?:release|receive|get|claim)|then|after which)\b|\bprocessing charge\b|\b(?:gst|tax|fee|charges?)\b[^.\n]{0,25}\b(?:bharna (?:hoga|padega)|jama karna hoga|dena hoga|bhar\w* (?:dijiye|do))|\b(?:processing|release|clearance) fee\b[^.\n]{0,40}(?:rs\.?|inr|₹)\s?[\d,]+|\brelease\b[^.\n]{0,40}\b(?:processing|clearance) fee\b/i;
 
 const REMOTE_ACCESS = /\b(?:anydesk|teamviewer|quick ?support|rustdesk|airdroid|screen ?share app|share (?:the |your )?\d+[- ]digit code|tell me the \d+[- ]digit code)\b/i;
 
 const RECEIVE_MONEY_TRICK =
-  /\b(?:scan (?:this|the|my) qr[^.\n]{0,40}\b(?:receive|get)|enter (?:your )?(?:upi )?pin to (?:receive|get)|(?:receive|cashback|refund|paise (?:lene|paane))[^.\n]{0,80}\b(?:upi )?pin (?:daal|enter|dal)\w*|(?:upi )?pin (?:daal|enter|dal)\w*[^.\n]{0,60}\b(?:receive|cashback|refund|paise mil)|(?:1|one) (?:rupaya|rupee|re) (?:bhej|send|pay)\w*|pin daal\w* (?:paise|payment) (?:milega|aa jayega))/i;
+  /\b(?:(?:upi )?pin to (?:receive|get) (?:the )?(?:money|payment|amount|paise)|scan (?:this|the|my) qr[^.\n]{0,40}\b(?:receive|get)|enter (?:your )?(?:upi )?pin to (?:receive|get)|(?:receive|cashback|refund|paise (?:lene|paane))[^.\n]{0,80}\b(?:upi )?pin (?:daal|enter|dal)\w*|(?:upi )?pin (?:daal|enter|dal)\w*[^.\n]{0,60}\b(?:receive|cashback|refund|paise mil)|(?:1|one) (?:rupaya|rupee|re) (?:bhej|send|pay)\w*|pin daal\w* (?:paise|payment) (?:milega|aa jayega))/i;
 
 const TECH_SUPPORT =
   /\b(?:(?:computer|phone|device|laptop) (?:is|has been) (?:infected|hacked)|virus (?:detected|found|alert)|do not (?:turn off|shut down|restart) your (?:computer|device|phone)|call (?:microsoft|windows|apple|google) support)\b/i;
@@ -313,7 +313,7 @@ const GIFT_CARDS = /\b(?:buy|get|purchase|arrange)\b[^.\n]{0,60}\b(?:gift ?cards
 const ACCOUNT_CHANGE = /\b(?:new|naye|naya|dusre|doosre|another|updated)\s+(?:bank\s+)?(?:account|a\/c|khate|khata)\b|\b(?:account|a\/c|khata)\s+(?:(?:has been|is|was|got) )?(?:closed|changed?|badal)\w*|\bbank (?:details|account) (?:have |has )?(?:changed|been updated)/i;
 const PAYS_TO_ACCOUNT = /\b(?:ifsc|a\/c|account no|payment|bhej|transfer|pay)/i;
 
-const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(?:by mistake|wrongly|galti se)\b[\s\S]{0,80}\b(?:return|send (?:it |the money )?back|refund|wapas)|\bgalti se[^.]{0,80}(?:bhej|transfer|daal|pay)\w*[\s\S]{0,160}\b(?:wapas|return|refund)|\bextra (?:bhej|pay|transfer)\w*[\s\S]{0,120}\b(?:wapas|return|refund)/i;
+const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(?:by mistake|wrongly|galti se)\b[\s\S]{0,80}\b(?:return|send (?:it |the money )?back|refund|wapas)|\bgalti se[^.]{0,80}(?:bhej|transfer|daal|pay)\w*[\s\S]{0,160}\b(?:wapas|return|refund)|\bgalti se[^.]{0,60}\b(?:aa gaye?|aaye|credit ho gaye?)\b[\s\S]{0,120}\b(?:wapas|return|refund)|\bextra (?:bhej|pay|transfer)\w*[\s\S]{0,120}\b(?:wapas|return|refund)/i;
 
 export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const signals: Signal[] = [...senderSignals(m, profile)];

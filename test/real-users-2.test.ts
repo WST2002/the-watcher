@@ -101,3 +101,31 @@ describe('what the model is told to say happened', () => {
     expect(system(mail, decide(inspect(mail, hi)), hi)).toContain('moved out of the inbox');
   });
 });
+
+// Found by the last real-user check (a son setting it up for his father in Delhi).
+describe('scams the last real-user check found', () => {
+  it.each([
+    ['a pension KYC app link', 'Namaste uncle, bank se bol raha hoon. Aapka KYC expire ho gaya hai, pension band ho jayegi. Ye "Pension KYC" app download karke apna detail bhar dijiye: http://bit.ly/pnsn-kyc'],
+    ['GST to release an insurance claim', 'Namaste ji, aapke bete ne mera number diya tha. Main Ravi, SBI Life se. Aapki purani policy ka Rs 3,20,000 claim ready hai, bas GST Rs 8,500 bharna hoga, kal tak'],
+    ['money that "came" by mistake', 'Uncle aapke account me galti se 5,000 aa gaye hain mere, please wapas bhej dijiye isi number pe GPay, bahut zaroori hai'],
+  ])('flags %s', (_why, text) => {
+    expect(verdict('whatsapp', '+91 81302 44719', text).verdict).not.toBe('genuine');
+  });
+
+  it('calls a Hinglish electricity cut-off a scam', () => {
+    expect(verdict('sms', '+91 70421 88310', 'Priya grahak, aapka bijli bill pichle mahine ka baaki hai. Aaj raat 9:30 baje aapki bijli kaat di jayegi. Turant Bijli adhikari Mr. Verma se sampark karein 9876012345').verdict).toBe('scam');
+  });
+
+  it('gives no pension advice for an email about "suspension", and no second जी', async () => {
+    const m = msg('email', 'alerts@hdfc-netbanking.invalid', 'Verify your NetBanking login today to avoid permanent suspension. Share the OTP you receive.');
+    const p = { ...hi, personName: 'Babuji' };
+    const note = await templateWriter.personNote(m, decide(inspect(m, p)), p);
+    expect(note).not.toContain('पेंशन');
+    expect(note).toMatch(/^Babuji, /);
+  });
+
+  it('tells the person a QR or PIN is never needed to receive money', async () => {
+    const m = msg('whatsapp', '+91 90000 55555', 'Sir I am Capt. Vikram Singh from Indian Army. Scan this QR and enter amount 12000 and your UPI PIN to receive money for the sofa.');
+    expect(await templateWriter.personNote(m, decide(inspect(m, hi)), hi)).toContain('पैसे पाने के लिए कभी QR स्कैन नहीं करना पड़ता');
+  });
+});
