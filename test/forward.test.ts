@@ -47,6 +47,20 @@ describe('phone forwarder', () => {
     expect(decide(inspect(m!, profile)).verdict).toBe('scam');
   });
 
+  it('takes a MacroDroid body whose message has quote marks and line breaks in it', async () => {
+    const raw = '{"channel":"whatsapp","sender":"Lucky Draw","text":"You won "KBC" prize!\nPay Rs 999 fee today, do not tell anyone."}';
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` }, body: raw });
+    expect(res.status).toBe(202);
+    const { queued } = (await res.json()) as { queued: string };
+    expect(readFileSync(join(inbox, queued), 'utf8')).toContain('You won "KBC" prize!\nPay Rs 999');
+    const bad = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: 'not a message' });
+    expect(bad.status).toBe(400);
+  });
+
+  it('answers 413 to an oversized body instead of dropping the connection', async () => {
+    expect((await post({ channel: 'sms', sender: 'x', text: 'a'.repeat(20_000) })).status).toBe(413);
+  });
+
   it('will not start with a short token', () => {
     expect(() => startForwarder({ port: 0, host: '127.0.0.1', token: 'short', inboxDir: inbox })).toThrow(/at least 16/);
   });

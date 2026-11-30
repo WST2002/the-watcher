@@ -60,7 +60,7 @@ const stop = new AbortController();
 process.on('SIGINT', () => stop.abort());
 const demo = resolve(inbox) === resolve('demo/inbox');
 const dashboard = values.watch
-  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'], inboxDir: resolve(inbox) }).catch((e: Error) => {
+  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'] && !values.forward, inboxDir: resolve(inbox) }).catch((e: Error) => {
       console.error(e.message);
       process.exit(1);
     })
@@ -91,7 +91,7 @@ function explain(t: TraceEvent): void {
   }
 }
 
-if (dashboard && demo && !values['skip-tour']) {
+if (dashboard && demo && !values['skip-tour'] && !values.forward) {
   console.log('Open the live view: a short tour explains the screen, then "Start the demo" checks the sample messages. (--skip-tour starts at once.)');
   await Promise.race([dashboard.started, new Promise(r => stop.signal.addEventListener('abort', r, { once: true }))]);
 }

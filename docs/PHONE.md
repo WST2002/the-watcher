@@ -10,7 +10,7 @@ notification to TheWatcher's forwarder, a small server with one route.
 
 ```bash
 # .env: WATCHER_FORWARD_TOKEN=<a long random value, the same one goes into the phone app>
-npm start -- --watch --forward --forward-host 0.0.0.0   # 0.0.0.0 only on a home network you trust
+npm start -- --watch --forward --forward-host 0.0.0.0 --inbox phone-inbox   # 0.0.0.0 only on a home network you trust
 
 curl -X POST http://<laptop-ip>:4318/forward \
   -H "authorization: Bearer $WATCHER_FORWARD_TOKEN" -H "content-type: application/json" \
@@ -21,7 +21,13 @@ Each message becomes a file in the watched folder and gets exactly the same chec
 alert and quarantine as everything else. No token (16+ characters) means the forwarder does
 not start, a wrong token gets `401`, only `sms`, `whatsapp` and `instagram` are accepted, and
 the sender (80) and text (4,000) are capped. The dashboard and its STOP button stay on
-`127.0.0.1` either way.
+`127.0.0.1` either way. With `--forward` TheWatcher starts checking at once, without the
+dashboard tour, so nothing waits for someone to press a button.
+
+On Windows, allow Node.js through the firewall for **private** networks when it asks, and run
+the `curl` line from Git Bash (or use `curl.exe` and type the token in place of
+`$WATCHER_FORWARD_TOKEN`). The computer has to stay on and awake, and its address should not
+change: reserve it in the router, or check it again with `ipconfig` after a restart.
 
 ### Example phone setup with MacroDroid (Android)
 
@@ -36,6 +42,9 @@ The phone and the laptop must be on the same Wi-Fi; find the laptop's address wi
    `{"channel":"whatsapp","sender":"[not_title]","text":"[notification]"}`, where
    `[not_title]` (who sent it) and `[notification]` (the message) are inserted with the
    magic-text button.
+   MacroDroid pastes the notification in as it is; a message with quote marks or line
+   breaks still arrives, because the forwarder reads this exact template even when it is not
+   valid JSON.
 4. Save and switch the macro on. For SMS, copy the macro, pick your Messages app and use
    `"channel":"sms"`.
 

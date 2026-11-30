@@ -51,6 +51,20 @@ export function queueMessage(inboxDir: string, prefix: string, m: { channel: str
   return `${stamp}.txt`;
 }
 
+/**
+ * Reads the body. Phone apps such as MacroDroid paste the notification into a JSON template
+ * without escaping it, so a message with a quote mark or a line break is not valid JSON; for the
+ * template's exact shape the fields are read as they stand instead of dropping the message.
+ */
+export function readForwardBody(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const t = /^\s*\{\s*"channel"\s*:\s*"(\w+)"\s*,\s*"sender"\s*:\s*"([^"\r\n]*)"\s*,\s*"text"\s*:\s*"([\s\S]*)"\s*\}\s*$/.exec(raw);
+    return t ? { channel: t[1], sender: t[2], text: t[3] } : undefined;
+  }
+}
+
 function tokenMatches(header: string | undefined, token: string): boolean {
   const given = Buffer.from((header ?? '').replace(/^Bearer\s+/i, ''));
   const want = Buffer.from(token);
@@ -67,16 +81,12 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > MAX_BODY) req.destroy();
-      else chunks.push(c);
+      if (size <= MAX_BODY) chunks.push(c);
     });
     req.on('end', () => {
-      let body: unknown;
-      try {
-        body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      } catch {
-        return reply(400, { error: 'body is not JSON' });
-      }
+      if (size > MAX_BODY) return reply(413, { error: `body over ${MAX_BODY} bytes` });
+      const body = readForwardBody(Buffer.concat(chunks).toString('utf8'));
+      if (body === undefined) return reply(400, { error: 'body is not JSON' });
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
       return reply(202, { queued: queueMessage(o.inboxDir, 'fwd', m) });

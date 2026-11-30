@@ -16,14 +16,14 @@ const SCHEMA = {
 };
 
 /**
- * The writer never sees the message itself, only the verdict and the reasons found,
- * so nothing a scammer wrote can steer what it says.
+ * The writer never sees the message itself, only the verdict and the reasons found. The one
+ * thing a scammer wrote that reaches it is the sender's name, cut to 80 characters.
  */
 function facts(m: InboxMessage, d: Decision, p: Profile): string {
   return [
     `Verdict: ${d.verdict}`,
     `Channel: ${m.channel}`,
-    `Sender as shown: ${m.from?.name ?? m.from?.address ?? 'unknown'}`,
+    `Sender as shown: ${(m.from?.name ?? m.from?.address ?? 'unknown').replace(/\s+/g, ' ').slice(0, 80)}`,
     `Warning signs: ${reasons(d, 'en').join('; ') || 'several'}`,
     `Protected person: ${p.personName}`,
     `Trusted contact: ${p.contactName}`,

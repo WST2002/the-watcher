@@ -46,7 +46,7 @@ export function assertCleanOutbound(text: string, message?: InboxMessage): void 
   if (!message) return;
   const source = `${message.text}\n${message.hiddenText}`.replace(/\s+/g, ' ');
   const flat = text.replace(/\s+/g, ' ');
-  for (let i = 0; i + 40 <= flat.length; i += 10) {
+  for (let i = 0; i + 40 <= flat.length; i++) {
     if (source.includes(flat.slice(i, i + 40))) {
       throw new GuardError('copied-content', 'Outbound text copies the message; send a summary instead');
     }

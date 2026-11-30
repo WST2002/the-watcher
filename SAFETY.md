@@ -15,18 +15,19 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   `example.org`, `example.net`, `localhost`, or `ethereal.email`, a real mail service that
   captures mail and never delivers it). Anyone else is refused, before anything is sent.
 - **Nothing leaks out.** Every message that leaves the machine (alerts and the end-of-run
-  summary) is refused if it contains a canary-shaped
-  token, an API-key-shaped string, a long digit run (card or account numbers), or any
-  40-character passage copied from the message. Notes and complaint drafts stay on disk and are
+  summary) is refused if it contains a canary-shaped token, an API-key-shaped string or a long
+  digit run (card or account numbers). An alert is also refused if it copies any 40 characters
+  in a row from the message it is about; the summary carries only message names and verdicts. Notes and complaint drafts stay on disk and are
   not sent anywhere; a complaint draft quotes the scam on purpose, as evidence.
 - **The model cannot lower the alarm.** `combine` in `src/agent/reviewer.ts` only lets the
   model raise a verdict.
 - **The writer never sees the message text.** The model that writes notes and alerts gets the
   verdict, the channel, fixed-template reasons and the sender's name as shown (the one part a
-  scammer controls), never the message itself.
+  scammer controls, capped at 80 characters), never the message itself. Alerts written from
+  it still pass the outbound check above.
 - **The phone forwarder is a door with a lock.** `src/inbox/forward.ts` is a separate server
   with one route. It does not start without a token of 16+ characters, compares tokens in
-  constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB, the
+  constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB (a larger body gets `413`), the
   sender at 80 and the text at 4,000 characters, and only writes a new file into the watched
   folder. It cannot reach the dashboard, the notes or the STOP button.
 - **Adding a message from the dashboard only writes a file.** The dashboard listens on

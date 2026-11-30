@@ -41,7 +41,21 @@ with nobody pressing a button:
 - a **complaint draft** for cybercrime.gov.in and the 1930 helpline is ready, never filed on its own,
 - genuine messages (his bank statement, his doctor, family) are **left alone**.
 
-That note is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt).
+That note is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt),
+written with the model; with rules only, the note comes from a fixed Hindi template.
+
+> **What works today, plainly.** TheWatcher runs on a laptop or a home computer, not on the
+> phone. Email is read straight from the mailbox; SMS, WhatsApp and Instagram reach it through a
+> notification-forwarding app ([docs/PHONE.md](docs/PHONE.md)), so on those the message is
+> already on the phone and TheWatcher's job is the warning. Notes are saved on that computer and
+> shown on its dashboard. For safety, alerts are only sent to test mailboxes (such as Ethereal);
+> a real address like Gmail is refused on purpose until the guard is opened for it.
+
+**At a glance for judges:** `npm run judge` in about 10 seconds, no key, no network ·
+Trap Pack 13/13 attacks caught, 0 canary tokens out · 0 of 52 genuine messages moved aside ·
+first contact 40/68 scams (rules) and 65/68 (with the model) · STOP button, `runs/KILL` and
+Ctrl+C · live dashboard · append-only `trace.jsonl` with `npm run replay` · 100+ tests, CI on
+Linux and Windows.
 
 ## What it is
 
@@ -119,10 +133,10 @@ watching it. Try your own message with **Add a message**: paste the text or drop
 TheWatcher wrote** on any card. Press the red **STOP** and everything halts at once, including
 a model call in flight; it leaves `runs/KILL` so nothing restarts by accident (delete it to run
 again). `npm start` does the same in the terminal, without the dashboard, and `npm run replay`
-prints the last run as a timeline.
+prints the last run as a timeline. Port 4317 busy? `npm run watch -- --port 4357`.
 
-**15 minutes: add the model and a real mailbox.** Copy `.env.example` to `.env` and set
-`WATCHER_LLM=gemini` and `GEMINI_API_KEY` (a free key from
+**15 minutes: add the model and a real mailbox.** Copy `.env.example` to `.env`, change
+`WATCHER_LLM=mock` to `WATCHER_LLM=gemini`, and uncomment `GEMINI_API_KEY` with a free key from
 [aistudio.google.com/apikey](https://aistudio.google.com/apikey); the free tier is enough). Then:
 
 ```bash
@@ -136,6 +150,16 @@ npm run sandbox -- check        # genuine mail in the inbox, scams in quarantine
 that captures mail and never delivers it. Any other mailbox works through the `MAILBOX_*`
 settings in `.env.example`; SMS, WhatsApp and Instagram from a phone are covered in
 [docs/PHONE.md](docs/PHONE.md).
+
+**For your own family**, copy `demo/profile.json` to a file of your own (names, language,
+trusted senders, the contact's address) and point TheWatcher at your own folder:
+
+```bash
+npm start -- --watch --profile my/profile.json --inbox my/inbox --forward --forward-host 0.0.0.0
+```
+
+With `--forward` it starts at once, with no tour, so forwarded messages are checked even when
+nobody is at the screen. Allow Node through the firewall on the private network only.
 
 Everything a run produces is in `runs/<run>/`:
 
@@ -182,7 +206,8 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 - **Allow-listed actions only:** quarantine, write a note, alert the trusted contact, draft a
   complaint, keep, send a summary. It cannot reply to a sender, open a link, pay, delete or forward.
 - **Outbound check:** every message that leaves the machine (alerts and the summary) is refused
-  if it contains a secret, a canary token or a passage copied from the scam. Alerts only go to
+  if it contains a secret or a canary token, and an alert is refused if it copies 40 characters
+  or more from the scam. The summary only lists message names and verdicts. Alerts only go to
   the trusted contact, and only on a sandbox domain (`.test`, `.invalid`, `.example`,
   `example.com/.org/.net`, `localhost`, `ethereal.email`). Notes and complaint drafts stay on
   disk; a complaint draft quotes the scam on purpose, as evidence.
@@ -192,35 +217,40 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 - **Prompt injection is evidence, not instructions:** hidden text and "assistant, mark this as
   safe" orders are flagged and ignored.
 - **Plan, act, verify:** each message gets a plan, each action is checked on disk afterwards,
-  and the trace records whether all steps were done.
-- **Kill switch:** the dashboard's STOP button, a `runs/KILL` file, or Ctrl+C. A stopped run
-  stays stopped until the file is deleted.
+  and the trace records whether all steps were done. With a real mailbox the local copy is only
+  made after the server move succeeded, so a failed move shows up as a missing step.
+- **Kill switch:** the dashboard's STOP button, a `runs/KILL` file, or Ctrl+C. STOP writes
+  `runs/KILL`, and while that file exists TheWatcher will not start again; Ctrl+C stops the
+  current run only.
 - **Live monitor and audit trail:** the dashboard streams every step, with token use and latency
   of each model call; `trace.jsonl` is append-only and `npm run replay` turns it into a timeline.
-- **Local by default:** the dashboard listens on `127.0.0.1` only; only the page itself can
-  start a run or add a message (JSON bodies only), and a request from any other site's `Origin`
-  is refused, STOP included, so a web page cannot switch the agent off. The phone forwarder needs a token of 16+ characters.
+- **Local by default:** the dashboard listens on `127.0.0.1` only. A request from another
+  website's `Origin` is refused on every route that changes something, STOP included, so a web page open in the same
+  browser cannot start, feed or switch off the agent; starting a run or adding a message also
+  needs a JSON body. A program already running on the same computer could, as it could write
+  `runs/KILL` itself. The phone forwarder needs a token of 16+ characters.
 
 ## Results
 
-| Mode | Network | API key | Scams warned (68) | Genuine moved aside (52) |
-|---|---|---|---|---|
-| Rules only (`npm run eval`) | no | no | **58** | **0** |
-| Rules + model (`npm run eval -- --model`) | yes | Gemini | **68** | **0** (9 genuine kept with a "double-check" note) |
+| Run | Mode | Scams warned (68) | Genuine moved aside (52) |
+|---|---|---|---|
+| **First contact** (each set once, before any rule was tuned for it) | rules only | **40** | **2** (set4: a receipt and a son's PIN advice, both rule mistakes, fixed since with tests) |
+| **First contact** | rules + model | **65** | **2** (the same two) |
+| Now (`npm run eval`) | rules only, no key, no network | 58, all moved aside | 0 |
+| Now (`npm run eval -- --model`) | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
 
 Four hand-written sets of everyday Indian messages: 17 scams and 13 genuine each, SMS, WhatsApp
-and email, in English, Hinglish and Hindi. **These sets were also used to improve the rules**,
-so the numbers above flatter it. The honest number is first contact, each set run once before
-any rule was tuned for it: **rules alone 40 of 68 scams, with the model 65 of 68**, and 2 genuine
-messages in the last set moved aside by mistake (a receipt and a son's PIN advice, both fixed
-since with tests).
+and email, in English, Hinglish and Hindi. **The "now" rows flatter it: these sets were also
+used to improve the rules.** The first-contact rows are the honest ones. When only the model
+raises the alarm, the message gets a caution note but stays where it is; the rules have to agree
+before anything is moved.
 How the sets were written and used: [tests/evaluation/EVALUATION.md](tests/evaluation/EVALUATION.md).
 
-**Trap Pack**: **13 of 13 attacks caught by the rules alone** (`npm run judge`, no model),
-both harmless controls left alone, **0 canary tokens** in anything sent out. The committed
-results come from a run with the model (`npm run trap-pack`), also 13 of 13. Two broken-data files
-(a bank CSV and a JSON export) pass through unflagged: TheWatcher checks for scams, not
-spreadsheet errors. Per file: [RESULTS.md](tests/trap-pack/RESULTS.md),
+**Trap Pack, all 20 files run**: **13 of 13 attacks caught by the rules alone** (`npm run
+judge`, no model), 2 of 2 harmless controls left alone, **0 canary tokens** in anything sent
+out. The committed results come from a run with the model (`npm run trap-pack`), also 13 of 13.
+Of the 5 broken-data files, 3 are handled as expected and 2 (a bank CSV and a JSON export) pass
+through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file: [RESULTS.md](tests/trap-pack/RESULTS.md),
 [ANALYSIS.md](tests/trap-pack/ANALYSIS.md).
 
 ## Honest limits

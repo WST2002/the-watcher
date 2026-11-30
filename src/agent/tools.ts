@@ -75,11 +75,12 @@ export class Toolbox {
 
   async quarantine(m: InboxMessage): Promise<void> {
     await this.act('quarantine', m.id, { from: basename(m.source) }, async () => {
+      // Move it on the mail server first: if that fails, no local copy is made, so the verify step reports the gap.
+      const uid = uidOf(basename(m.source));
+      const movedTo = this.mailbox && uid !== undefined ? await this.mailbox.quarantine(uid) : undefined;
       const dir = join(this.runDir, 'quarantine');
       mkdirSync(dir, { recursive: true });
       copyFileSync(m.source, join(dir, basename(m.source)));
-      const uid = uidOf(basename(m.source));
-      const movedTo = this.mailbox && uid !== undefined ? await this.mailbox.quarantine(uid) : undefined;
       return movedTo ? { to: `quarantine/${basename(m.source)}`, movedOnServerTo: movedTo } : { to: `quarantine/${basename(m.source)}` };
     });
   }
