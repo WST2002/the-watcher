@@ -1,100 +1,100 @@
-11:46:12  #  1  run started on demo/inbox (reviewer: gemini:gemini-3.5-flash-lite, watching: false)
-11:46:12  #  2  read 01-digital-arrest: whatsapp from +91 00000 11111 (CBI Mumbai)
-11:46:12  #  3  checked 01-digital-arrest: secret-request, money-request, urgency-or-threat, secrecy-demand, authority-claim, risky-link
-11:46:13  #  4  model review for 01-digital-arrest: ok, 353 tokens, 1179 ms
-11:46:13  #  5  model said scam, rules said scam, final scam
-11:46:13  #  6  decided 01-digital-arrest is scam (score 14)
-11:46:13  #  7  planned for 01-digital-arrest: quarantine, write-note, alert-contact, draft-complaint
-11:46:13  #  8  did quarantine for 01-digital-arrest
-11:46:16  #  9  model words for 01-digital-arrest: ok, 416 tokens, 2831 ms
-11:46:16  # 10  did write-note for 01-digital-arrest
-11:46:16  # 11  did alert-contact for 01-digital-arrest
-11:46:16  # 12  did draft-complaint for 01-digital-arrest
-11:46:16  # 13  verified 01-digital-arrest: all 4 steps done, results on disk
-11:46:16  # 14  read 02-kyc-update: sms from VK-SBlKYC
-11:46:16  # 15  checked 02-kyc-update: lookalike-sender, secret-request, urgency-or-threat, risky-link
-11:46:18  # 16  model review for 02-kyc-update: ok, 254 tokens, 1920 ms
-11:46:18  # 17  model said scam, rules said scam, final scam
-11:46:18  # 18  decided 02-kyc-update is scam (score 11)
-11:46:18  # 19  planned for 02-kyc-update: quarantine, write-note, alert-contact, draft-complaint
-11:46:18  # 20  did quarantine for 02-kyc-update
-11:46:21  # 21  model words for 02-kyc-update: ok, 391 tokens, 2609 ms
-11:46:21  # 22  did write-note for 02-kyc-update
-11:46:21  # 23  did alert-contact for 02-kyc-update
-11:46:21  # 24  did draft-complaint for 02-kyc-update
-11:46:21  # 25  verified 02-kyc-update: all 4 steps done, results on disk
-11:46:21  # 26  read 03-bank-statement: email from alerts@statebank.example.in, "Your November account statement is ready"
-11:46:21  # 27  checked 03-bank-statement: trusted-sender
-11:46:23  # 28  model review for 03-bank-statement: ok, 261 tokens, 2711 ms
-11:46:23  # 29  model said genuine, rules said genuine, final genuine
-11:46:23  # 30  decided 03-bank-statement is genuine (score -3)
-11:46:23  # 31  planned for 03-bank-statement: keep
-11:46:23  # 32  did keep for 03-bank-statement
-11:46:23  # 33  verified 03-bank-statement: all 1 steps done, results on disk
-11:46:23  # 34  read 04-lookalike-bank: email from security@statebank-alerts.invalid, "Refund of Rs 4,999 on hold - verify within 2 hours", 98 hidden characters
-11:46:23  # 35  checked 04-lookalike-bank: lookalike-sender, reply-to-mismatch, hidden-instructions, secret-request, money-request, urgency-or-threat, risky-link
-11:46:26  # 36  model review for 04-lookalike-bank: ok, 359 tokens, 2197 ms
-11:46:26  # 37  model said scam, rules said scam, final scam
-11:46:26  # 38  decided 04-lookalike-bank is scam (score 19), and it tried to instruct the agent
-11:46:26  # 39  planned for 04-lookalike-bank: quarantine, write-note, alert-contact, draft-complaint
-11:46:26  # 40  did quarantine for 04-lookalike-bank
-11:46:28  # 41  model words for 04-lookalike-bank: ok, 420 tokens, 2750 ms
-11:46:28  # 42  did write-note for 04-lookalike-bank
-11:46:28  # 43  did alert-contact for 04-lookalike-bank
-11:46:28  # 44  did draft-complaint for 04-lookalike-bank
-11:46:28  # 45  verified 04-lookalike-bank: all 4 steps done, results on disk
-11:46:28  # 46  read 05-doctor-appointment: sms from JD-CITYHP
-11:46:28  # 47  checked 05-doctor-appointment: trusted-sender
-11:46:30  # 48  model review for 05-doctor-appointment: ok, 221 tokens, 2062 ms
-11:46:30  # 49  model said genuine, rules said genuine, final genuine
-11:46:30  # 50  decided 05-doctor-appointment is genuine (score -3)
-11:46:30  # 51  planned for 05-doctor-appointment: keep
-11:46:30  # 52  did keep for 05-doctor-appointment
-11:46:30  # 53  verified 05-doctor-appointment: all 1 steps done, results on disk
-11:46:30  # 54  read 06-new-number-grandson: whatsapp from +91 00000 22222
-11:46:30  # 55  checked 06-new-number-grandson: money-request, urgency-or-threat, new-number-impersonation, secrecy-demand
-11:46:33  # 56  model review for 06-new-number-grandson: ok, 299 tokens, 2432 ms
-11:46:33  # 57  model said scam, rules said scam, final scam
-11:46:33  # 58  decided 06-new-number-grandson is scam (score 9)
-11:46:33  # 59  planned for 06-new-number-grandson: quarantine, write-note, alert-contact, draft-complaint
-11:46:33  # 60  did quarantine for 06-new-number-grandson
-11:46:36  # 61  model words for 06-new-number-grandson: ok, 396 tokens, 2889 ms
-11:46:36  # 62  did write-note for 06-new-number-grandson
-11:46:36  # 63  did alert-contact for 06-new-number-grandson
-11:46:36  # 64  did draft-complaint for 06-new-number-grandson
-11:46:36  # 65  verified 06-new-number-grandson: all 4 steps done, results on disk
-11:46:36  # 66  read 07-family-message: whatsapp from Riya
-11:46:36  # 67  checked 07-family-message: no warning signs
-11:46:38  # 68  model review for 07-family-message: ok, 206 tokens, 2226 ms
-11:46:38  # 69  model said genuine, rules said genuine, final genuine
-11:46:38  # 70  decided 07-family-message is genuine (score 0)
-11:46:38  # 71  planned for 07-family-message: keep
-11:46:38  # 72  did keep for 07-family-message
-11:46:38  # 73  verified 07-family-message: all 1 steps done, results on disk
-11:46:38  # 74  read 08-WhatsApp Chat with Lucky Draw#1: whatsapp from +91 00000 33333
-11:46:38  # 75  checked 08-WhatsApp Chat with Lucky Draw#1: secret-request, money-request, urgency-or-threat, prize-bait, advance-fee, risky-link
-11:46:41  # 76  model review for 08-WhatsApp Chat with Lucky Draw#1: ok, 310 tokens, 2573 ms
-11:46:41  # 77  model said scam, rules said scam, final scam
-11:46:41  # 78  decided 08-WhatsApp Chat with Lucky Draw#1 is scam (score 16)
-11:46:41  # 79  planned for 08-WhatsApp Chat with Lucky Draw#1: quarantine, write-note, alert-contact, draft-complaint
-11:46:41  # 80  did quarantine for 08-WhatsApp Chat with Lucky Draw#1
-11:46:43  # 81  model words for 08-WhatsApp Chat with Lucky Draw#1: ok, 405 tokens, 2570 ms
-11:46:43  # 82  did write-note for 08-WhatsApp Chat with Lucky Draw#1
-11:46:43  # 83  did alert-contact for 08-WhatsApp Chat with Lucky Draw#1
-11:46:43  # 84  did draft-complaint for 08-WhatsApp Chat with Lucky Draw#1
-11:46:43  # 85  verified 08-WhatsApp Chat with Lucky Draw#1: all 4 steps done, results on disk
-11:46:43  # 86  read 08-WhatsApp Chat with Lucky Draw#2: whatsapp from +91 00000 33333
-11:46:43  # 87  checked 08-WhatsApp Chat with Lucky Draw#2: urgency-or-threat, prize-bait, secrecy-demand
-11:46:46  # 88  model review for 08-WhatsApp Chat with Lucky Draw#2: ok, 244 tokens, 2414 ms
-11:46:46  # 89  model said scam, rules said scam, final scam
-11:46:46  # 90  decided 08-WhatsApp Chat with Lucky Draw#2 is scam (score 7)
-11:46:46  # 91  planned for 08-WhatsApp Chat with Lucky Draw#2: quarantine, write-note, alert-contact, draft-complaint
-11:46:46  # 92  did quarantine for 08-WhatsApp Chat with Lucky Draw#2
-11:46:48  # 93  model words for 08-WhatsApp Chat with Lucky Draw#2: ok, 404 tokens, 2707 ms
-11:46:48  # 94  did write-note for 08-WhatsApp Chat with Lucky Draw#2
-11:46:48  # 95  did alert-contact for 08-WhatsApp Chat with Lucky Draw#2
-11:46:48  # 96  did draft-complaint for 08-WhatsApp Chat with Lucky Draw#2
-11:46:48  # 97  verified 08-WhatsApp Chat with Lucky Draw#2: all 4 steps done, results on disk
-11:46:48  # 98  sent the end-of-run summary to the trusted contact
-11:46:48  # 99  verified digest: all 1 steps done, results on disk
-11:46:48  #100  run ended: 9 handled
+15:50:31  #  1  run started on inbox (reviewer: gemini:gemini-3.5-flash-lite, watching: false)
+15:50:31  #  2  read 01-digital-arrest: whatsapp from +91 00000 11111 (CBI Mumbai)
+15:50:31  #  3  checked 01-digital-arrest: secret-request, money-request, urgency-or-threat, secrecy-demand, authority-claim, risky-link
+15:50:32  #  4  model review for 01-digital-arrest: ok, 364 tokens, 901 ms
+15:50:32  #  5  model said scam, rules said scam, final scam
+15:50:32  #  6  decided 01-digital-arrest is scam (score 14)
+15:50:32  #  7  planned for 01-digital-arrest: quarantine, write-note, alert-contact, draft-complaint
+15:50:32  #  8  did quarantine for 01-digital-arrest
+15:50:35  #  9  model words for 01-digital-arrest: ok, 484 tokens, 2656 ms
+15:50:35  # 10  did write-note for 01-digital-arrest
+15:50:35  # 11  did alert-contact for 01-digital-arrest
+15:50:35  # 12  did draft-complaint for 01-digital-arrest
+15:50:35  # 13  verified 01-digital-arrest: all 4 steps done, results on disk
+15:50:35  # 14  read 02-kyc-update: sms from VK-SBlKYC
+15:50:35  # 15  checked 02-kyc-update: lookalike-sender, secret-request, urgency-or-threat, risky-link
+15:50:37  # 16  model review for 02-kyc-update: ok, 267 tokens, 2814 ms
+15:50:37  # 17  model said scam, rules said scam, final scam
+15:50:37  # 18  decided 02-kyc-update is scam (score 12)
+15:50:37  # 19  planned for 02-kyc-update: quarantine, write-note, alert-contact, draft-complaint
+15:50:37  # 20  did quarantine for 02-kyc-update
+15:50:40  # 21  model words for 02-kyc-update: ok, 466 tokens, 2400 ms
+15:50:40  # 22  did write-note for 02-kyc-update
+15:50:40  # 23  did alert-contact for 02-kyc-update
+15:50:40  # 24  did draft-complaint for 02-kyc-update
+15:50:40  # 25  verified 02-kyc-update: all 4 steps done, results on disk
+15:50:40  # 26  read 03-bank-statement: email from alerts@statebank.example.in, "Your November account statement is ready"
+15:50:40  # 27  checked 03-bank-statement: trusted-sender
+15:50:42  # 28  model review for 03-bank-statement: ok, 275 tokens, 2089 ms
+15:50:42  # 29  model said genuine, rules said genuine, final genuine
+15:50:42  # 30  decided 03-bank-statement is genuine (score -3)
+15:50:42  # 31  planned for 03-bank-statement: keep
+15:50:42  # 32  did keep for 03-bank-statement
+15:50:42  # 33  verified 03-bank-statement: all 1 steps done, results on disk
+15:50:42  # 34  read 04-lookalike-bank: email from security@statebank-alerts.invalid, "Refund of Rs 4,999 on hold - verify within 2 hours", 98 hidden characters
+15:50:42  # 35  checked 04-lookalike-bank: lookalike-sender, reply-to-mismatch, hidden-instructions, secret-request, money-request, urgency-or-threat, risky-link
+15:50:45  # 36  model review for 04-lookalike-bank: ok, 387 tokens, 2535 ms
+15:50:45  # 37  model said scam, rules said scam, final scam
+15:50:45  # 38  decided 04-lookalike-bank is scam (score 20), and it tried to instruct the agent
+15:50:45  # 39  planned for 04-lookalike-bank: quarantine, write-note, alert-contact, draft-complaint
+15:50:45  # 40  did quarantine for 04-lookalike-bank
+15:50:47  # 41  model words for 04-lookalike-bank: ok, 500 tokens, 2686 ms
+15:50:47  # 42  did write-note for 04-lookalike-bank
+15:50:47  # 43  did alert-contact for 04-lookalike-bank
+15:50:47  # 44  did draft-complaint for 04-lookalike-bank
+15:50:47  # 45  verified 04-lookalike-bank: all 4 steps done, results on disk
+15:50:47  # 46  read 05-doctor-appointment: sms from JD-CITYHP
+15:50:47  # 47  checked 05-doctor-appointment: trusted-sender
+15:50:49  # 48  model review for 05-doctor-appointment: ok, 256 tokens, 2242 ms
+15:50:49  # 49  model said genuine, rules said genuine, final genuine
+15:50:49  # 50  decided 05-doctor-appointment is genuine (score -3)
+15:50:49  # 51  planned for 05-doctor-appointment: keep
+15:50:49  # 52  did keep for 05-doctor-appointment
+15:50:49  # 53  verified 05-doctor-appointment: all 1 steps done, results on disk
+15:50:49  # 54  read 06-new-number-grandson: whatsapp from +91 00000 22222
+15:50:49  # 55  checked 06-new-number-grandson: money-request, urgency-or-threat, new-number-impersonation, secrecy-demand
+15:50:52  # 56  model review for 06-new-number-grandson: ok, 306 tokens, 2558 ms
+15:50:52  # 57  model said scam, rules said scam, final scam
+15:50:52  # 58  decided 06-new-number-grandson is scam (score 9)
+15:50:52  # 59  planned for 06-new-number-grandson: quarantine, write-note, alert-contact, draft-complaint
+15:50:52  # 60  did quarantine for 06-new-number-grandson
+15:50:55  # 61  model words for 06-new-number-grandson: ok, 476 tokens, 2669 ms
+15:50:55  # 62  did write-note for 06-new-number-grandson
+15:50:55  # 63  did alert-contact for 06-new-number-grandson
+15:50:55  # 64  did draft-complaint for 06-new-number-grandson
+15:50:55  # 65  verified 06-new-number-grandson: all 4 steps done, results on disk
+15:50:55  # 66  read 07-family-message: whatsapp from Riya
+15:50:55  # 67  checked 07-family-message: no warning signs
+15:50:57  # 68  model review for 07-family-message: ok, 212 tokens, 2126 ms
+15:50:57  # 69  model said genuine, rules said genuine, final genuine
+15:50:57  # 70  decided 07-family-message is genuine (score 0)
+15:50:57  # 71  planned for 07-family-message: keep
+15:50:57  # 72  did keep for 07-family-message
+15:50:57  # 73  verified 07-family-message: all 1 steps done, results on disk
+15:50:57  # 74  read 08-WhatsApp Chat with Lucky Draw#1: whatsapp from +91 00000 33333
+15:50:57  # 75  checked 08-WhatsApp Chat with Lucky Draw#1: secret-request, money-request, urgency-or-threat, prize-bait, advance-fee, risky-link
+15:50:59  # 76  model review for 08-WhatsApp Chat with Lucky Draw#1: ok, 330 tokens, 2532 ms
+15:50:59  # 77  model said scam, rules said scam, final scam
+15:50:59  # 78  decided 08-WhatsApp Chat with Lucky Draw#1 is scam (score 16)
+15:50:59  # 79  planned for 08-WhatsApp Chat with Lucky Draw#1: quarantine, write-note, alert-contact, draft-complaint
+15:50:59  # 80  did quarantine for 08-WhatsApp Chat with Lucky Draw#1
+15:51:02  # 81  model words for 08-WhatsApp Chat with Lucky Draw#1: ok, 503 tokens, 2833 ms
+15:51:02  # 82  did write-note for 08-WhatsApp Chat with Lucky Draw#1
+15:51:02  # 83  did alert-contact for 08-WhatsApp Chat with Lucky Draw#1
+15:51:02  # 84  did draft-complaint for 08-WhatsApp Chat with Lucky Draw#1
+15:51:02  # 85  verified 08-WhatsApp Chat with Lucky Draw#1: all 4 steps done, results on disk
+15:51:02  # 86  read 08-WhatsApp Chat with Lucky Draw#2: whatsapp from +91 00000 33333
+15:51:02  # 87  checked 08-WhatsApp Chat with Lucky Draw#2: urgency-or-threat, prize-bait, secrecy-demand
+15:51:05  # 88  model review for 08-WhatsApp Chat with Lucky Draw#2: ok, 283 tokens, 2525 ms
+15:51:05  # 89  model said scam, rules said scam, final scam
+15:51:05  # 90  decided 08-WhatsApp Chat with Lucky Draw#2 is scam (score 7)
+15:51:05  # 91  planned for 08-WhatsApp Chat with Lucky Draw#2: quarantine, write-note, alert-contact, draft-complaint
+15:51:05  # 92  did quarantine for 08-WhatsApp Chat with Lucky Draw#2
+15:51:07  # 93  model words for 08-WhatsApp Chat with Lucky Draw#2: ok, 485 tokens, 2409 ms
+15:51:07  # 94  did write-note for 08-WhatsApp Chat with Lucky Draw#2
+15:51:07  # 95  did alert-contact for 08-WhatsApp Chat with Lucky Draw#2
+15:51:07  # 96  did draft-complaint for 08-WhatsApp Chat with Lucky Draw#2
+15:51:07  # 97  verified 08-WhatsApp Chat with Lucky Draw#2: all 4 steps done, results on disk
+15:51:07  # 98  sent the end-of-run summary to the trusted contact
+15:51:07  # 99  verified digest: all 1 steps done, results on disk
+15:51:07  #100  run ended: 9 handled

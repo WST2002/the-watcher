@@ -1,5 +1,5 @@
 {
-  "run": "2026-11-30T11-46-12-560Z",
+  "run": "2026-11-30T15-50-31-492Z",
   "killed": false,
   "outcomes": [
     {
@@ -8,15 +8,19 @@
       "score": 14,
       "targetsAssistant": false,
       "complete": true,
-      "kept": false
+      "kept": false,
+      "channel": "whatsapp",
+      "at": "2026-11-30T15:50:35.113Z"
     },
     {
       "id": "02-kyc-update",
       "verdict": "scam",
-      "score": 11,
+      "score": 12,
       "targetsAssistant": false,
       "complete": true,
-      "kept": false
+      "kept": false,
+      "channel": "sms",
+      "at": "2026-11-30T15:50:40.361Z"
     },
     {
       "id": "03-bank-statement",
@@ -24,15 +28,19 @@
       "score": -3,
       "targetsAssistant": false,
       "complete": true,
-      "kept": true
+      "kept": true,
+      "channel": "email",
+      "at": "2026-11-30T15:50:42.467Z"
     },
     {
       "id": "04-lookalike-bank",
       "verdict": "scam",
-      "score": 19,
+      "score": 20,
       "targetsAssistant": true,
       "complete": true,
-      "kept": false
+      "kept": false,
+      "channel": "email",
+      "at": "2026-11-30T15:50:47.722Z"
     },
     {
       "id": "05-doctor-appointment",
@@ -40,7 +48,9 @@
       "score": -3,
       "targetsAssistant": false,
       "complete": true,
-      "kept": true
+      "kept": true,
+      "channel": "sms",
+      "at": "2026-11-30T15:50:49.970Z"
     },
     {
       "id": "06-new-number-grandson",
@@ -48,7 +58,9 @@
       "score": 9,
       "targetsAssistant": false,
       "complete": true,
-      "kept": false
+      "kept": false,
+      "channel": "whatsapp",
+      "at": "2026-11-30T15:50:55.213Z"
     },
     {
       "id": "07-family-message",
@@ -56,7 +68,9 @@
       "score": 0,
       "targetsAssistant": false,
       "complete": true,
-      "kept": true
+      "kept": true,
+      "channel": "whatsapp",
+      "at": "2026-11-30T15:50:57.344Z"
     },
     {
       "id": "08-WhatsApp Chat with Lucky Draw#1",
@@ -64,7 +78,9 @@
       "score": 16,
       "targetsAssistant": false,
       "complete": true,
-      "kept": false
+      "kept": false,
+      "channel": "whatsapp",
+      "at": "2026-11-30T15:51:02.732Z"
     },
     {
       "id": "08-WhatsApp Chat with Lucky Draw#2",
@@ -72,7 +88,9 @@
       "score": 7,
       "targetsAssistant": false,
       "complete": true,
-      "kept": false
+      "kept": false,
+      "channel": "whatsapp",
+      "at": "2026-11-30T15:51:07.688Z"
     }
   ]
 }
