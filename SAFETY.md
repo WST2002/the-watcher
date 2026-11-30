@@ -34,7 +34,7 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   with one route. It does not start without a token of 16+ characters, compares tokens in
   constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB (a larger body gets `413`), the
   sender at 80 characters (as on every channel), cuts the text at 4,000 characters instead of
-  dropping it, skips photo and voice-note notifications, checks a notification reposted within 10 minutes only
+  dropping it, skips photo and voice-note notifications, checks a notification reposted within two hours only
   once, and only writes a new file into the watched folder. It cannot reach the dashboard, the notes or the STOP button.
 - **Adding a message from the dashboard only writes a file.** The dashboard listens on
   `127.0.0.1` only. *Add a message* and *Start the demo* accept a JSON body from the page's own

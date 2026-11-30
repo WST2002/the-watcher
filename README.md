@@ -185,7 +185,7 @@ Everything a run produces is in `runs/<run>/`:
 |---|---|
 | `trace.jsonl` | Every step: what it saw, what it found, what it decided, every action and every action the guard refused |
 | `notes/` | The note left for the protected person (Hindi in the demo profile) |
-| `outbox/` | Alerts to the trusted contact, and a summary at the end of the run |
+| `outbox/` | Alerts to the trusted contact, and a summary at the end of a run (once a day while watching) |
 | `complaints/` | Draft complaints for cybercrime.gov.in / the 1930 helpline, never filed automatically |
 | `quarantine/` | The scam messages, kept as evidence (with a mailbox they are also moved out of the inbox on the server; in a plain folder the original file stays where it was) |
 
@@ -294,7 +294,9 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   it sees what a notification or an export shows ([docs/PHONE.md](docs/PHONE.md)). The
   forwarder gets every notification of the chosen app, so real chats are stored on the
   computer, and it uses a token over plain HTTP on the home network (no TLS). Android 15 and
-  later can hide parts of some notifications, such as one-time codes.
+  later can hide parts of some notifications, such as one-time codes. A notification sent while
+  TheWatcher is not running is lost (the phone app does not retry), and each restart starts a
+  fresh dashboard: earlier results stay in `runs/`.
 - **Languages.** The rules read English, Hinglish and Hindi (Devanagari). Scams written only in
   Tamil, Bengali, Telugu, Kannada, Malayalam, Gujarati or Marathi are mostly missed by the rules
   alone unless they carry English or Hindi words, a rupee sign or a fake bank link; the model

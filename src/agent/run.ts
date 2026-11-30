@@ -29,6 +29,8 @@ export interface RunOptions {
   watchMs?: number;
   /** A real mailbox: new mail is fetched into inboxDir each round, scams are moved on the server, alerts go over SMTP. */
   mailbox?: Mailbox;
+  /** While watching, send the trusted contact a summary of new results this often. */
+  digestMs?: number;
   /** Wait this long between messages, so a person watching the live demo can follow each step. */
   paceMs?: number;
   /** Remember checked files in the inbox folder (.watcher-checked), so a restart never checks and alerts them again. */
@@ -237,6 +239,9 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
     if (o.remember) appendFileSync(checkedList, `${keyOf(f)}\n`);
   };
   let killed = false;
+  let lastDigest = Date.now();
+  let digested = 0;
+  let digests = 0;
   try {
     for (;;) {
       if (o.mailbox) {
@@ -294,6 +299,15 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
         remember(f);
       }
       if (!o.watchMs) break;
+      // Watching never "finishes", so the family gets a summary every digestMs while it runs.
+      if (o.digestMs && Date.now() - lastDigest >= o.digestMs && outcomes.length > digested) {
+        const id = `digest-${++digests}`;
+        await tools.sendDigest(o.profile.contactAddress, digest(outcomes.slice(digested), o.profile), id);
+        const sent = tools.done('send-digest', { id, source: '' } as InboxMessage);
+        trace.log('verified', { message: id, result: { done: sent ? ['send-digest'] : [], missing: sent ? [] : ['send-digest'] } });
+        digested = outcomes.length;
+        lastDigest = Date.now();
+      }
       await sleep(o.watchMs, kill);
       kill.check();
     }

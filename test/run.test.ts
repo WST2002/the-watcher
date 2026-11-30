@@ -149,6 +149,18 @@ describe('runInbox', () => {
     expect(again.outcomes.map(o => o.verdict)).toEqual(['scam']);
   });
 
+  it('sends the family a summary while it keeps watching', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    copyFileSync(join(inbox, '02-urgent-from-the-ceo.eml'), join(dir, 'ceo.eml'));
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const stop = new AbortController();
+    const running = runInbox({ inboxDir: dir, runDir: out, profile, watchMs: 100, digestMs: 300, signal: stop.signal });
+    await new Promise(r => setTimeout(r, 1500));
+    stop.abort();
+    const r = await running;
+    expect(existsSync(join(out, r.run, 'outbox', 'digest-1.eml'))).toBe(true);
+  });
+
   it('stops at once when the kill switch is pressed', async () => {
     const out = mkdtempSync(join(tmpdir(), 'watcher-'));
     mkdirSync(out, { recursive: true });

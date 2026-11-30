@@ -145,7 +145,8 @@ const result = await runInbox({
   profile,
   signal: stop.signal,
   ...(gemini ? { gemini } : {}),
-  ...(values.watch ? { watchMs: 2000 } : {}),
+  // Watching sends the family a summary once a day.
+  ...(values.watch ? { watchMs: 2000, digestMs: 24 * 60 * 60_000 } : {}),
   // Your own folder is remembered across restarts; the bundled demo is checked afresh every time.
   remember: Boolean(values.watch) && !demo,
   // The live demo is paced so Protemon's reading, thinking and alarm can be seen; everything else runs at full speed.

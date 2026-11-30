@@ -94,8 +94,8 @@ function tokenMatches(header: string | undefined, token: string): boolean {
 export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; url: string }> {
   if (o.token.length < 16) throw new Error('WATCHER_FORWARD_TOKEN must be at least 16 characters: set a long random value in .env');
   // Phones repost the same notification when a chat updates, also after TheWatcher restarts:
-  // remember what arrived for a day, on disk, and check each message once.
-  const SAME_MS = 24 * 60 * 60_000;
+  // remember what arrived for two hours, on disk, and check each message once.
+  const SAME_MS = 2 * 60 * 60_000;
   const memory = join(o.inboxDir, '.watcher-forwarded');
   const seen = new Map<string, number>();
   if (existsSync(memory)) {

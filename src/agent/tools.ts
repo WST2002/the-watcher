@@ -114,7 +114,7 @@ export class Toolbox {
       'alert-contact': join(this.runDir, 'outbox', `${m.id}.eml`),
       'draft-complaint': join(this.runDir, 'complaints', `${m.id}.md`),
       keep: m.source,
-      'send-digest': join(this.runDir, 'outbox', 'digest.eml'),
+      'send-digest': join(this.runDir, 'outbox', `${m.id}.eml`),
     };
     const path = file[action];
     if (path === undefined || !existsSync(path)) return false;
@@ -127,7 +127,7 @@ export class Toolbox {
   }
 
   /** One summary to the trusted contact when a run finishes. */
-  async sendDigest(to: string, body: string): Promise<void> {
-    await this.act('send-digest', 'digest', { to }, () => this.mail(to, `TheWatcher summary for ${this.profile.personName}`, body, 'digest.eml'));
+  async sendDigest(to: string, body: string, id = 'digest'): Promise<void> {
+    await this.act('send-digest', id, { to }, () => this.mail(to, `TheWatcher summary for ${this.profile.personName}`, body, `${id}.eml`));
   }
 }

@@ -67,6 +67,8 @@ phone (Xiaomi) with the free MacroDroid and a Linux laptop.
    valid JSON. Type the headers in their own fields, not into the URL. Group chats arrive as
    "Group (64 messages): Riya" and are stored as "Riya (in Group)"; when the phone posts the
    same notification again, the forwarder checks it only once.
+   If TheWatcher is not running when a notification arrives, that message is not checked:
+   MacroDroid does not retry, so keep the computer on and TheWatcher running.
 4. Save and switch the macro on. For SMS, copy the macro, pick your Messages app and use
    `"channel":"sms"`.
 
