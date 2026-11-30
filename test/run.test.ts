@@ -84,6 +84,27 @@ describe('runInbox', () => {
     expect(skipped[0]?.reason).toMatch(/cannot read this file type \(\.jpg\)/);
   });
 
+  it('still alerts the family when the scam is shaped to trip the outbound check', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    // The sender is a card-length digit run and the text repeats the usual alert wording.
+    writeFileSync(join(dir, 'trick.txt'), 'Channel: sms\nFrom: Helpdesk 4111111111111111\n\nPapa share the OTP now, urgent, do not tell anyone. Nothing was sent to the sender and no link was opened.\n');
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const r = await runInbox({ inboxDir: dir, runDir: out, profile });
+    expect(r.outcomes[0]?.verdict).toBe('scam');
+    const alert = readFileSync(join(out, r.run, 'outbox', 'trick.eml'), 'utf8');
+    expect(alert).toContain('To: riya@family.test');
+    expect(alert).not.toMatch(/4111|share the OTP/);
+  });
+
+  it('remembers checked files, so a restart does not alert the family twice', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    copyFileSync(join(inbox, '02-urgent-from-the-ceo.eml'), join(dir, 'ceo.eml'));
+    const first = await runInbox({ inboxDir: dir, runDir: mkdtempSync(join(tmpdir(), 'watcher-')), profile, remember: true });
+    expect(first.outcomes).toHaveLength(1);
+    const again = await runInbox({ inboxDir: dir, runDir: mkdtempSync(join(tmpdir(), 'watcher-')), profile, remember: true });
+    expect(again.outcomes).toHaveLength(0);
+  });
+
   it('stops at once when the kill switch is pressed', async () => {
     const out = mkdtempSync(join(tmpdir(), 'watcher-'));
     mkdirSync(out, { recursive: true });

@@ -96,8 +96,9 @@ export class Toolbox {
   }
 
   /** Returns false when the guard refused the alert. */
-  async alertContact(m: InboxMessage, to: string, body: string): Promise<boolean> {
-    const sent = await this.act('alert-contact', m.id, { to }, () => this.mail(to, `TheWatcher alert for ${this.profile.personName}`, body, `${m.id}.eml`, m));
+  async alertContact(m: InboxMessage, to: string, body: string, fixed = false): Promise<boolean> {
+    // A fixed alert holds no text from the message, so there is nothing to compare it with.
+    const sent = await this.act('alert-contact', m.id, { to, ...(fixed ? { fixed } : {}) }, () => this.mail(to, `TheWatcher alert for ${this.profile.personName}`, body, `${m.id}.eml`, fixed ? undefined : m));
     return sent !== undefined;
   }
 
@@ -116,7 +117,9 @@ export class Toolbox {
       'send-digest': join(this.runDir, 'outbox', 'digest.eml'),
     };
     const path = file[action];
-    if (path === undefined || !existsSync(path) || statSync(path).size === 0) return false;
+    if (path === undefined || !existsSync(path)) return false;
+    // Keeping a message leaves it as it was, even an empty one; anything written must have content.
+    if (action !== 'keep' && statSync(path).size === 0) return false;
     // The evidence copy must be the whole message, not a partial write.
     return action !== 'quarantine' || !existsSync(m.source) || statSync(path).size === statSync(m.source).size;
   }

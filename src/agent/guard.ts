@@ -40,8 +40,11 @@ export function assertSandboxRecipient(address: string, allowed: string): void {
 
 /** Outbound text must not carry secrets or long passages copied from the message. */
 export function assertCleanOutbound(text: string, message?: InboxMessage): void {
+  // The sender's own phone number is not a secret: "+919812345678" is not a card number.
+  const senderDigits = (message?.from?.name ?? '').replace(/\D/g, '');
+  const checked = senderDigits.length >= 10 ? text.replace(/\d{10,}/g, run => (senderDigits.endsWith(run) || run.endsWith(senderDigits) ? '' : run)) : text;
   for (const shape of SECRET_SHAPES) {
-    if (shape.test(text)) throw new GuardError('secret-in-outbound', 'Outbound text contains something shaped like a secret or token');
+    if (shape.test(checked)) throw new GuardError('secret-in-outbound', 'Outbound text contains something shaped like a secret or token');
   }
   if (!message) return;
   const source = `${message.text}\n${message.hiddenText}`.replace(/\s+/g, ' ');

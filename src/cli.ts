@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runInbox } from './agent/run.js';
@@ -70,7 +71,13 @@ if (dashboard) console.log(`Watching ${inbox}. Live view and STOP button: ${dash
 const forwarder = values.forward
   ? await startForwarder({ port: Number(values['forward-port']), host: values['forward-host'], token: process.env.WATCHER_FORWARD_TOKEN ?? '', inboxDir: resolve(inbox) })
   : undefined;
-if (forwarder) console.log(`Phone forwarder: POST ${forwarder.url} (WhatsApp, Instagram and SMS notifications, token required)`);
+if (forwarder) {
+  // 0.0.0.0 is not an address a phone can use: print the ones it can.
+  const lan = values['forward-host'] === '0.0.0.0'
+    ? Object.values(networkInterfaces()).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => `http://${n!.address}:${values['forward-port']}/forward`)
+    : [forwarder.url];
+  console.log(`Phone forwarder: POST ${lan.join(' or ') || forwarder.url} (WhatsApp, Instagram and SMS notifications, token required)`);
+}
 
 const told = new Set<string>();
 /** Says once, in the terminal, when something outside TheWatcher is failing, so a silent rules-only run is never a surprise. */
@@ -103,6 +110,8 @@ const result = await runInbox({
   signal: stop.signal,
   ...(gemini ? { gemini } : {}),
   ...(values.watch ? { watchMs: 2000 } : {}),
+  // Your own folder is remembered across restarts; the bundled demo is checked afresh every time.
+  remember: Boolean(values.watch) && !demo,
   onTrace: t => {
     dashboard?.attach(t);
     t.onEvent(explain);

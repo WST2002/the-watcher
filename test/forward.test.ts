@@ -76,6 +76,26 @@ describe('phone forwarder', () => {
     expect((await post({ channel: 'sms', sender: 'x', text: 'a'.repeat(20_000) })).status).toBe(413);
   });
 
+  it('cuts a long text instead of refusing it, so padding cannot hide a scam', async () => {
+    const res = await post({ channel: 'whatsapp', sender: 'x', text: `Share the OTP now. ${'blah '.repeat(1_000)}` });
+    expect(res.status).toBe(202);
+    const { queued } = (await res.json()) as { queued: string };
+    expect(readFileSync(join(inbox, queued), 'utf8')).toContain('[cut at 4,000 characters]');
+  });
+
+  it('takes a quote mark in the sender name from the MacroDroid template', async () => {
+    const raw = '{"channel":"whatsapp","sender":"Riya "Gudiya"","text":"Papa kal aa rahi hoon."}';
+    expect((await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: raw })).status).toBe(202);
+  });
+
+  it('skips a photo or voice-note notification, which has no text to check', async () => {
+    for (const text of ['📷 Sent a photo', 'Voice message', 'Sticker']) {
+      const res = await post({ channel: 'whatsapp', sender: 'Riya', text });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toHaveProperty('skipped');
+    }
+  });
+
   it('will not start with a short token', () => {
     expect(() => startForwarder({ port: 0, host: '127.0.0.1', token: 'short', inboxDir: inbox })).toThrow(/at least 16/);
   });

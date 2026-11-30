@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { loadMessages } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
@@ -29,7 +29,13 @@ export interface RunOptions {
   watchMs?: number;
   /** A real mailbox: new mail is fetched into inboxDir each round, scams are moved on the server, alerts go over SMTP. */
   mailbox?: Mailbox;
+  /** Remember checked files in the inbox folder (.watcher-checked), so a restart never checks and alerts them again. */
+  remember?: boolean;
 }
+
+/** Bigger than any real message; read in full it would only slow everything else down. */
+const MAX_FILE = 5_000_000;
+const CHECKED = '.watcher-checked';
 
 export interface MessageOutcome {
   id: string;
@@ -127,12 +133,25 @@ async function act(m: InboxMessage, d: Decision, problems: string[], caution: st
   const note = await words(writer, trace, kill, m, 'personNote', d, p);
   await tools.writeNote(m, [note, ...problems.map(x => `• ${x}`)].join('\n'));
   kill.check();
-  const sent = await tools.alertContact(m, p.contactAddress, await words(writer, trace, kill, m, 'contactAlert', d, p));
+  let sent = await tools.alertContact(m, p.contactAddress, await words(writer, trace, kill, m, 'contactAlert', d, p));
   if (!sent && writer !== templateWriter) {
     trace.log('fallback', { message: m.id, tool: writer.name, reason: 'Model-written alert was blocked by the guard; sent the template alert instead' });
-    await tools.alertContact(m, p.contactAddress, await templateWriter.contactAlert(m, d, p));
+    sent = await tools.alertContact(m, p.contactAddress, await templateWriter.contactAlert(m, d, p));
+  }
+  if (!sent) {
+    // A scammer can shape a message so the usual alert trips the guard; the family still has to hear about it.
+    trace.log('fallback', { message: m.id, tool: 'template', reason: 'Alert was blocked by the guard; sent a fixed alert that carries nothing from the message' });
+    await tools.alertContact(m, p.contactAddress, fixedAlert(m, d, p), true);
   }
   if (plan.includes('draft-complaint')) await tools.draftComplaint(m, complaintDraft(m, d, p));
+}
+
+/** Fixed words only: nothing a scammer wrote, so the outbound check has nothing to refuse. */
+function fixedAlert(m: InboxMessage, d: Decision, p: Profile): string {
+  return [
+    `TheWatcher judged a ${m.channel} message to ${p.personName} as ${d.verdict}.`,
+    `Its text and sender are left out of this email on purpose. Please call ${p.personName}, and look at the TheWatcher dashboard or the run folder for the details.`,
+  ].join('\n\n');
 }
 
 function sleep(ms: number, kill: KillSwitch): Promise<void> {
@@ -176,6 +195,12 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
 
   const outcomes: MessageOutcome[] = [];
   const seen = new Set<string>();
+  const checkedList = join(o.inboxDir, CHECKED);
+  if (o.remember && existsSync(checkedList)) for (const f of readFileSync(checkedList, 'utf8').split('\n')) if (f) seen.add(f);
+  const remember = (f: string) => {
+    seen.add(f);
+    if (o.remember) appendFileSync(checkedList, `${f}\n`);
+  };
   let killed = false;
   try {
     for (;;) {
@@ -190,13 +215,17 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
       const fresh = readdirSync(o.inboxDir, { withFileTypes: true }).filter(e => e.isFile() && !e.name.startsWith('.') && !seen.has(e.name)).map(e => e.name).sort();
       // A file it cannot read is said out loud, so a dropped photo or PDF is never silently ignored.
       for (const f of fresh.filter(n => !INBOX_FILES.test(n))) {
-        seen.add(f);
+        remember(f);
         trace.log('skipped', { message: f, reason: `cannot read this file type (${extname(f) || 'no extension'}); it reads .eml, .txt, .html, .md, .json and .csv` });
       }
       const files = fresh.filter(n => INBOX_FILES.test(n));
       for (const f of files) {
-        seen.add(f);
+        remember(f);
         kill.check();
+        if (statSync(join(o.inboxDir, f)).size > MAX_FILE) {
+          trace.log('skipped', { message: f, reason: `over ${MAX_FILE / 1_000_000} MB, too big to be a message` });
+          continue;
+        }
         try {
           for (const m of await loadMessages(join(o.inboxDir, f), o.profile)) {
             kill.check();

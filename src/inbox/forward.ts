@@ -20,6 +20,8 @@ export interface ForwarderOptions {
 }
 
 export const FORWARD_CHANNELS = ['sms', 'whatsapp', 'instagram'] as const;
+/** What a notification shows for a photo, voice note or sticker: nothing to read. */
+const MEDIA_ONLY = /^(?:\p{Extended_Pictographic}\s*)?(?:sent an? )?(?:photo|image|video|gif|sticker|voice (?:message|note)|audio|document|attachment|contact card|location)(?: \(\d+\))?$/iu;
 const MAX_BODY = 16_000;
 
 export interface Forwarded {
@@ -34,8 +36,10 @@ export function parseForwarded(body: unknown): Forwarded | string {
   const b = body as Record<string, unknown>;
   if (!FORWARD_CHANNELS.includes(b.channel as Forwarded['channel'])) return `channel must be one of ${FORWARD_CHANNELS.join(', ')}`;
   if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 80) return 'sender must be 1-80 characters';
-  if (typeof b.text !== 'string' || !b.text.trim() || b.text.length > 4000) return 'text must be 1-4000 characters';
-  return { channel: b.channel as Forwarded['channel'], sender: cleanSender(b.sender), text: b.text.trim() };
+  if (typeof b.text !== 'string' || !b.text.trim()) return 'text must not be empty';
+  // A longer text is cut, not refused: padding a scam past the limit must not get it past the check.
+  const text = b.text.trim();
+  return { channel: b.channel as Forwarded['channel'], sender: cleanSender(b.sender), text: text.length > 4000 ? `${text.slice(0, 4000)} [cut at 4,000 characters]` : text };
 }
 
 /**
@@ -71,7 +75,7 @@ export function readForwardBody(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch {
-    const t = /^\s*\{\s*"channel"\s*:\s*"(\w+)"\s*,\s*"sender"\s*:\s*"([^"\r\n]*)"\s*,\s*"text"\s*:\s*"([\s\S]*)"\s*\}\s*$/.exec(raw);
+    const t = /^\s*\{\s*"channel"\s*:\s*"(\w+)"\s*,\s*"sender"\s*:\s*"([^\r\n]*?)"\s*,\s*"text"\s*:\s*"([\s\S]*)"\s*\}\s*$/.exec(raw);
     return t ? { channel: t[1], sender: t[2], text: t[3] } : undefined;
   }
 }
@@ -103,6 +107,7 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
       if (body === undefined) return reply(400, { error: 'body is not JSON' });
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
+      if (MEDIA_ONLY.test(m.text)) return reply(200, { skipped: 'a photo, voice note or sticker has no text to check' });
       const key = `${m.channel}\n${m.sender}\n${m.text}`;
       const now = Date.now();
       for (const [k, t] of seen) if (now - t > SAME_MS) seen.delete(k);

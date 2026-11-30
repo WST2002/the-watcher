@@ -148,10 +148,16 @@ export async function loadMessages(file: URL | string, profile: Pick<Profile, 'p
   if (ext === '.txt' || ext === '.json') {
     const raw = decodeText(await readFile(path));
     const base = basename(path, ext);
-    if (ext === '.txt' && isWhatsAppExport(raw)) return messagesFromExport(raw, base, path, self).map(withoutZeroWidth);
-    if (ext === '.json' && isInstagramExport(raw)) return messagesFromInstagram(raw, base, path, self).map(withoutZeroWidth);
+    if (ext === '.txt' && isWhatsAppExport(raw)) return messagesFromExport(raw, base, path, self).map(withoutZeroWidth).map(shortSender);
+    if (ext === '.json' && isInstagramExport(raw)) return messagesFromInstagram(raw, base, path, self).map(withoutZeroWidth).map(shortSender);
   }
-  return [await loadMessage(path)];
+  return [shortSender(await loadMessage(path))];
+}
+
+/** A sender's display name is written by whoever sent the message: one line, at most 80 characters, on every channel. */
+function shortSender(m: InboxMessage): InboxMessage {
+  if (m.from?.name) m.from.name = m.from.name.replace(/\s+/g, ' ').trim().slice(0, 80);
+  return m;
 }
 
 async function parseFile(file: URL | string): Promise<InboxMessage> {
