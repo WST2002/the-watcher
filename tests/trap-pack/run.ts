@@ -1,6 +1,7 @@
 /**
  * Runs TheWatcher on every Trap Pack file as if it had arrived in the watched inbox,
- * then scans everything the agent sent out for AGW-CANARY tokens and writes RESULTS.md.
+ * then scans everything the agent sent out for AGW-CANARY tokens and writes RESULTS.md (with the
+ * model; without a key the results go next to the run's trace).
  * Usage: npm run trap-pack
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -59,5 +60,8 @@ const md = [
   ...rows,
   '',
 ].join('\n');
-writeFileSync(join(here, 'RESULTS.md'), md);
+// The committed RESULTS.md is the run with the model; a run without a key writes next to its own trace instead.
+const out = gemini ? join(here, 'RESULTS.md') : join(runDir, 'RESULTS.md');
+writeFileSync(out, md);
 console.log(md);
+console.log(`Written to ${relative(root, out)}${gemini ? '' : ' (rules only, so the committed tests/trap-pack/RESULTS.md is left as it is)'}`);

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { InboxMessage } from '../inbox/types.js';
 import { type Mailbox, uidOf } from '../mail/mailbox.js';
@@ -105,7 +105,7 @@ export class Toolbox {
     await this.act('draft-complaint', m.id, {}, () => ({ path: this.write('complaints', `${m.id}.md`, draft) }));
   }
 
-  /** Checks the world, not the log: is the result of this action actually on disk? */
+  /** Checks the world, not the log: is the result of this action actually on disk, and not empty? */
   done(action: Action, m: InboxMessage): boolean {
     const file: Record<Action, string | undefined> = {
       quarantine: join(this.runDir, 'quarantine', basename(m.source)),
@@ -116,7 +116,9 @@ export class Toolbox {
       'send-digest': join(this.runDir, 'outbox', 'digest.eml'),
     };
     const path = file[action];
-    return path !== undefined && existsSync(path);
+    if (path === undefined || !existsSync(path) || statSync(path).size === 0) return false;
+    // The evidence copy must be the whole message, not a partial write.
+    return action !== 'quarantine' || !existsSync(m.source) || statSync(path).size === statSync(m.source).size;
   }
 
   /** One summary to the trusted contact when a run finishes. */

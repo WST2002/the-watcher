@@ -105,7 +105,8 @@
   #add textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; min-height: 70px; resize: vertical; }
   #add-go { font: 700 14px system-ui, sans-serif; color: var(--bg); background: var(--accent); border: 0; border-radius: 10px; padding: 9px 18px; cursor: pointer; }
   #drop { margin-top: 10px; padding: 12px; border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 12px; text-align: center; color: var(--ink); font-size: 14px; cursor: pointer; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent), color-mix(in srgb, var(--accent) 13%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)); transition: background .2s, border-color .2s; }
-  #drop:hover, #drop:focus-visible, #drop.over { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  #drop.off, #add :disabled { opacity: .55; cursor: default; }
+  #drop:not(.off):hover, #drop:not(.off):focus-visible, #drop.over { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
   #add-msg { margin-top: 8px; font-size: 13px; min-height: 1em; }
   .tour-block { position: fixed; inset: 0; z-index: 1000; }
   .tour-focus { position: relative; z-index: 1001; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 100vmax rgba(4, 7, 18, .74) !important; }
@@ -383,6 +384,10 @@
   function stopped(text) {
     finished = true;
     $('status').textContent = text; $('status').classList.add('stopped'); $('stop').disabled = true;
+    // Nothing is listening any more, so adding a message would only fail.
+    for (const id of ['add-channel', 'add-sender', 'add-text', 'add-go']) $(id).disabled = true;
+    $('drop').classList.add('off');
+    $('drop').textContent = 'TheWatcher has stopped. Start it again to add messages.';
   }
 
   /** One friendly line per event, with the raw step underneath for the audit trail. */
@@ -522,12 +527,12 @@
       if (await addMessage({ channel: $('add-channel').value, sender, text })) $('add-text').value = '';
     };
     const sendFile = async file => {
-      if (!file) return;
+      if (!file || finished) return;
       if (file.size > 1_000_000) { $('add-msg').textContent = 'Not added: that file is over 1 MB.'; $('add-msg').style.color = 'var(--scam)'; return; }
       await addMessage({ file: file.name, content: await file.text() });
     };
     const drop = $('drop');
-    drop.onclick = () => $('add-file').click();
+    drop.onclick = () => { if (!finished) $('add-file').click(); };
     drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('add-file').click(); } };
     $('add-file').onchange = () => { sendFile($('add-file').files[0]); $('add-file').value = ''; };
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };

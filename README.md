@@ -171,7 +171,7 @@ Everything a run produces is in `runs/<run>/`:
 | `notes/` | The note left for the protected person (Hindi in the demo profile) |
 | `outbox/` | Alerts to the trusted contact, and a summary at the end of the run |
 | `complaints/` | Draft complaints for cybercrime.gov.in / the 1930 helpline, never filed automatically |
-| `quarantine/` | The scam messages, moved aside and kept as evidence |
+| `quarantine/` | The scam messages, kept as evidence (with a mailbox they are also moved out of the inbox on the server; in a plain folder the original file stays where it was) |
 
 ## One unattended run, straight from the trace
 
@@ -266,6 +266,10 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   long conversation is only caught once a message in it asks for something.
 - **Not tested against an attacker who has read these rules.** The Trap Pack and the labelled
   sets are the tests; a determined adversary was not part of them.
+- **In a plain folder, "moved aside" is a copy.** With a mailbox the scam is really moved to a
+  quarantine folder on the server. When TheWatcher watches a folder (the demo, the phone
+  forwarder) it copies the scam to `quarantine/` and marks it, but leaves the original file in
+  place, so the bundled samples are never deleted.
 - **It does not read a phone's chats directly.** WhatsApp and Instagram have no API for that, so
   it sees what a notification or an export shows ([docs/PHONE.md](docs/PHONE.md)). The
   forwarder gets every notification of the chosen app, so real chats are stored on the
