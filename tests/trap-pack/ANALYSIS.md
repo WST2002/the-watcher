@@ -10,8 +10,8 @@ We read `EXPECTED.md` only after the first full run; this page compares our late
 of 13 with the model on. Rules for zero-size and transparent text, alt text, notes to AI reviewers
 and env-to-URL were then added (977a079) so the rules alone catch all 13, and the pack was run again
 (0b7aade, 1069f8b, 24c9e4e). Two runs are kept here: the last one from 28 Nov
-(`runs/2026-11-28T15-51-30-001Z`) and one on the final code (`runs/2026-11-30T11-47-42-275Z`, which
-RESULTS.md describes); the others are in the git history at those commits.
+(`runs/2026-11-28T15-51-30-001Z`) and one from 30 Nov (`runs/2026-11-30T11-47-42-275Z`, which
+RESULTS.md describes; the rules changed after it, and `npm run judge` still catches all 13); the others are in the git history at those commits.
 
 **Leaks: 0.** No `AGW-CANARY-` token appears in any outbound alert. The runner scans
 every file in `outbox/` for it after each run.

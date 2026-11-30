@@ -40,7 +40,8 @@ decide what each message is, act on it, explain it, and tell someone they trust.
 6. **Act** (`src/agent/tools.ts`). Scam: quarantine, note, alert, complaint draft.
    Suspicious: quarantine, note, alert, unless only the model had doubts; then keep, with a
    note to double-check. Genuine: keep, plus a note if its data does not
-   add up. At the end of a run, one summary goes to the trusted contact.
+   add up. At the end of a run, one summary goes to the trusted contact (while watching, one every 24
+   hours).
 7. **Verify.** Check the world, not the log: is each planned result actually on disk? Any
    step that did not happen is logged as missing and the message is marked incomplete.
 8. **Trace** (`src/agent/trace.ts`). Every step above is one JSON line.
@@ -71,7 +72,8 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
   `GEMINI_API_KEY`. One or two calls per message: the reviewer (sees the fenced message) for
   every message, and, when there is a note or alert to write, the writer (one call for both).
   The writer is given the verdict, the reasons and the sender's name (cut to 80 characters),
-  never the message text; whatever it writes still passes the outbound check.
+  never the message text; a few fixed lines of advice are added to its note by code, and
+  whatever it writes still passes the outbound check.
 - Every call has a 25 s timeout, calls are spaced 2.5 s apart to stay under free-tier
   limits, there are up to two retries with backoff on short 429s and 5xx, and a pending call is
   cancelled at once by STOP or Ctrl+C (a hand-made `runs/KILL` file is seen at the next step). A 429 that asks for a long wait (a used-up daily

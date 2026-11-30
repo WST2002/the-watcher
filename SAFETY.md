@@ -28,13 +28,14 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   to obey; its verdict can only raise the rules' verdict.
 - **The writer never sees the message text.** The model that writes notes and alerts gets the
   verdict, the channel, fixed-template reasons and the sender's name as shown (the one part a
-  scammer controls, capped at 80 characters), never the message itself. Alerts written from
+  scammer controls, capped at 80 characters), never the message itself. A few fixed lines of advice (a digital arrest, money "sent by
+  mistake", a pension) are added to its note by code, not by the model. Alerts written from
   it still pass the outbound check above.
 - **The phone forwarder is a door with a lock.** `src/inbox/forward.ts` is a separate server
   with one route. It does not start without a token of 16+ characters, compares tokens in
-  constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 16 KB (a larger body gets `413`), the
+  constant time, accepts only `sms`, `whatsapp` and `instagram`, caps the body at 200 KB (a larger body gets `413`), the
   sender at 80 characters (as on every channel), cuts the text at 4,000 characters instead of
-  dropping it, skips photo and voice-note notifications, checks a notification reposted within two hours only
+  dropping it, skips photo and voice-note notifications and notices with no message ("2 new messages", a deleted message, a call), checks a notification reposted within two hours only
   once, and only writes a new file into the watched folder. It cannot reach the dashboard, the notes or the STOP button.
 - **Adding a message from the dashboard only writes a file.** The dashboard listens on
   `127.0.0.1` only. *Add a message* and *Start the demo* accept a JSON body from the page's own
