@@ -18,7 +18,7 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   summary) is refused if it contains a canary-shaped token, an API-key-shaped string or a long
   digit run (card or account numbers; the sender's own phone number is not counted). An alert is
   also refused if it copies any 40 characters in a row from the message it is about; the summary
-  carries only message names and verdicts. If a scam is shaped so that its alert is refused, a
+  carries only message names (a forwarded one by its kind and time) and verdicts. If a scam is shaped so that its alert is refused, a
   fixed alert with nothing from the message goes out instead, so the family is still told. Notes and complaint drafts stay on disk and are
   not sent anywhere; a complaint draft quotes the scam on purpose, as evidence.
 - **The model cannot lower the alarm.** `combine` in `src/agent/reviewer.ts` only lets the

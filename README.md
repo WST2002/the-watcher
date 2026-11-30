@@ -227,7 +227,7 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
   complaint, keep, send a summary. It cannot reply to a sender, open a link, pay, delete or forward.
 - **Outbound check:** every message that leaves the machine (alerts and the summary) is refused
   if it contains a canary token, an API-key-shaped string or a card-length digit run, and an alert is refused if it copies 40 characters
-  or more from the scam. The summary only lists message names and verdicts. Alerts only go to
+  or more from the scam. The summary only lists message names (a forwarded one by its kind and time) and verdicts. Alerts only go to
   the trusted contact, and only on a sandbox domain (`.test`, `.invalid`, `.example`,
   `example.com/.org/.net`, `localhost`, `ethereal.email`). Notes and complaint drafts stay on
   disk; a complaint draft quotes the scam on purpose, as evidence.
