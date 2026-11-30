@@ -224,8 +224,17 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   if (o.remember && existsSync(checkedList)) for (const f of readFileSync(checkedList, 'utf8').split('\n')) if (f) seen.add(f);
   // A file goes on the list only once it is fully handled, so a crash or a kill part-way never
   // leaves a message marked as checked when it was not.
+  // A file is known by its name and when it last changed, so a new export saved under the same
+  // name (every Instagram thread is message_1.json) is checked again.
+  const keyOf = (f: string) => {
+    try {
+      return `${f}@${Math.floor(statSync(join(o.inboxDir, f)).mtimeMs)}`;
+    } catch {
+      return f;
+    }
+  };
   const remember = (f: string) => {
-    if (o.remember) appendFileSync(checkedList, `${f}\n`);
+    if (o.remember) appendFileSync(checkedList, `${keyOf(f)}\n`);
   };
   let killed = false;
   try {
@@ -238,10 +247,16 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
           trace.log('error', { tool: 'imap', reason: `Could not fetch new mail (${(e as Error).message}); checking the folder only this round` });
         }
       }
-      const fresh = readdirSync(o.inboxDir, { withFileTypes: true }).filter(e => e.isFile() && !e.name.startsWith('.') && !seen.has(e.name)).map(e => e.name).sort();
+      const entries = readdirSync(o.inboxDir, { withFileTypes: true }).filter(e => !e.name.startsWith('.'));
+      // A folder (an Instagram export's messages/inbox/...) is said out loud, not silently passed over.
+      for (const d of entries.filter(e => e.isDirectory() && !seen.has(`${e.name}/`))) {
+        seen.add(`${d.name}/`);
+        trace.log('skipped', { message: `${d.name}/`, reason: 'a folder: TheWatcher reads the files at the top of the inbox, so move each message_1.json or chat .txt up, each with its own name' });
+      }
+      const fresh = entries.filter(e => e.isFile() && !seen.has(e.name) && !seen.has(keyOf(e.name))).map(e => e.name).sort();
       // A file it cannot read is said out loud, so a dropped photo or PDF is never silently ignored.
       for (const f of fresh.filter(n => !INBOX_FILES.test(n))) {
-        seen.add(f);
+        seen.add(keyOf(f));
         remember(f);
         trace.log('skipped', { message: f, reason: `cannot read this file type (${extname(f) || 'no extension'}); it reads .eml, .txt, .html, .md, .json and .csv` });
       }
@@ -259,7 +274,7 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
         }
         // While watching, a file changed in the last half second may still be being written: next round.
         if (o.watchMs && Date.now() - info.mtimeMs < 500) continue;
-        seen.add(f);
+        seen.add(keyOf(f));
         if (info.size > MAX_FILE) {
           remember(f);
           trace.log('skipped', { message: f, reason: `over ${MAX_FILE / 1_000_000} MB, too big to be a message` });

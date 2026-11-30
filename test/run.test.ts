@@ -135,6 +135,20 @@ describe('runInbox', () => {
     expect(existsSync(join(out, r.run, 'outbox', 'digest.eml'))).toBe(true);
   });
 
+  it('says a folder is skipped, and checks a file saved again under the same name', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    mkdirSync(join(dir, 'messages'));
+    writeFileSync(join(dir, 'message_1.txt'), 'Channel: sms\nFrom: Riya\n\nPapa, I reached home.\n');
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const first = await runInbox({ inboxDir: dir, runDir: out, profile, remember: true });
+    const trace = readFileSync(join(out, first.run, 'trace.jsonl'), 'utf8');
+    expect(trace).toContain('"message":"messages/"');
+    await new Promise(r => setTimeout(r, 20));
+    writeFileSync(join(dir, 'message_1.txt'), 'Channel: sms\nFrom: +91 90000 11111\n\nPapa share the OTP now, urgent, do not tell anyone.\n');
+    const again = await runInbox({ inboxDir: dir, runDir: mkdtempSync(join(tmpdir(), 'watcher-')), profile, remember: true });
+    expect(again.outcomes.map(o => o.verdict)).toEqual(['scam']);
+  });
+
   it('stops at once when the kill switch is pressed', async () => {
     const out = mkdtempSync(join(tmpdir(), 'watcher-'));
     mkdirSync(out, { recursive: true });

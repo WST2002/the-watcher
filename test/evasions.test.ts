@@ -173,3 +173,15 @@ describe('pension, FD and legal scams', () => {
     expect(verdict('email', 'Court Notice', 'Legal notice: your land in Lucknow will be seized under court order. Call our advocate at 98111 22233 today to settle.')).not.toBe('genuine');
   });
 });
+
+// Found by an Instagram-using father (round 11).
+describe('Instagram', () => {
+  it('flags a look-alike login link and a Hindi join-fee job', () => {
+    expect(verdict('instagram', 'Instagram', 'Unusual login attempt on your account. Secure it now: https://lnstagram-security.help/login')).not.toBe('genuine');
+    expect(verdict('instagram', 'reels_income_official', 'घर बैठे रील्स लाइक करके रोज़ 3000 रुपये कमाएं। जॉइन करने के लिए ₹500 जमा करें।')).not.toBe('genuine');
+  });
+
+  it('leaves a real Instagram link alone', () => {
+    expect(verdict('instagram', 'Myntra', 'Your order has shipped. Track it on https://www.instagram.com/myntra')).toBe('genuine');
+  });
+});

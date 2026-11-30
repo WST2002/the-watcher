@@ -21,6 +21,8 @@ export interface ForwarderOptions {
 
 export const FORWARD_CHANNELS = ['sms', 'whatsapp', 'instagram'] as const;
 /** What a notification shows for a photo, voice note or sticker: nothing to read. */
+/** Instagram's own activity notices: someone followed, liked or mentioned. Nothing to check. */
+const ACTIVITY_ONLY = /^(?:.{0,60}\s)?(?:started following you|liked your (?:reel|post|photo|comment|story)|mentioned you in (?:their|a) (?:story|comment|post)|commented on your (?:reel|post|photo)|reacted to your (?:story|message))\b/i;
 const MEDIA_ONLY = /^(?:\p{Extended_Pictographic}\s*)?(?:sent an? )?(?:photo|image|video|gif|sticker|voice (?:message|note)|audio|document|attachment|contact card|location)(?: \(\d+(?::\d+)?\))?$/iu;
 const MAX_BODY = 16_000;
 
@@ -36,7 +38,7 @@ export function parseForwarded(body: unknown): Forwarded | string {
   const b = body as Record<string, unknown>;
   if (!FORWARD_CHANNELS.includes(b.channel as Forwarded['channel'])) return `channel must be one of ${FORWARD_CHANNELS.join(', ')}`;
   // A long sender (a WhatsApp group title) is cut to 80 by cleanSender; it is never a reason to drop the message.
-  if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 1000) return 'sender must be 1-1000 characters';
+  if (typeof b.sender !== 'string' || !b.sender.trim()) return 'sender must not be empty';
   if (typeof b.text !== 'string' || !b.text.trim()) return 'text must not be empty';
   // A longer text is cut, not refused: padding a scam past the limit must not get it past the check.
   // Scams put the link and the fee at the end, so a long text keeps its start and its end.
@@ -119,6 +121,7 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
       if (MEDIA_ONLY.test(m.text)) return reply(200, { skipped: 'a photo, voice note or sticker has no text to check' });
+      if (m.channel === 'instagram' && ACTIVITY_ONLY.test(m.text)) return reply(200, { skipped: 'an Instagram activity notice (follow, like or mention) has nothing to check' });
       const key = createHash('sha256').update(`${m.channel}\n${m.sender}\n${m.text}`).digest('hex');
       const now = Date.now();
       for (const [k, t] of seen) if (now - t > SAME_MS) seen.delete(k);

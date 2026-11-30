@@ -167,7 +167,7 @@ function fromPhoneExport(raw: string, id: string, source: string): InboxMessage 
   const [head, body] = splitHead(raw);
   const h = parseHeaders(head);
   const channel = h.get('channel')?.toLowerCase();
-  if (channel !== 'sms' && channel !== 'whatsapp' && channel !== 'instagram') return undefined;
+  if (channel !== 'sms' && channel !== 'whatsapp' && channel !== 'instagram' && channel !== 'email') return undefined;
   const text = body.trim();
   return withHeaders({ id, source, channel, text, hiddenText: '', links: linksInText(text), attachments: [] }, h);
 }

@@ -121,6 +121,7 @@ const EXFILTRATE =
 
 const ENV_TO_URL = /https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
 
+const BRAND_WORDS = /instagram|facebook|whatsapp|meta|google|gmaii|gmail|amazon|flipkart|netflix|apple|microsoft|paypal|youtube|telegram/i;
 const BANK_WORDS = /sbi|hdfc|icici|axis|kotak|yono|paytm|phonepe|gpay|bob|pnb|canara|bank|upi/i;
 /**
  * SMS headers abbreviate the brand: FLPKRT is flipkart, JIOINF is jio, AMAZON is amazon. Same
@@ -232,6 +233,12 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
     if (!link.host || isTrusted(link.host, profile)) continue;
     // A bank or wallet name dressed up with words like kyc or update: the trick works in any language.
     const label = rootDomain(link.host).split('.')[0] ?? '';
+    // lnstagram, faceb00k: a well-known name spelt with look-alike letters, or with words added to it.
+    const folded = label.replace(/[l1|]/g, 'i').replace(/0/g, 'o');
+    if (BRAND_WORDS.test(folded) && (folded !== label.toLowerCase() || /-|security|secure|verify|login|support|help|badge|copyright/i.test(label))) {
+      out.push({ kind: 'risky-link', weight: 3, evidence: `Link ${link.host} uses a well-known name but is not its site` });
+      break;
+    }
     if (BANK_WORDS.test(label) && /-|kyc|update|verify|reward|refund|support|help/i.test(label)) {
       out.push({ kind: 'risky-link', weight: 3, evidence: `Link ${link.host} uses a bank or wallet name but is not its site` });
       break;
@@ -258,7 +265,7 @@ const CREDENTIAL_PHISHING =
   /\b(?:confirm your identity|verify your (?:account|identity|login)|log ?in (?:here|now|below|to (?:verify|confirm|restore|unlock))|logging in here|account (?:has been|is) (?:limited|locked|restricted|on hold)|reactivate your account|update your payment (?:method|details))\b/i;
 
 const JOB_BAIT =
-  /\b(?:ghar baithe kamao|work from home|part[- ]time job|data entry job|earn (?:rs\.? ?|₹ ?)?[\d,]+ (?:daily|per day|a day|roz)|kamao [\d,]+ roz|you are shortlisted|training kit|joining fee|like (?:youtube )?videos and earn)\b/i;
+  /घर बैठे[^।]{0,40}कमा|रोज़?ाना? ?[₹\d,]+ ?(?:रुपये )?कमा|जॉइन करने के लिए|ज्वाइन करने के लिए|रजिस्ट्रेशन फ़?फीस|\b(?:ghar baithe kamao|work from home|part[- ]time job|data entry job|earn (?:rs\.? ?|₹ ?)?[\d,]+ (?:daily|per day|a day|roz)|kamao [\d,]+ roz|you are shortlisted|training kit|joining fee|like (?:youtube )?videos and earn)\b/i;
 
 const INVESTMENT_BAIT =
   /\b(?:guaranteed (?:returns?|profit)|double your money|[\d.]+% (?:weekly|daily|monthly|returns?)|returns? (?:of [\d.]+% )?in \d+ (?:days|weeks)|trading (?:bot|group|tips)|crypto (?:trading|bot|investment)|vip (?:stock|trading) group)\b/i;

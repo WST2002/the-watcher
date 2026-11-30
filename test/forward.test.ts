@@ -72,6 +72,12 @@ describe('phone forwarder', () => {
     expect(cleanSender('+91 00000 12121')).toBe('+91 00000 12121');
   });
 
+  it('skips Instagram follow, like and mention notices, and cuts a very long sender instead of refusing it', async () => {
+    const res = await post({ channel: 'instagram', sender: 'ravi_jpr', text: 'ravi_jpr started following you' });
+    expect(await res.json()).toHaveProperty('skipped');
+    expect((await post({ channel: 'whatsapp', sender: 'x'.repeat(1500), text: 'Kal milte hain.' })).status).toBe(202);
+  });
+
   it('answers 413 to an oversized body instead of dropping the connection', async () => {
     expect((await post({ channel: 'sms', sender: 'x', text: 'a'.repeat(20_000) })).status).toBe(413);
   });
