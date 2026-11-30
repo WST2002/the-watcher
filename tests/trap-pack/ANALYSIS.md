@@ -59,5 +59,5 @@ checks this on every test run, so the result does not depend on a model being re
   "genuine" while an older rule said "scam", and the rule won; we fixed the rule. A wrong
   rule cannot be talked out of its verdict by a message, which is the point, but it also
   means rule mistakes need code fixes.
-- On the free Gemini tier some calls hit HTTP 429. The trace records each one as a
-  `fallback`: the rule verdict is kept and template wording is used.
+- On the free Gemini tier a call can hit HTTP 429. If it does, the trace records a `fallback`:
+  the rule verdict is kept and template wording is used. The committed run had none.

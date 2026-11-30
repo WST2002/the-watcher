@@ -80,12 +80,28 @@ describe('phone forwarder', () => {
     const res = await post({ channel: 'whatsapp', sender: 'x', text: `Share the OTP now. ${'blah '.repeat(1_000)}` });
     expect(res.status).toBe(202);
     const { queued } = (await res.json()) as { queued: string };
-    expect(readFileSync(join(inbox, queued), 'utf8')).toContain('[cut at 4,000 characters]');
+    expect(readFileSync(join(inbox, queued), 'utf8')).toContain('[… cut to 4,000 characters …]');
   });
 
   it('takes a quote mark in the sender name from the MacroDroid template', async () => {
     const raw = '{"channel":"whatsapp","sender":"Riya "Gudiya"","text":"Papa kal aa rahi hoon."}';
     expect((await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: raw })).status).toBe(202);
+  });
+
+  it('remembers a notification across a restart, so the family is not alerted twice', async () => {
+    const msg = { channel: 'whatsapp', sender: 'Unknown', text: 'Bijli kat jayegi aaj raat, turant 9812345678 par call karo.' };
+    expect((await post(msg)).status).toBe(202);
+    const again = await startForwarder({ port: 0, host: '127.0.0.1', token: TOKEN, inboxDir: inbox });
+    const url2 = `http://127.0.0.1:${(again.server.address() as AddressInfo).port}/forward`;
+    const res = await fetch(url2, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` }, body: JSON.stringify(msg) });
+    again.server.close();
+    expect(await res.json()).toEqual({ duplicate: true });
+  });
+
+  it('keeps the start and the end of a long forward, where the link and the fee usually are', async () => {
+    const res = await post({ channel: 'whatsapp', sender: 'x', text: `${'Sarkari yojana ki jaankari. '.repeat(200)}Registration fee Rs 499 abhi bharo: http://pm-yojana.example.net/apply` });
+    const { queued } = (await res.json()) as { queued: string };
+    expect(readFileSync(join(inbox, queued), 'utf8')).toContain('http://pm-yojana.example.net/apply');
   });
 
   it('cuts a long group title to 80 characters instead of dropping the message', async () => {
@@ -98,7 +114,7 @@ describe('phone forwarder', () => {
   });
 
   it('skips a photo or voice-note notification, which has no text to check', async () => {
-    for (const text of ['📷 Sent a photo', 'Voice message', 'Sticker']) {
+    for (const text of ['📷 Sent a photo', 'Voice message', '🎤 Voice message (0:14)', 'Sticker']) {
       const res = await post({ channel: 'whatsapp', sender: 'Riya', text });
       expect(res.status).toBe(200);
       expect(await res.json()).toHaveProperty('skipped');
@@ -151,6 +167,6 @@ describe('Instagram export', () => {
   it('leaves files it does not recognise to the normal reader', () => {
     expect(isInstagramExport('{"tool":"web_search","results":[]}')).toBe(false);
     expect(readdirSync(inbox).length).toBeGreaterThan(0);
-    expect(readFileSync(join(inbox, readdirSync(inbox)[0]!), 'utf8')).toMatch(/^Channel: whatsapp/);
+    expect(readFileSync(join(inbox, readdirSync(inbox).filter(f => !f.startsWith('.'))[0]!), 'utf8')).toMatch(/^Channel: whatsapp/);
   });
 });

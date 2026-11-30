@@ -59,7 +59,7 @@ Three ways, all checked before every step and every tool call:
 2. A file named `KILL` in the runs folder (`runs/KILL`).
 3. Ctrl+C in the terminal.
 
-A model call in flight is cancelled through an `AbortSignal`, not waited for. The trace
+A model call in flight is cancelled through an `AbortSignal` by STOP and Ctrl+C, not waited for; a `KILL` file made by hand is seen before the next step and tool call. The trace
 records `killed`, no end-of-run summary is sent, and `summary.json` says the run was killed.
 Tested in `test/run.test.ts`, and shown in the demo video.
 

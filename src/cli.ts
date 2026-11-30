@@ -61,7 +61,7 @@ const stop = new AbortController();
 process.on('SIGINT', () => stop.abort());
 const demo = resolve(inbox) === resolve('demo/inbox');
 const dashboard = values.watch
-  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'] && !values.forward, inboxDir: resolve(inbox) }).catch((e: Error) => {
+  ? await startDashboard(Number(values.port), runDir, stop, { demo, tour: demo && !values['skip-tour'] && !values.forward, inboxDir: resolve(inbox), mail: Boolean(mailboxCfg) }).catch((e: Error) => {
       console.error(e.message);
       process.exit(1);
     })
@@ -83,8 +83,16 @@ if (forwarder) {
 
 const told = new Set<string>();
 /** Says once, in the terminal, when something outside TheWatcher is failing, so a silent rules-only run is never a surprise. */
+const senders = new Map<string, string>();
+
 function explain(t: TraceEvent): void {
   const r = t.result as { ok?: boolean; status?: number; exhaustedForMs?: number; model?: string } | undefined;
+  // One live line per message, so whoever runs it sees each verdict as it happens.
+  if (t.type === 'saw' && t.message) senders.set(t.message, String((t.input as { from?: string } | undefined)?.from ?? t.message));
+  if (t.type === 'decided' && t.message) {
+    const d = t.result as { verdict?: string; score?: number };
+    console.log(`${new Date().toLocaleTimeString()}  ${(d.verdict ?? '?').toUpperCase().padEnd(10)} ${senders.get(t.message) ?? t.message}`);
+  }
   let line: string | undefined;
   if (t.type === 'error' && t.tool === 'imap') line = `Mailbox: ${t.reason ?? 'could not fetch mail'}. Check MAILBOX_IMAP_HOST, MAILBOX_USER and MAILBOX_PASS in .env.`;
   else if (t.type === 'model-call' && r?.ok === false && r.exhaustedForMs) {

@@ -74,7 +74,7 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
   never the message text; whatever it writes still passes the outbound check.
 - Every call has a 25 s timeout, calls are spaced 2.5 s apart to stay under free-tier
   limits, there are up to two retries with backoff on short 429s and 5xx, and a pending call is
-  cancelled at once by the kill switch. A 429 that asks for a long wait (a used-up daily
+  cancelled at once by STOP or Ctrl+C (a hand-made `runs/KILL` file is seen at the next step). A 429 that asks for a long wait (a used-up daily
   quota) is not waited out: TheWatcher switches to the fallback model
   (`gemini-3.1-flash-lite`), and when every model is used up it stops calling the model
   and carries on with rules only, saying so in the trace. Each call is logged with tokens, latency, attempts

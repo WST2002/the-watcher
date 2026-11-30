@@ -322,6 +322,7 @@
   let run = '';
   let finished = false;
   let added = '';
+  const verdicts = new Map();
   let calm;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -396,7 +397,7 @@
     // Nothing is listening any more, so adding a message would only fail.
     for (const id of ['add-channel', 'add-sender', 'add-text', 'add-go']) $(id).disabled = true;
     $('drop').classList.add('off');
-    $('drop').textContent = text.startsWith('Stopped') ? 'TheWatcher has stopped. To start it again, delete runs/KILL and run npm run watch.' : 'This run has finished. Run npm run watch to check new messages.';
+    $('drop').textContent = text.startsWith('Stopped') ? 'TheWatcher has stopped. To start it again, delete the KILL file in its runs folder and run the same command you started it with.' : 'This run has finished. Run the same command again to check new messages.';
     $('add-msg').textContent = '';
   }
 
@@ -450,7 +451,7 @@
       return;
     }
     if (e.message === 'digest') {
-      if (e.type === 'action') $('status').textContent = 'Run finished · summary sent to the trusted contact';
+      if (e.type === 'action') $('status').textContent = CONFIG.mail ? 'Run finished · summary emailed to the trusted contact' : 'Run finished · summary written for the trusted contact';
       return;
     }
     if (e.type === 'saw') {
@@ -478,14 +479,22 @@
       count.all++; if (v === 'scam') count.scam++; else if (v === 'suspicious') count.sus++; else count.ok++;
       counts(v); counts('all');
       const name = esc(who.get(e.message));
-      const mine = added && (e.message === added || e.message.startsWith(`${added}#`));
-      if (mine) {
-        $('add-msg').textContent = `${CHIP[v] || v}: ${v === 'genuine' ? 'left alone' : v === 'scam' ? 'moved aside, note written, trusted contact alerted' : r.kept ? 'left in place with a note to double-check' : 'moved aside to be safe'}. Its card is at the top of Messages.`;
-        $('add-msg').style.color = v === 'genuine' ? 'var(--ok)' : 'var(--scam)';
-      }
-      if (v === 'scam') { mood('alert', `<b>Scam!</b> ${name} is trying to trick you. Moving it aside.`, 3500); if (!mine) toast(`🛑 Scam caught from ${who.get(e.message)}. Moved aside and the trusted contact was alerted.`); }
+      verdicts.set(e.message, v);
+      if (v === 'scam') mood('alert', `<b>Scam!</b> ${name} is trying to trick you. Setting it aside.`, 3500);
       else if (v === 'suspicious') mood('alert', r.kept ? `Something feels off about <b>${name}</b>. Leaving a note to double-check.` : `<b>Suspicious</b> message from ${name}. Moving it aside to be safe.`, 3000);
       else mood('safe', `<b>${name}</b> looks genuine. Leaving it where it is.`, 2200);
+    }
+    // Say what was done only once it has been checked, and in the words of this mode: with a mailbox the
+    // scam is moved and the alert emailed; in a folder a copy is kept and the alert is written to outbox/.
+    if (e.type === 'verified' && verdicts.has(e.message)) {
+      const v = verdicts.get(e.message), done = r.done || [];
+      const said = { quarantine: CONFIG.mail ? 'moved to quarantine on the mail server' : 'set aside, with a copy kept as evidence', 'write-note': 'note written', 'alert-contact': CONFIG.mail ? 'trusted contact alerted by email' : 'alert for the trusted contact written to outbox/', 'draft-complaint': 'complaint drafted', keep: v === 'genuine' ? 'left alone' : 'left in place with a note to double-check' };
+      const what = done.filter(a => said[a] && !(a === 'write-note' && done.includes('keep'))).map(a => said[a]).join(', ') || 'nothing to do';
+      const mine = added && (e.message === added || e.message.startsWith(`${added}#`));
+      if (mine) {
+        $('add-msg').textContent = `${CHIP[v] || v}: ${what}. Its card is at the top of Messages.`;
+        $('add-msg').style.color = v === 'genuine' ? 'var(--ok)' : 'var(--scam)';
+      } else if (v === 'scam') toast(`🛑 Scam caught from ${who.get(e.message)}: ${what}.`);
     }
     if (e.type === 'action' && ['write-note', 'alert-contact', 'draft-complaint'].includes(e.tool)) {
       const el = card(e.message);

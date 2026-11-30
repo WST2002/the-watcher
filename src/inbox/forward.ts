@@ -1,5 +1,5 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { join } from 'node:path';
 
@@ -21,7 +21,7 @@ export interface ForwarderOptions {
 
 export const FORWARD_CHANNELS = ['sms', 'whatsapp', 'instagram'] as const;
 /** What a notification shows for a photo, voice note or sticker: nothing to read. */
-const MEDIA_ONLY = /^(?:\p{Extended_Pictographic}\s*)?(?:sent an? )?(?:photo|image|video|gif|sticker|voice (?:message|note)|audio|document|attachment|contact card|location)(?: \(\d+\))?$/iu;
+const MEDIA_ONLY = /^(?:\p{Extended_Pictographic}\s*)?(?:sent an? )?(?:photo|image|video|gif|sticker|voice (?:message|note)|audio|document|attachment|contact card|location)(?: \(\d+(?::\d+)?\))?$/iu;
 const MAX_BODY = 16_000;
 
 export interface Forwarded {
@@ -39,8 +39,9 @@ export function parseForwarded(body: unknown): Forwarded | string {
   if (typeof b.sender !== 'string' || !b.sender.trim() || b.sender.length > 1000) return 'sender must be 1-1000 characters';
   if (typeof b.text !== 'string' || !b.text.trim()) return 'text must not be empty';
   // A longer text is cut, not refused: padding a scam past the limit must not get it past the check.
+  // Scams put the link and the fee at the end, so a long text keeps its start and its end.
   const text = b.text.trim();
-  return { channel: b.channel as Forwarded['channel'], sender: cleanSender(b.sender), text: text.length > 4000 ? `${text.slice(0, 4000)} [cut at 4,000 characters]` : text };
+  return { channel: b.channel as Forwarded['channel'], sender: cleanSender(b.sender), text: text.length > 4000 ? `${text.slice(0, 2500)}\n[… cut to 4,000 characters …]\n${text.slice(-1500)}` : text };
 }
 
 /**
@@ -89,9 +90,17 @@ function tokenMatches(header: string | undefined, token: string): boolean {
 
 export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; url: string }> {
   if (o.token.length < 16) throw new Error('WATCHER_FORWARD_TOKEN must be at least 16 characters: set a long random value in .env');
-  // Phones repost the same notification when a chat updates; check each message once.
+  // Phones repost the same notification when a chat updates, also after TheWatcher restarts:
+  // remember what arrived for a day, on disk, and check each message once.
+  const SAME_MS = 24 * 60 * 60_000;
+  const memory = join(o.inboxDir, '.watcher-forwarded');
   const seen = new Map<string, number>();
-  const SAME_MS = 10 * 60_000;
+  if (existsSync(memory)) {
+    for (const line of readFileSync(memory, 'utf8').split('\n')) {
+      const [t, k] = line.split(' ');
+      if (t && k && Date.now() - Number(t) < SAME_MS) seen.set(k, Number(t));
+    }
+  }
   const server = createServer((req, res) => {
     const reply = (status: number, body: object) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
     if (req.method !== 'POST' || req.url !== '/forward') return reply(404, { error: 'only POST /forward' });
@@ -109,11 +118,12 @@ export function startForwarder(o: ForwarderOptions): Promise<{ server: Server; u
       const m = parseForwarded(body);
       if (typeof m === 'string') return reply(400, { error: m });
       if (MEDIA_ONLY.test(m.text)) return reply(200, { skipped: 'a photo, voice note or sticker has no text to check' });
-      const key = `${m.channel}\n${m.sender}\n${m.text}`;
+      const key = createHash('sha256').update(`${m.channel}\n${m.sender}\n${m.text}`).digest('hex');
       const now = Date.now();
       for (const [k, t] of seen) if (now - t > SAME_MS) seen.delete(k);
       if (seen.has(key)) return reply(200, { duplicate: true });
       seen.set(key, now);
+      appendFileSync(memory, `${now} ${key}\n`);
       return reply(202, { queued: queueMessage(o.inboxDir, 'fwd', m) });
     });
   });

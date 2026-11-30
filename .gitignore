@@ -9,3 +9,7 @@ mailbox-inbox/
 # Messages added from the dashboard or the phone forwarder while watching the demo inbox
 demo/inbox/added-*
 demo/inbox/fwd-*
+# Your own family's setup holds real messages: never commit it
+my/
+phone-inbox/
+phone-runs/

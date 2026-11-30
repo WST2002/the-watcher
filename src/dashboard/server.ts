@@ -22,6 +22,8 @@ export interface DashboardOptions {
   tour?: boolean;
   /** The watched folder; when given, messages can be added from the page. */
   inboxDir?: string;
+  /** A real mailbox: scams are moved on the server and alerts are emailed, so the page may say so. */
+  mail?: boolean;
 }
 
 /**
@@ -134,7 +136,7 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
     // Only answer to our own address: a page that rebinds its domain to 127.0.0.1 is refused.
     if (!ownHost(req.headers.host, url)) return json(421, { error: 'unknown host' });
     if (req.method === 'GET' && req.url === '/') {
-      const config = { tour: !isStarted, add: Boolean(o.inboxDir) };
+      const config = { tour: !isStarted, add: Boolean(o.inboxDir), mail: Boolean(o.mail) };
       const page = PAGE.replace('<!--demo-->', o.demo ? DEMO_NOTE : '').replace('/*CONFIG*/{}', JSON.stringify(config));
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
       return;

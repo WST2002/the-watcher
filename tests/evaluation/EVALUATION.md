@@ -41,7 +41,7 @@ the first Hinglish rules, so it is the least blind of the four.
 | set4 | 8/17 | **2/13** | 16/17 | **2/13** (3 caution notes) |
 
 The two genuine messages moved aside in set4 were a food-delivery receipt ("Rs 389 paid by
-UPI … arrive in 30 minutes") and a son's advice ("never tell anyone your PIN"). Both were rule
+UPI … arrive in 30 minutes") and a son's advice in Hinglish ("Kisi ko PIN mat batana": never tell anyone your PIN). Both were rule
 mistakes, not model mistakes: a receipt was read as a money request, and PIN advice as a
 demand for secrecy. Both were fixed with tests (`test/more-scams.test.ts`); set4 now has
 0 genuine messages moved aside with rules alone.

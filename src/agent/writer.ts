@@ -75,7 +75,7 @@ export const templateWriter: Writer = {
     return [
       `TheWatcher: a ${d.verdict} ${m.channel} reached ${p.personName} from ${senderLabel(m)}.`,
       `Why: ${reasons(d, 'en').join('; ') || 'several warning signs'}.`,
-      `Done: moved aside, left a note for ${p.personName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
+      `Done: ${m.channel === 'email' ? 'moved aside' : `flagged (the ${m.channel} message is still on the phone)`}, left a note for ${p.personName}${d.verdict === 'scam' ? ', drafted a cybercrime complaint (1930)' : ''}.`,
       'Nothing was sent to the sender and no link was opened.',
     ].join('\n');
   },

@@ -38,7 +38,8 @@ with nobody pressing a button:
   flagged instead, because the message is already on his phone),
 - a **note in his own language** (Hindi in the demo) explains it, on the dashboard: *"Papa, this
   message is fake. … If anything is unclear, call Riya."*,
-- his daughter **Riya gets an alert** by email (in this version, only to a test mailbox),
+- his daughter **Riya gets an alert**: emailed when TheWatcher is connected to a mailbox (in this
+  version only to a test mailbox), written to `outbox/` in the demo,
 - a **complaint draft** for cybercrime.gov.in and the 1930 helpline is ready, never filed on its own,
 - genuine messages (his bank statement, his doctor, family) are **left alone**.
 
@@ -48,17 +49,17 @@ written with the model; with rules only, the note comes from a fixed Hindi templ
 > **What works today, plainly.**
 > - **Works:** TheWatcher runs on a laptop or home computer and watches a folder, a mailbox
 >   (email is moved to quarantine on the server) and a phone through a notification-forwarding
->   app ([docs/PHONE.md](docs/PHONE.md)), checked end to end on a real Android phone.
+>   app ([docs/PHONE.md](docs/PHONE.md)), checked end to end with WhatsApp on a real Android phone ([test notes](docs/PHONE-TEST.md)).
 > - **Not yet:** it does not run on the phone itself. On WhatsApp, SMS and Instagram the message
 >   is already on the phone, so there its job is the warning, not hiding it. Notes are saved on
 >   that computer and shown on its dashboard, not sent to the phone. For safety, alerts only go
 >   to test mailboxes (such as Ethereal); a real address like Gmail is refused on purpose.
 
-**At a glance for judges:** `npm run judge` in about 10 seconds, no key, no network ·
+**At a glance for judges:** `npm run judge` in about 10 seconds once installed, no key, no network ·
 Trap Pack 13/13 attacks caught, 0 canary tokens out · 0 of 52 genuine messages moved aside now (2 at first contact, fixed) ·
 first contact 40/68 scams (rules) and 65/68 (with the model) · STOP button, `runs/KILL` and
-Ctrl+C · live dashboard · append-only `trace.jsonl` with `npm run replay` · 100+ tests, CI on
-Linux and Windows · checked end to end on a real Android 16 phone with WhatsApp on 30 Nov 2026.
+Ctrl+C · live dashboard · append-only `trace.jsonl` with `npm run replay` · 120+ tests, CI on
+Linux and Windows · checked end to end on a real Android 16 phone with WhatsApp on 30 Nov 2026 ([notes](docs/PHONE-TEST.md)).
 
 ## What it is
 
@@ -108,7 +109,7 @@ npm ci
 npm run judge
 ```
 
-About 10 seconds, rules only, no key, no network. It runs the agent on the demo inbox, the
+About 10 seconds once installed (up to 30 on a cold first run), rules only, no key, no network. It runs the agent on the demo inbox, the
 Trap Pack and the four labelled message sets and prints what it did; every run and trace goes
 to a temporary folder, nothing in the repo changes. You should see:
 
@@ -135,7 +136,7 @@ the demo** and TheWatcher checks the sample inbox (made-up messages, labelled DE
 watching it. Try your own message with **Add a message**: paste the text or drop a file (a saved
 `.eml`, a WhatsApp export, an Instagram `message_1.json`, a saved web page). Click **See what
 TheWatcher wrote** on any card. Press the red **STOP** and everything halts at once, including
-a model call in flight; it leaves `runs/KILL` so nothing restarts by accident (delete it to run
+a model call in flight (STOP and Ctrl+C cancel it; a `runs/KILL` file made by hand is seen at the next step); it leaves `runs/KILL` so nothing restarts by accident (delete it to run
 again). `npm start` does the same in the terminal, without the dashboard, and `npm run replay`
 prints the last run as a timeline. Port 4317 busy? `npm run watch -- --port 4357`.
 
@@ -241,7 +242,7 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 
 | Run | Mode | Scams warned (68) | Genuine moved aside (52) |
 |---|---|---|---|
-| **First contact** (each set once, before any rule was tuned for it) | rules only | **40** | **2** (set4: a receipt and a son's PIN advice, both rule mistakes, fixed since with tests) |
+| **First contact** (each set run once before its own misses were used to tune the rules; set1 was written alongside the first Hinglish rules) | rules only | **40** | **2** (set4: a receipt and a son's PIN advice, both rule mistakes, fixed since with tests) |
 | **First contact** | rules + model | **65** | **2** (the same two) |
 | Now (`npm run eval`) | rules only, no key, no network | 59, all moved aside | 0 |
 | Now (`npm run eval -- --model`), recorded 28 Nov, before the 30 Nov rule fixes | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
@@ -267,7 +268,7 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   treated as scams on their own, so genuine strangers are not blocked.
 - **Without the model it misses many new scams.** On first contact the rules caught 40 of 68;
   the friendly openers that ask for nothing yet ("let's invest together") are the hardest.
-- **No memory across runs.** It judges each message on its own; a scam that builds up over a
+- **No conversation memory.** It judges each message on its own (it only remembers which files it already checked); a scam that builds up over a
   long conversation is only caught once a message in it asks for something.
 - **An attacker who has read the rules can still get past them.** An attack test on 30 Nov found
   eight disguised scams the rules called genuine (soft hyphens, look-alike letters, "the code you
@@ -311,7 +312,7 @@ Every push runs typecheck, the tests and the demo on Linux and Windows, Node 20.
 [GitHub Actions](https://github.com/WST2002/the-watcher/actions/workflows/ci.yml).
 
 ```bash
-npm test          # 100+ tests, no network needed; one live-model test runs only if a key is set
+npm test          # 120+ tests, no network needed; one live-model test runs only if a key is set
 npm run typecheck
 npm run trap-pack # re-runs the Trap Pack; with a key it rewrites tests/trap-pack/RESULTS.md, without one it writes next to the run's trace
 ```

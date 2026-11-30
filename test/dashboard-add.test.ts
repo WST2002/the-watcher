@@ -31,7 +31,7 @@ describe('dashboard: tour and adding messages', () => {
   it('labels the demo and holds the run for the tour', async () => {
     const page = await (await fetch(d.url)).text();
     expect(page).toContain('made-up sample messages');
-    expect(page).toContain('{"tour":true,"add":true}');
+    expect(page).toContain('{"tour":true,"add":true,"mail":false}');
     expect(started).toBe(false);
   });
 
@@ -73,7 +73,7 @@ describe('dashboard: tour and adding messages', () => {
     expect((await post('/start', {}, { origin: d.url })).status).toBe(200);
     await new Promise(r => setTimeout(r, 10));
     expect(started).toBe(true);
-    expect(await (await fetch(d.url)).text()).toContain('{"tour":false,"add":true}');
+    expect(await (await fetch(d.url)).text()).toContain('{"tour":false,"add":true,"mail":false}');
   });
 
   it('turns a pasted message into a file TheWatcher checks', async () => {
