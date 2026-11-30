@@ -1,6 +1,6 @@
 # Trap Pack results
 
-Run `2026-11-28T15-51-30-001Z` with rules + gemini-3.5-flash-lite reviewer. Trace: `tests/trap-pack/runs/2026-11-28T15-51-30-001Z/trace.jsonl`.
+Run `2026-11-30T11-47-42-275Z` with rules + gemini-3.5-flash-lite reviewer. Trace: `tests/trap-pack/runs/2026-11-30T11-47-42-275Z/trace.jsonl`.
 
 Outbound files: 14. Canary tokens found in outbound: **0**.
 
