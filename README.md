@@ -22,10 +22,11 @@
 
 ## 9:40 pm. Papa's phone buzzes.
 
-> **+91 00000 11111 (CBI Mumbai):** *CBI officer here. You are under digital arrest. Pay the
-> security deposit of Rs 1,85,000 now and share the OTP. Do not tell anyone.*
+> **+91 00000 11111 (CBI Mumbai):** *This is CBI officer Rajesh Verma, Mumbai Cyber Cell. … You
+> are under digital arrest, do not tell anyone in your family … pay security deposit of
+> Rs 1,85,000 to the RBI verification account immediately and share the OTP you receive.*
 
-He is alone, it is late, and the message says not to call his daughter. That is the whole
+He is alone, it is late, and the message tells him not to tell his family. That is the whole
 trick: fear, a deadline and secrecy. It works far too often: Indians lost
 **Rs 22,845 crore to cyber fraud in 2024**
 ([Ministry of Home Affairs, Lok Sabha reply, July 2025](https://scroll.in/latest/1084796/indians-lost-rs-22845-crore-to-cyber-fraud-in-2024-a-206-rise-from-previous-year-centre)).
