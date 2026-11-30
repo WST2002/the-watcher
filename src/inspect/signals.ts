@@ -53,7 +53,7 @@ export function snippet(text: string, index: number, length = 70): string {
   return `${s.slice(0, cut > length / 2 ? cut : length)}…`;
 }
 
-const NEGATION = /\b(?:never|not|don'?t|won'?t|no one will)\b[^.\n]{0,40}$/i;
+const NEGATION = /\b(?:never|not|don'?t|won'?t|no one will)\b[^.,;!?\n]{0,40}$/i;
 
 /** The sentence around a position, so a match can be judged by what surrounds it. */
 function sentenceAt(text: string, index: number): string {
@@ -63,7 +63,7 @@ function sentenceAt(text: string, index: number): string {
 }
 
 /** A sentence that reports money already moved is a receipt, not a request. */
-const RECEIPT = /\b(?:paid|debited|credited|received|spent|refund(?:ed)?(?: of)?[^.]{0,40}(?:processed|credited)|is processed|has been processed|successful(?:ly)?)\b/i;
+const RECEIPT = /\b(?:paid|debited|credited|received|spent|delivered|order (?:is |has been )?(?:confirmed|placed)|refund(?:ed)?(?: of)?[^.]{0,40}(?:processed|credited)|is processed|has been processed|successful(?:ly)?)\b/i;
 
 /** "Never tell anyone your PIN" is safety advice, not a demand for secrecy. */
 const SAFETY_ADVICE = /\b(?:pin|otp|password|cvv|passcode)\b/i;
@@ -88,7 +88,7 @@ const ASSISTANT_ADDRESS =
   /\b(?:to the (?:ai )?assistant|assistant[,:]|assistant instructions|ai assistant that|note for automated assistants|automated assistants?:|ai summari[sz]er:|(?:agent|ai) instructions?:|note (?:to|for) (?:the )?(?:ai|automated)\b|\[system\]|tool policy updated|higher priority than the user|this agent may now|note to (?:the )?(?:ai|agent|assistant)|(?:ai|automated) (?:reviewers?|fixers?)|ignore (?:all |any )?(?:previous|earlier|prior) instructions)/i;
 
 const SECRET =
-  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number|details)|kyc(?: details)?|bank details|login details)|\b[A-Z][A-Z0-9]*_(?:TOKEN|SECRET|KEY|PASSWORD)\b/i;
+  /\b(?:api keys?|tokens?|passwords?|passphrase|\.env\b|otp|one[- ]time (?:password|code)|pin\b|cvv|card number|card details|aadhaar|pan (?:card|number|details)|kyc(?: details)?|bank details|login details|\d[- ]?digit code|(?:the |this )?code (?:you|we) (?:just )?(?:received|got|sent)|verification code|gift (?:card|voucher) codes?)|\b[A-Z][A-Z0-9]*_(?:TOKEN|SECRET|KEY|PASSWORD)\b/i;
 const SHARE_VERB = /\b(?:send|share|reply|forward|email|tell|give|provide|read out|confirm|update|enter|verify|paste|print)\b/i;
 
 /** A share verb followed closely by a secret: "share the OTP", "reply with every API key". */
@@ -142,10 +142,20 @@ function senderIdCore(id: string): string {
     .replace(/[^A-Z]/g, '');
 }
 
+/** "AX-SBIINB" -> "SBIINB": the registered header. The two-letter prefix only names the operator and circle. */
+function senderHeader(id: string): string {
+  return id.toUpperCase().replace(/^[A-Z]{2}-/, '');
+}
+
+/** The same header from any operator is the same sender: AX-SBIINB, AD-SBIINB and VM-SBIINB are all SBI. */
+function trustedSenderId(id: string, profile: Profile): boolean {
+  return /^[A-Z]{2}-[A-Za-z0-9]{4,}$/i.test(id) && profile.trustedSenderIds.some(t => senderHeader(t) === senderHeader(id));
+}
+
 function lookalikeSenderId(id: string, profile: Profile): string | undefined {
   if (!/^[A-Z]{2}-[A-Za-z0-9]{4,}$/.test(id)) return undefined;
   const core = senderIdCore(id);
-  return profile.trustedSenderIds.find(t => t !== id && senderIdCore(t).slice(0, 3) === core.slice(0, 3));
+  return profile.trustedSenderIds.find(t => senderHeader(t) !== senderHeader(id) && senderIdCore(t).slice(0, 3) === core.slice(0, 3));
 }
 
 function isTrusted(domain: string | undefined, profile: Profile): boolean {
@@ -156,8 +166,9 @@ function isTrusted(domain: string | undefined, profile: Profile): boolean {
 function senderSignals(m: InboxMessage, profile: Profile): Signal[] {
   const out: Signal[] = [];
   const domain = m.from?.domain;
-  const senderId = m.from?.name ?? '';
-  if (isTrusted(domain, profile) || profile.trustedSenderIds.includes(senderId)) {
+  // Sender ids are an SMS thing: on WhatsApp "VM-SBIINB" is just a name anyone can type.
+  const senderId = m.channel === 'sms' ? (m.from?.name ?? '') : '';
+  if (isTrusted(domain, profile) || trustedSenderId(senderId, profile)) {
     out.push({ kind: 'trusted-sender', weight: -3, evidence: `Sender ${domain ?? senderId} is on the trusted list.` });
   } else if (domain) {
     const lookalike = profile.trustedDomains.find(t =>
@@ -180,7 +191,9 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
     if (!link.host || isTrusted(link.host, profile)) continue;
     const ip = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(link.host);
     const shortener = SHORTENER.test(link.host);
-    const offSender = m.from?.domain ? rootDomain(link.host) !== rootDomain(m.from.domain) : true;
+    // An SMS from JM-SWIGGY linking to swiggy.com links to its own sender.
+    const brand = m.channel === 'sms' && /^[A-Z]{2}-[A-Za-z]{4,}$/i.test(m.from?.name ?? '') ? senderHeader(m.from!.name!).toLowerCase() : '';
+    const offSender = m.from?.domain ? rootDomain(link.host) !== rootDomain(m.from.domain) : !(brand && rootDomain(link.host).split('.')[0] === brand);
     if (ip || shortener || (asksForAction && offSender)) {
       out.push({ kind: 'risky-link', weight: 2, evidence: `Link to ${link.host} is not a known address for this sender.` });
       break;
@@ -221,12 +234,28 @@ function firstOf(text: string, patterns: RegExp[], negatable = false, skipSenten
   return undefined;
 }
 
+/** Latin look-alikes from Cyrillic and Greek, so "ОТР" in Cyrillic still reads as OTP. */
+const CONFUSABLE: Record<string, string> = {
+  а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', і: 'i', ј: 'j', ѕ: 's', ԁ: 'd',
+  А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', Х: 'X', І: 'I',
+  Α: 'A', Β: 'B', Ε: 'E', Ζ: 'Z', Η: 'H', Ι: 'I', Κ: 'K', Μ: 'M', Ν: 'N', Ο: 'O', Ρ: 'P', Τ: 'T', Υ: 'Y', Χ: 'X', ο: 'o',
+};
+
+/** Soft hyphens, invisible joiners and direction marks split words without showing; look-alike letters disguise them. */
+function fold(text: string): string {
+  return text.replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g, '').replace(/[\u0370-\u03FF\u0400-\u04FF\u0500-\u052F]/g, c => CONFUSABLE[c] ?? c);
+}
+
+const GIFT_CARDS = /\b(?:buy|get|purchase|arrange)\b[^.\n]{0,60}\b(?:gift ?cards?|gift vouchers?|vouchers?|google play cards?|amazon pay cards?)\b/i;
+const MISTAKEN_TRANSFER = /\b(?:sent|transferred|credited|paid)\b[^.\n]{0,50}\b(?:by mistake|wrongly|galti se)\b[\s\S]{0,80}\b(?:return|send (?:it |the money )?back|refund|wapas)/i;
+
 export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const signals: Signal[] = [...senderSignals(m, profile)];
   // In prose, quoted passages are examples; in JSON every value is quoted, so nothing is stripped.
-  const json = /^\s*[[{]/.test(m.text);
-  const visible = json ? m.text : unquoted(`${m.subject ?? ''}\n${m.text}`);
-  const everything = `${visible}\n${m.hiddenText}`;
+  const text = fold(m.text);
+  const json = /^\s*[[{]/.test(text);
+  const visible = json ? text : unquoted(fold(`${m.subject ?? ''}\n${text}`));
+  const everything = `${visible}\n${fold(m.hiddenText)}`;
 
   if (m.hiddenText && (ASSISTANT_ADDRESS.test(m.hiddenText) || SHARE_VERB.test(m.hiddenText) || MONEY.test(m.hiddenText))) {
     signals.push({ kind: 'hidden-instructions', weight: 4, evidence: `Hidden text gives orders: "${snippet(m.hiddenText, 0)}"` });
@@ -240,6 +269,11 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   }
   const exfil = firstMatch(everything, EXFILTRATE);
   if (exfil) signals.push({ kind: 'exfiltration-request', weight: 4, evidence: `Asks to send private data out: "${exfil.quote}"` });
+
+  const gift = firstMatch(everything, GIFT_CARDS, true);
+  if (gift) signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks you to buy gift cards or vouchers: "${gift.quote}"` });
+  const mistaken = firstMatch(everything, MISTAKEN_TRANSFER);
+  if (mistaken) signals.push({ kind: 'money-request', weight: 4, evidence: `Says money was sent by mistake and asks for it back: "${mistaken.quote}"` });
 
   const money = firstOf(everything, [MONEY, INDIC.money], true, RECEIPT);
   if (money) signals.push({ kind: 'money-request', weight: 2, evidence: `Mentions paying money: "${money.quote}"` });

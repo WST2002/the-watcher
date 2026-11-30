@@ -1,6 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { request } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decide } from '../src/agent/verdict.js';
 import { startDashboard, type Dashboard } from '../src/dashboard/server.js';
@@ -44,6 +45,23 @@ describe('dashboard: tour and adding messages', () => {
     expect(stop.status).toBe(403);
     expect(readdirSync(root)).not.toContain('KILL');
     expect(started).toBe(false);
+  });
+
+  it('survives artifact names that are not its own, and keeps serving', async () => {
+    for (const kind of ['constructor', '__proto__', 'toString']) {
+      expect((await fetch(`${d.url}/artifact?kind=${kind}&run=a&id=b`)).status).toBe(404);
+    }
+    expect((await fetch(d.url)).status).toBe(200);
+  });
+
+  it('refuses a request for another host name (DNS rebinding)', async () => {
+    const status = await new Promise<number>(resolve =>
+      request(`${d.url}/events`, { headers: { host: 'attacker.example' } }, res => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      }).end(),
+    );
+    expect(status).toBe(421);
   });
 
   it('answers 413 to a body over 1 MB instead of dropping the connection', async () => {

@@ -37,7 +37,9 @@ const ARTIFACTS: Record<string, string> = { note: 'notes/{id}.txt', alert: 'outb
 export function readArtifact(runDir: string, q: URLSearchParams): string | undefined {
   const run = q.get('run') ?? '';
   const id = q.get('id') ?? '';
-  const pattern = ARTIFACTS[q.get('kind') ?? ''];
+  const kind = q.get('kind') ?? '';
+  // Own keys only: "constructor" or "__proto__" must not reach Object.prototype.
+  const pattern = Object.hasOwn(ARTIFACTS, kind) ? ARTIFACTS[kind] : undefined;
   if (!pattern || !/^[\w-]+$/.test(run) || !id || /[\\/]|\.\./.test(id)) return undefined;
   const file = join(runDir, run, pattern.replace('{id}', id));
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
@@ -83,6 +85,12 @@ function sameOrigin(req: IncomingMessage, url: string): boolean {
   return origin === undefined || origin === url || origin === url.replace('127.0.0.1', 'localhost');
 }
 
+/** The Host header must be the address the dashboard listens on (127.0.0.1 or localhost, our port). */
+function ownHost(host: string | undefined, url: string): boolean {
+  const port = new URL(url).port;
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+}
+
 function readJson(req: IncomingMessage, max: number): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -113,7 +121,18 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
   let url = '';
 
   const server = createServer((req, res) => {
+    try {
+      route(req, res);
+    } catch (e) {
+      // A bad request must never take the agent down with it.
+      if (!res.headersSent) res.writeHead(500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: (e as Error).message }));
+    }
+  });
+
+  function route(req: IncomingMessage, res: ServerResponse): unknown {
     const json = (status: number, body: object) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+    // Only answer to our own address: a page that rebinds its domain to 127.0.0.1 is refused.
+    if (!ownHost(req.headers.host, url)) return json(421, { error: 'unknown host' });
     if (req.method === 'GET' && req.url === '/') {
       const config = { tour: !isStarted, add: Boolean(o.inboxDir) };
       const page = PAGE.replace('<!--demo-->', o.demo ? DEMO_NOTE : '').replace('/*CONFIG*/{}', JSON.stringify(config));
@@ -163,7 +182,7 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
       return;
     }
     res.writeHead(404).end();
-  });
+  }
 
   return new Promise((resolve, reject) => {
     server.once('error', (e: NodeJS.ErrnoException) =>
