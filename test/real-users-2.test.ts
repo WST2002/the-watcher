@@ -129,3 +129,7 @@ describe('scams the last real-user check found', () => {
     expect(await templateWriter.personNote(m, decide(inspect(m, hi)), hi)).toContain('पैसे पाने के लिए कभी QR स्कैन नहीं करना पड़ता');
   });
 });
+
+it('calls "officer se sampark karein" before a power cut a scam (found in the final user run)', () => {
+  expect(verdict('sms', '+91 70123 45678', 'Aapka bijli connection aaj raat 10 baje kaat diya jayega. Bill update ke liye turant officer se sampark karein 9123456789').verdict).toBe('scam');
+});
