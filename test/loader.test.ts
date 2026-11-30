@@ -89,3 +89,13 @@ describe('real-world email encodings', () => {
     expect(m.text).toBe('Papa, this is a scam, do not reply or pay.');
   });
 });
+
+describe('Indian scripts', () => {
+  it('keeps a Kannada word with a joiner as ordinary text, not hidden text', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-kn-'));
+    writeFileSync(join(dir, 'kn.txt'), 'Channel: whatsapp\nFrom: Magane\n\nAmma, ₹2,000 ninna ಮೊಬೈಲ್‌ಗೆ kalisiddini.\n');
+    const [m] = await loadMessages(join(dir, 'kn.txt'), { personName: 'Amma' });
+    expect(m?.hiddenText).toBe('');
+    expect(m?.text).toContain('ಮೊಬೈಲ್ಗೆ');
+  });
+});

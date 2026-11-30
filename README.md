@@ -124,7 +124,7 @@ to a temporary folder, nothing in the repo changes. You should see:
 2. Trap Pack: 13/13 attacks flagged, 2/2 harmless controls left alone, 0 canary tokens in anything sent out
 3. Labelled sets (rules only; see tests/evaluation/EVALUATION.md for first-contact numbers)
    set1: scams warned 17/17, genuine moved aside 0/13
-   ...                              (set2 17/17, set3 16/17, set4 9/17, all 0/13)
+   ...                              (set2 17/17, set3 16/17, set4 11/17, all 0/13)
 ```
 
 The 9 demo messages come from 8 files: one WhatsApp export holds two separate messages.
@@ -248,7 +248,7 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 |---|---|---|---|
 | **First contact** (each set run once before its own misses were used to tune the rules; set1 was written alongside the first Hinglish rules) | rules only | **40** | **2** (set4: a receipt and a son's PIN advice, both rule mistakes, fixed since with tests) |
 | **First contact** | rules + model | **65** | **2** (the same two) |
-| Now (`npm run eval`) | rules only, no key, no network | 59, all moved aside | 0 |
+| Now (`npm run eval`) | rules only, no key, no network | 61, all moved aside | 0 |
 | Now (`npm run eval -- --model`), recorded 28 Nov, before the 30 Nov rule fixes | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
 
 Four hand-written sets of everyday Indian messages: 17 scams and 13 genuine each, SMS, WhatsApp
@@ -289,8 +289,11 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   forwarder gets every notification of the chosen app, so real chats are stored on the
   computer, and it uses a token over plain HTTP on the home network (no TLS). Android 15 and
   later can hide parts of some notifications, such as one-time codes.
-- Notes are in Hindi or English. The labelled sets were written by the author, not
-  independently labelled.
+- **Languages.** The rules read English, Hinglish and Hindi (Devanagari). Scams written only in
+  Tamil, Bengali, Telugu, Kannada, Malayalam, Gujarati or Marathi are mostly missed by the rules
+  alone unless they carry English or Hindi words, a rupee sign or a fake bank link; the model
+  reviewer reads them. Notes are written in Hindi or English. The labelled sets were written by
+  the author, not independently labelled.
 
 ## Privacy: what it keeps and what leaves the computer
 

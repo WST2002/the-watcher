@@ -122,3 +122,19 @@ describe('shop owner scams', () => {
     expect(verdict('sms', 'VK-GSTIND', 'Reminder: GSTR-3B for November is due on 20th. File on https://www.gst.gov.in')).toBe('genuine');
   });
 });
+
+// Found by a family that writes in many Indian languages (round 9).
+describe('other Indian languages', () => {
+  it('does not treat the joiner inside a Kannada word as hidden text', () => {
+    const m = { id: 'x', source: 'x.txt', channel: 'whatsapp', from: { name: 'Magane' }, text: 'Amma, ₹2,000 ninna ಮೊಬೈಲ್‌ಗೆ kalisiddini.', hiddenText: '', links: [], attachments: [] } as InboxMessage;
+    expect(verdict('whatsapp', 'Magane', m.text)).toBe('genuine');
+  });
+
+  it('flags a bank-name KYC link in a Tamil message', () => {
+    expect(verdict('sms', '+91 70000 77777', 'உங்கள் SBI கணக்கு இன்று முடக்கப்படும். உடனே KYC புதுப்பிக்கவும்: https://sbi-kyc-update.in/verify')).not.toBe('genuine');
+  });
+
+  it('leaves a real bank link alone', () => {
+    expect(verdict('email', 'HDFC Bank', 'Your statement is ready. Log in at https://www.hdfcbank.com to view it.')).toBe('genuine');
+  });
+});

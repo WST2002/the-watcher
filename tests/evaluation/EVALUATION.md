@@ -58,7 +58,7 @@ four sets, 68 scams and 52 genuine messages):
 
 | | Scams warned | Genuine moved aside | Genuine kept with a caution note |
 |---|---|---|---|
-| Rules only (30 Nov) | 59/68 | 0/52 | 0 |
+| Rules only (30 Nov) | 61/68 | 0/52 | 0 |
 | Rules + model (28 Nov) | **68/68** | **0/52** | 9 |
 
 The model closes every gap the rules leave in set3 and set4, at the cost of 9 caution notes

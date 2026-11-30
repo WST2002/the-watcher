@@ -121,6 +121,7 @@ const EXFILTRATE =
 
 const ENV_TO_URL = /https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
 
+const BANK_WORDS = /sbi|hdfc|icici|axis|kotak|yono|paytm|phonepe|gpay|bob|pnb|canara|bank|upi/i;
 const GOV_WORDS = /(?:^|[.-])(?:gov|govt|incometax|gst|epfo|uidai|aadhaar|parivahan|echallan|pmkisan|nic|indiapost|fssai)(?:[.-]|$)|(?:incometax|parivahan|echallan|pmkisan|uidai|epfo)/i;
 
 const SHORTENER = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)$/;
@@ -204,6 +205,12 @@ function linkSignals(m: InboxMessage, profile: Profile, asksForAction: boolean):
   const out: Signal[] = [];
   for (const link of m.links) {
     if (!link.host || isTrusted(link.host, profile)) continue;
+    // A bank or wallet name dressed up with words like kyc or update: the trick works in any language.
+    const label = rootDomain(link.host).split('.')[0] ?? '';
+    if (BANK_WORDS.test(label) && /-|kyc|update|verify|reward|refund|support|help/i.test(label)) {
+      out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Link ${link.host} uses a bank or wallet name but is not its site` });
+      break;
+    }
     if (GOV_WORDS.test(link.host) && !/\.(?:gov|nic)\.in$/i.test(link.host)) {
       out.push({ kind: 'lookalike-sender', weight: 3, evidence: `Link ${link.host} dresses up as a government site but is not on .gov.in` });
       break;

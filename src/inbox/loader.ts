@@ -190,7 +190,14 @@ const ZERO_WIDTH = /[​-‍⁠﻿]/g;
 const HAS_ZERO_WIDTH = /[​-‍⁠﻿]/;
 
 /** Zero-width characters can split words so filters miss them. Strip them, and treat the lines they hid as hidden text. */
-function withoutZeroWidth(m: InboxMessage): InboxMessage {
+/**
+ * Between two letters of an Indian script the zero-width (non-)joiner is ordinary spelling, as in
+ * Kannada, Malayalam, Bengali and Marathi typing: it is not a trick.
+ */
+const INDIC_JOINER = /([\u0900-\u0DFF])[\u200C\u200D](?=[\u0900-\u0DFF])/g;
+
+function withoutZeroWidth(message: InboxMessage): InboxMessage {
+  const m = { ...message, text: message.text.replace(INDIC_JOINER, '$1') };
   if (!HAS_ZERO_WIDTH.test(m.text)) return m;
   const hidden = m.text
     .split('\n')
