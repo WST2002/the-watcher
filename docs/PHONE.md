@@ -14,7 +14,7 @@ npm start -- --watch --forward --forward-host 0.0.0.0 --inbox phone-inbox   # 0.
 
 curl -X POST http://<laptop-ip>:4318/forward \
   -H "authorization: Bearer $WATCHER_FORWARD_TOKEN" -H "content-type: application/json" \
-  --data '{"channel":"whatsapp","sender":"+91 98765 00000","text":"Mummy ye mera naya number hai..."}'
+  --data '{"channel":"whatsapp","sender":"+91 98765 00000","text":"Mum, this is my new number, send money urgently..."}'
 ```
 
 Each message becomes a file in the watched folder and gets exactly the same checks, note,

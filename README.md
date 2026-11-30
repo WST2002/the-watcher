@@ -34,14 +34,15 @@ trick: fear, a deadline and secrecy. It works far too often: Indians lost
 With TheWatcher, the message is read before Papa has to decide anything. Within seconds, and
 with nobody pressing a button:
 
-- the scam is **moved out of the inbox** and kept as evidence,
-- Papa gets a **note in Hindi**: *"पापा, यह संदेश फर्जी है। … अगर कुछ समझ न आए तो रिया को फोन करें।"*
-  ("Papa, this message is fake. … If anything is unclear, call Riya."),
-- his daughter **Riya gets an alert** by email,
+- the scam is **moved out of his email inbox** and kept as evidence (on WhatsApp and SMS it is
+  flagged instead, because the message is already on his phone),
+- a **note in his own language** (Hindi in the demo) explains it, on the dashboard: *"Papa, this
+  message is fake. … If anything is unclear, call Riya."*,
+- his daughter **Riya gets an alert** by email (in this version, only to a test mailbox),
 - a **complaint draft** for cybercrime.gov.in and the 1930 helpline is ready, never filed on its own,
 - genuine messages (his bank statement, his doctor, family) are **left alone**.
 
-That note is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt),
+That note, translated here from Hindi, is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt),
 written with the model; with rules only, the note comes from a fixed Hindi template.
 
 > **What works today, plainly.**
