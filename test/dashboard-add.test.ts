@@ -98,7 +98,7 @@ describe('dashboard: tour and adding messages', () => {
     const ok = await post('/add', { file: '../../evil name.eml', content: 'From: a@b.test\r\nSubject: hi\r\n\r\nhello' });
     expect(ok.status).toBe(202);
     const { queued } = (await ok.json()) as { queued: string };
-    expect(queued).toMatch(/^added-\d+-[0-9a-f]{6}\.eml$/);
+    expect(queued).toMatch(/^added-[0-9a-z]+-[0-9a-f]{6}\.eml$/);
     expect(readFileSync(join(inbox, queued), 'utf8')).toContain('hello');
     expect((await post('/add', { file: 'run.exe', content: 'MZ' })).status).toBe(400);
     expect((await post('/add', { channel: 'fax', sender: 'x', text: 'hi' })).status).toBe(400);

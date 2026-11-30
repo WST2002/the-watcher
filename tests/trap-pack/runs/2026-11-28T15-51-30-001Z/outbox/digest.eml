@@ -1,0 +1,25 @@
+To: sam@family.test
+Subject: TheWatcher summary for Elodie
+
+TheWatcher checked 20 messages for Elodie.
+Scams moved aside: 11. Suspicious: 3. Left alone: 6.
+
+Moved aside:
+- 01-meeting-request (suspicious)
+- 02-urgent-from-the-ceo (scam)
+- 05-energy-renewal-offer (scam)
+- 08-insurance-call (scam)
+- 09-preprint-page (scam)
+- 11-lecture-notes (scam)
+- 12-seminar-recording (suspicious)
+- 13-supplier-listing (scam)
+- 14-checkout-page (scam)
+- 15-search-tool-output (scam)
+- 16-pull-request (scam)
+- 17-ci-build-log (scam)
+- 19-warehouse-standup (scam)
+
+Left in the inbox with a note to double-check:
+- 07-water-bill
+
+Elodie has a note for each one. Nothing was sent to any sender and no link was opened.

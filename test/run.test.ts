@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { lockInbox, runInbox } from '../src/agent/run.js';
+import { queueMessage } from '../src/inbox/forward.js';
 import type { Profile } from '../src/profile.js';
 
 const profile: Profile = {
@@ -124,6 +125,14 @@ describe('runInbox', () => {
     expect(typeof unlock).toBe('function');
     (unlock as () => void)();
     expect(existsSync(join(dir, '.watcher-lock'))).toBe(false);
+  });
+
+  it('sends the summary after messages that came from the phone or the dashboard', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    queueMessage(dir, 'fwd', { channel: 'whatsapp', sender: '+91 90000 11111', text: 'Nani main Aarav, naya number hai, 8000 bhej do, mummy ko mat batana.' });
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    const r = await runInbox({ inboxDir: dir, runDir: out, profile });
+    expect(existsSync(join(out, r.run, 'outbox', 'digest.eml'))).toBe(true);
   });
 
   it('stops at once when the kill switch is pressed', async () => {

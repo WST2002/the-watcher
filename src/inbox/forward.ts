@@ -57,7 +57,8 @@ export function cleanSender(title: string): string {
 
 /** Writes one message into the watched folder in the plain-text shape the loader reads; returns the file name. */
 export function queueMessage(inboxDir: string, prefix: string, m: { channel: string; sender: string; text: string }): string {
-  const stamp = `${prefix}-${Date.now()}-${randomBytes(3).toString('hex')}`;
+  // A base-36 time stamp: a 13-digit number in a file name would look like a card number to the outbound check.
+  const stamp = `${prefix}-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
   if (m.channel === 'email') {
     const subject = m.text.split('\n')[0]!.slice(0, 70);
     const raw = [`From: ${m.sender}`, `Subject: ${subject}`, `Date: ${new Date().toUTCString()}`, 'Content-Type: text/plain; charset=utf-8', '', m.text, ''].join('\r\n');

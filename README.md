@@ -9,6 +9,7 @@
   <a href="#safety-and-controls">Safety</a> ·
   <a href="#results">Results</a> ·
   <a href="#honest-limits">Honest limits</a> ·
+  <a href="#privacy-what-it-keeps-and-what-leaves-the-computer">Privacy</a> ·
   <a href="AGENT.md">AGENT.md</a> ·
   <a href="SAFETY.md">SAFETY.md</a>
 </p>
@@ -287,6 +288,27 @@ through unflagged: TheWatcher checks for scams, not spreadsheet errors. Per file
   later can hide parts of some notifications, such as one-time codes.
 - Notes are in Hindi or English. The labelled sets were written by the author, not
   independently labelled.
+
+## Privacy: what it keeps and what leaves the computer
+
+**Cost of a test run: $0.** Rules only needs no key and no network; with the model it uses the
+Gemini free tier.
+
+- **Kept on the computer, until you delete it:** the messages in the inbox folder (forwarded,
+  added or fetched mail, genuine ones too); `runs/<run>/` with a copy of each scam
+  (`quarantine/`), the notes, alerts, complaint drafts and `trace.jsonl` (senders, subjects and
+  short quotes from the messages); `.watcher-checked` (file names), `.watcher-forwarded` (a
+  hash of each forwarded notification) and `.env` (keys, mailbox password, forwarder token).
+- **Leaves the computer:** with `WATCHER_LLM=gemini`, the reviewer sends each message (text,
+  hidden text, sender, subject, link hosts) to Google's Gemini API; on the free tier Google may
+  use that data to improve its products, so leave the model off if that is not acceptable. With
+  a mailbox, alerts and the summary are sent by SMTP. Nothing else: no telemetry, and the
+  dashboard loads nothing from the internet.
+- **Who can see it:** anyone who can use that computer account. The dashboard listens on this
+  computer only; the phone forwarder accepts messages over plain HTTP on the home network.
+- **To delete everything:** stop TheWatcher, then delete the inbox folder, `runs/` (or your
+  `--out` folder) and `.env`; with a mailbox, also empty its "TheWatcher Quarantine" folder.
+  Keep your own profile, inbox and runs outside the repo or in `my/`, which git ignores.
 
 ## How it decides
 

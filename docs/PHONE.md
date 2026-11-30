@@ -37,9 +37,9 @@ change: reserve it in the router, or check it again with `ipconfig` after a rest
 
 **Read this first.** The forwarder receives *every* notification of the app you pick, not
 only the scams: real chats, group names, sender names and message text are saved as plain-text
-files in the inbox folder on that computer. Nothing leaves your Wi-Fi, but treat that folder as
-private, delete it after a test, and for a test prefer a spare phone. The request travels over
-plain HTTP on your home network, so anyone on the same Wi-Fi could read the token: use a fresh
+files in the inbox folder on that computer. Without a model key nothing leaves your Wi-Fi (with one, each message also goes to the Gemini API;
+see the README's privacy section). Treat that folder as private, delete it after a test, and for a test prefer a spare phone. The request travels over
+plain HTTP on your home network, so anyone on the same Wi-Fi could read the token and the messages: use a fresh
 token, and change it after a test. The demo profile alerts `riya@family.test` and writes notes
 for "Papa"; for a real family, use your own profile (`--profile`, see the README).
 

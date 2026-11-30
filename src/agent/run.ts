@@ -1,5 +1,5 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, relative, sep } from 'node:path';
+import { basename, extname, join } from 'node:path';
 import { loadMessages } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
 import { dataProblems } from '../inspect/data.js';
@@ -209,11 +209,12 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   const ctx: Context = { p: o.profile, tools, trace, writer, kill, ...(gemini ? { gemini } : {}) };
   trace.log('run-start', {
     input: {
-      inbox: relative(process.cwd(), o.inboxDir).split(sep).join('/') || '.',
+      // Folder name only: a full path would carry the user name and the machine's layout.
+      inbox: basename(o.inboxDir),
       writer: writer.name,
       reviewer: gemini ? `gemini:${gemini.model}` : 'rules only',
       watching: Boolean(o.watchMs),
-      mailbox: o.mailbox ? `${o.mailbox.cfg.user} via ${o.mailbox.cfg.imapHost}` : 'none (folder only)',
+      mailbox: o.mailbox ? `connected via ${o.mailbox.cfg.imapHost}` : 'none (folder only)',
     },
   });
 

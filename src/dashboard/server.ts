@@ -175,7 +175,7 @@ export function startDashboard(port: number, runDir: string, stop: AbortControll
           const m = parseAdded(body);
           if (typeof m === 'string') return json(400, { error: m });
           if (m.kind === 'text') return json(202, { queued: queueMessage(inboxDir, 'added', m) });
-          const name = `added-${Date.now()}-${randomBytes(3).toString('hex')}${m.ext}`;
+          const name = `added-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}${m.ext}`;
           writeFileSync(join(inboxDir, name), m.content);
           return json(202, { queued: name });
         },

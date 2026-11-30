@@ -23,6 +23,9 @@ Everything below is enforced in code and covered by tests, not asked of a model.
   not sent anywhere; a complaint draft quotes the scam on purpose, as evidence.
 - **The model cannot lower the alarm.** `combine` in `src/agent/reviewer.ts` only lets the
   model raise a verdict.
+- **The reviewer sees the message, the writer does not.** With a model key, the reviewer gets the
+  message text, hidden text, sender, subject and link hosts inside a fenced block it is told never
+  to obey; its verdict can only raise the rules' verdict.
 - **The writer never sees the message text.** The model that writes notes and alerts gets the
   verdict, the channel, fixed-template reasons and the sender's name as shown (the one part a
   scammer controls, capped at 80 characters), never the message itself. Alerts written from
