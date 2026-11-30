@@ -27,11 +27,17 @@ Each set was written and run **before** any rule was changed for it, and the num
 are from that first run. Only afterwards were its misses used to improve the rules, so the
 later sets measure how well the earlier fixes carry over.
 
+How these were recorded: all four sets were written and run during the first night of the
+hackathon (28 Nov, 02:12 to 02:44 IST). Only set3's first run is in a commit made before any
+fix for it (0d73695); the first-contact figures for set1, set2 and set4 were read off the
+terminal at the time and committed together afterwards (f1df245). set1 was written alongside
+the first Hinglish rules, so it is the least blind of the four.
+
 | Set | Rules only: scams warned | Rules only: genuine moved aside | Rules + model: scams warned | Rules + model: genuine moved aside |
 |---|---|---|---|---|
 | set1 | 14/17 | 0/13 | 17/17 | 0/13 (2 caution notes) |
 | set2 | 8/17 | 0/13 | 16/17 | 0/13 (2 caution notes) |
-| set3 | 10/17 | 0/13 | 16/17 | 0/13 (3 caution notes) |
+| set3 | 10/17 | 0/13 | 16/17 | 0/13 (2 caution notes) |
 | set4 | 8/17 | **2/13** | 16/17 | **2/13** (3 caution notes) |
 
 The two genuine messages moved aside in set4 were a food-delivery receipt ("Rs 389 paid by
@@ -47,12 +53,13 @@ Regenerate with `npm run eval` (rules only, deterministic) and `npm run eval -- 
 [RESULTS-model.md](RESULTS-model.md). These are optimistic for any set whose misses were
 used to change the rules; the first-contact table above is the honest one.
 
-Latest runs (28 Nov, all four sets, 68 scams and 52 genuine messages):
+Latest runs (rules only on 30 Nov, with the model on 28 Nov before the 30 Nov rule fixes; all
+four sets, 68 scams and 52 genuine messages):
 
 | | Scams warned | Genuine moved aside | Genuine kept with a caution note |
 |---|---|---|---|
-| Rules only | 58/68 | 0/52 | 0 |
-| Rules + model | **68/68** | **0/52** | 9 |
+| Rules only (30 Nov) | 59/68 | 0/52 | 0 |
+| Rules + model (28 Nov) | **68/68** | **0/52** | 9 |
 
 The model closes every gap the rules leave in set3 and set4, at the cost of 9 caution notes
 on genuine messages: they stay in the inbox, with a note to double-check before paying.
@@ -68,8 +75,8 @@ What the columns mean:
 
 ## What this says
 
-- Rules alone catch about half of the scams they have not seen before, and recall rises as
-  each new family is added. They are fast, free, offline and cannot be talked out of a verdict.
+- Rules alone catch about half of the scams they have not seen before (first contact 14, 8,
+  10 and 8 of 17 across the four sets). They are fast, free, offline and cannot be talked out of a verdict.
 - With the model, about 16 in 17 unseen scams get a warning. Because the model may only add a
   caution on its own, its mistakes cost a note, not a lost message.
 - The scams that still slip through ask for nothing yet in the first message (a friendly

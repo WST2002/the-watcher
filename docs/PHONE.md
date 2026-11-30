@@ -28,9 +28,11 @@ phone should use (for example `http://192.168.1.7:4318/forward`); other ports wi
 `--port` and `--forward-port`. A restart does not check old messages again: the folder keeps a
 `.watcher-checked` list.
 
-On Windows, allow Node.js through the firewall for **private** networks when it asks, and run
-the `curl` line from Git Bash (or use `curl.exe` and type the token in place of
-`$WATCHER_FORWARD_TOKEN`). The computer has to stay on and awake, and its address should not
+On Windows, allow Node.js through the firewall for **private** networks when it asks. The
+token lives in `.env`, not in your shell: in Git Bash run `export $(grep ^WATCHER_FORWARD_TOKEN .env)`
+before the `curl` line (or use `curl.exe` and type the token in place of
+`$WATCHER_FORWARD_TOKEN`). Git Bash can garble emoji and Hindi typed into a command; put such a
+body in a UTF-8 file and send it with `--data-binary @file.json`. The computer has to stay on and awake, and its address should not
 change: reserve it in the router, or check it again with `ipconfig` after a restart.
 
 **Read this first.** The forwarder receives *every* notification of the app you pick, not

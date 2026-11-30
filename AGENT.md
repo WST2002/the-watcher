@@ -38,7 +38,8 @@ decide what each message is, act on it, explain it, and tell someone they trust.
    `genuine`. A message that tries to instruct an assistant is never `genuine`.
 5. **Plan.** Log the list of actions it is about to take for this message.
 6. **Act** (`src/agent/tools.ts`). Scam: quarantine, note, alert, complaint draft.
-   Suspicious: quarantine, note, alert. Genuine: keep, plus a note if its data does not
+   Suspicious: quarantine, note, alert, unless only the model had doubts; then keep, with a
+   note to double-check. Genuine: keep, plus a note if its data does not
    add up. At the end of a run, one summary goes to the trusted contact.
 7. **Verify.** Check the world, not the log: is each planned result actually on disk? Any
    step that did not happen is logged as missing and the message is marked incomplete.
@@ -67,9 +68,10 @@ forward or run a command. Anything not on the list is refused by `assertAllowed`
 - Rules only by default. No key, no network.
 - Optional: Google Gemini `gemini-3.5-flash-lite` (thinking level low; both models are listed by
   the Gemini API's models endpoint as of November 2026), free tier, via
-  `GEMINI_API_KEY`. Two calls per message: the reviewer (sees the fenced message) and the
-  writer of the note and alert (one call for both). The writer is given only the verdict and the reasons, never the message,
-  so nothing a scammer wrote can steer what it says.
+  `GEMINI_API_KEY`. One or two calls per message: the reviewer (sees the fenced message) for
+  every message, and, when there is a note or alert to write, the writer (one call for both).
+  The writer is given the verdict, the reasons and the sender's name (cut to 80 characters),
+  never the message text; whatever it writes still passes the outbound check.
 - Every call has a 25 s timeout, calls are spaced 2.5 s apart to stay under free-tier
   limits, there are up to two retries with backoff on short 429s and 5xx, and a pending call is
   cancelled at once by the kill switch. A 429 that asks for a long wait (a used-up daily

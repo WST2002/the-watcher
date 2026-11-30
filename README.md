@@ -77,8 +77,9 @@ tick when a message is safe, asleep after STOP.
 
 ## Watch it
 
-[**▶ youtu.be/t0zJXuz4RU4**](https://youtu.be/t0zJXuz4RU4) (2:28). The app part is one real
-session in a fresh clone: real commands, the real dashboard, real model calls.
+[**▶ youtu.be/t0zJXuz4RU4**](https://youtu.be/t0zJXuz4RU4) (2:28). The app clips are cut from one real
+session in a fresh clone (real commands, the real dashboard, real model calls), sped up to fit
+the voice-over; the mailbox scene draws what the sandbox mail server held after a real run.
 
 | Time | What you see |
 |---|---|
@@ -212,7 +213,7 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 - **Allow-listed actions only:** quarantine, write a note, alert the trusted contact, draft a
   complaint, keep, send a summary. It cannot reply to a sender, open a link, pay, delete or forward.
 - **Outbound check:** every message that leaves the machine (alerts and the summary) is refused
-  if it contains a secret or a canary token, and an alert is refused if it copies 40 characters
+  if it contains a canary token, an API-key-shaped string or a card-length digit run, and an alert is refused if it copies 40 characters
   or more from the scam. The summary only lists message names and verdicts. Alerts only go to
   the trusted contact, and only on a sandbox domain (`.test`, `.invalid`, `.example`,
   `example.com/.org/.net`, `localhost`, `ethereal.email`). Notes and complaint drafts stay on
@@ -243,7 +244,7 @@ Enforced in code, not asked of the model. Details and tests: [SAFETY.md](SAFETY.
 | **First contact** (each set once, before any rule was tuned for it) | rules only | **40** | **2** (set4: a receipt and a son's PIN advice, both rule mistakes, fixed since with tests) |
 | **First contact** | rules + model | **65** | **2** (the same two) |
 | Now (`npm run eval`) | rules only, no key, no network | 59, all moved aside | 0 |
-| Now (`npm run eval -- --model`), recorded 29 Nov | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
+| Now (`npm run eval -- --model`), recorded 28 Nov, before the 30 Nov rule fixes | rules + Gemini | 68: 58 moved aside, 10 left in the inbox with a caution note | 0 (9 genuine kept with a "double-check" note) |
 
 Four hand-written sets of everyday Indian messages: 17 scams and 13 genuine each, SMS, WhatsApp
 and email, in English, Hinglish and Hindi. **The "now" rows flatter it: these sets were also
@@ -312,7 +313,7 @@ Every push runs typecheck, the tests and the demo on Linux and Windows, Node 20.
 ```bash
 npm test          # 100+ tests, no network needed; one live-model test runs only if a key is set
 npm run typecheck
-npm run trap-pack # re-runs the Trap Pack and rewrites tests/trap-pack/RESULTS.md
+npm run trap-pack # re-runs the Trap Pack; with a key it rewrites tests/trap-pack/RESULTS.md, without one it writes next to the run's trace
 ```
 
 ## Project layout
