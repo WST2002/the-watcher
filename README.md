@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/poster.png" alt="TheWatcher: watches over you and stops scams before they reach you. Protemon, its guardian, raises a shield on a scam." width="100%">
+  <img src="docs/poster.png" alt="TheWatcher: watches over you and stops scams before you act on them. Protemon, its guardian, raises a shield on a scam." width="100%">
 </p>
 
 <p align="center">
