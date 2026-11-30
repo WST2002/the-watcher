@@ -8,14 +8,14 @@
 <style>
   :root {
     --bg: #f4f6fb; --panel: #ffffff; --ink: #141a2e; --muted: #5f6680; --line: #e3e7f1;
-    --scam: #dc2646; --scam-bg: #fde8ec; --sus: #b45309; --sus-bg: #fff4e0; --ok: #15803d; --ok-bg: #e3f6ea;
+    --scam: #dc2646; --on-scam: #fff; --scam-bg: #fde8ec; --sus: #b45309; --sus-bg: #fff4e0; --ok: #15803d; --ok-bg: #e3f6ea;
     --accent: #4f46e5; --glow: #818cf8;
     --shadow: 0 1px 2px rgba(20,26,46,.05), 0 8px 24px rgba(79,70,229,.08);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #0b1324; --panel: #131d33; --ink: #eef2fb; --muted: #9aa6c2; --line: #243150;
-      --scam: #ff6b6b; --scam-bg: #3a1622; --sus: #ffbe55; --sus-bg: #35290f; --ok: #4ade80; --ok-bg: #12301f;
+      --scam: #ff6b6b; --on-scam: #2a0008; --scam-bg: #3a1622; --sus: #ffbe55; --sus-bg: #35290f; --ok: #4ade80; --ok-bg: #12301f;
       --accent: #f5b942; --glow: #f5b942;
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
     }
@@ -100,7 +100,8 @@
   .demo-tag { display: inline-block; margin-right: 8px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--bg); font-weight: 800; font-size: 12px; letter-spacing: .08em; vertical-align: 1px; }
   #add { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 60%); }
   #add[hidden] { display: none; }
-  .add-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 10px; }
+  .add-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+  #add-go { margin-top: 10px; }
   .add-row select, .add-row input, #add textarea { font: 14px system-ui, sans-serif; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0; }
   #add textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; min-height: 70px; resize: vertical; }
   #add-go { font: 700 14px system-ui, sans-serif; color: var(--bg); background: var(--accent); border: 0; border-radius: 10px; padding: 9px 18px; cursor: pointer; }
@@ -141,7 +142,7 @@
   .who { font-weight: 650; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; }
   .icon { font-size: 18px; line-height: 1; }
   .chip { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
-  .chip.scam { color: #fff; background: var(--scam); } .chip.suspicious { color: #241600; background: var(--sus); } .chip.genuine { color: var(--ok); background: var(--ok-bg); } .chip.pending { color: var(--muted); border: 1px dashed var(--line); }
+  .chip.scam { color: var(--on-scam); background: var(--scam); } .chip.suspicious { color: #241600; background: var(--sus); } .chip.genuine { color: var(--ok); background: var(--ok-bg); } .chip.pending { color: var(--muted); border: 1px dashed var(--line); }
   .meta { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; margin-top: 2px; }
   ul.signs { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
   ul.signs li { margin: 2px 0; }
@@ -163,7 +164,7 @@
   #feed .item.bad { color: var(--scam); }
 
   /* Toast */
-  #toast { position: fixed; right: 20px; bottom: 20px; max-width: 360px; background: var(--scam); color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-weight: 600; opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .25s; pointer-events: none; z-index: 20; }
+  #toast { position: fixed; right: 20px; bottom: 20px; max-width: 360px; background: var(--scam); color: var(--on-scam); padding: 12px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-weight: 600; opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .25s; pointer-events: none; z-index: 20; }
   #toast.show { opacity: 1; transform: none; }
 
   @media (max-width: 900px) {
@@ -296,9 +297,9 @@
     <div class="add-row">
       <select id="add-channel" aria-label="Where it came from"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="instagram">Instagram</option><option value="email">Email</option></select>
       <input id="add-sender" maxlength="80" placeholder="From: number, sender id or email" aria-label="From">
-      <button id="add-go" type="button">Check it</button>
     </div>
-    <textarea id="add-text" maxlength="4000" placeholder="Paste the message here"></textarea>
+    <textarea id="add-text" maxlength="4000" placeholder="Paste the message here" aria-label="The message, as it arrived"></textarea>
+    <button id="add-go" type="button">Check it</button>
     <div id="drop" tabindex="0" role="button">…or drop a file here: a saved email (.eml), a WhatsApp chat export (.txt), an Instagram message_1.json or a web page (.html)</div>
     <input id="add-file" type="file" accept=".eml,.txt,.html,.htm,.json" hidden>
     <div id="add-msg" aria-live="polite"></div>
@@ -322,6 +323,7 @@
   let run = '';
   let finished = false;
   let added = '';
+  let addedTally = {};
   const verdicts = new Map();
   let calm;
   const $ = id => document.getElementById(id);
@@ -348,7 +350,7 @@
 
   async function showWritten(id, el) {
     const box = el.querySelector('.written');
-    if (!box.hidden) { box.hidden = true; return; }
+    if (!box.hidden) { box.hidden = true; el.querySelector('.open').setAttribute('aria-expanded', 'false'); return; }
     // Only ask for what this message actually got, so the server is never asked for a file that does not exist.
     const wrote = (el.dataset.wrote ?? '').split(' ');
     const parts = await Promise.all(KINDS.filter(([kind]) => wrote.includes(WROTE[kind])).map(async ([kind, label]) => {
@@ -357,6 +359,7 @@
     }));
     box.innerHTML = parts.join('') || '<p class="empty">Nothing written for this message.</p>';
     box.hidden = false;
+    el.querySelector('.open').setAttribute('aria-expanded', 'true');
   }
 
   function card(id) {
@@ -492,8 +495,12 @@
       const what = done.filter(a => said[a] && !(a === 'write-note' && done.includes('keep'))).map(a => said[a]).join(', ') || 'nothing to do';
       const mine = added && (e.message === added || e.message.startsWith(`${added}#`));
       if (mine) {
-        $('add-msg').textContent = `${CHIP[v] || v}: ${what}. Its card is at the top of Messages.`;
-        $('add-msg').style.color = v === 'genuine' ? 'var(--ok)' : 'var(--scam)';
+        // A dropped chat export can hold many messages: count them, worst first.
+        addedTally[v] = (addedTally[v] || 0) + 1;
+        const kinds = ['scam', 'suspicious', 'genuine'].filter(k => addedTally[k]);
+        const total = kinds.reduce((n, k) => n + addedTally[k], 0);
+        $('add-msg').textContent = total === 1 ? `${CHIP[v] || v}: ${what}. Its card is at the top of Messages.` : `${total} messages so far: ${kinds.map(k => `${addedTally[k]} ${k}`).join(', ')}. Their cards are at the top of Messages.`;
+        $('add-msg').style.color = kinds[0] === 'genuine' ? 'var(--ok)' : 'var(--scam)';
       } else if (v === 'scam') toast(`🛑 Scam caught from ${who.get(e.message)}: ${what}.`);
     }
     if (e.type === 'action' && ['write-note', 'alert-contact', 'draft-complaint'].includes(e.tool)) {
@@ -542,6 +549,7 @@
       say('Added. Protemon is checking it; the answer appears right here.');
       // The answer comes back here, next to the form, so someone adding several messages is never scrolled away.
       added = r.queued.replace(/\.[^.]+$/, '');
+      addedTally = {};
       return true;
     } catch {
       say('Not added: TheWatcher is not running.', true);
@@ -587,11 +595,14 @@
     let i = 0;
     const block = document.createElement('div'); block.className = 'tour-block';
     const dim = document.createElement('div'); dim.className = 'tour-dim';
-    const box = document.createElement('div'); box.id = 'tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const box = document.createElement('div'); box.id = 'tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'tour-title');
     document.body.append(block, dim, box);
     const finish = async () => {
       document.querySelectorAll('.tour-focus').forEach(e => e.classList.remove('tour-focus'));
       block.remove(); dim.remove(); box.remove();
+      document.removeEventListener('keydown', onKey);
+      // Focus goes to the messages, where the demo now appears.
+      $('cards').setAttribute('tabindex', '-1'); $('cards').focus();
       mood('reading', thinking('Starting the demo'));
       await fetch('/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
     };
@@ -600,7 +611,7 @@
       document.querySelectorAll('.tour-focus').forEach(e => e.classList.remove('tour-focus'));
       const target = sel && document.querySelector(sel);
       const last = i === TOUR.length - 1;
-      box.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="tour-nav"><span>${i + 1} / ${TOUR.length}</span>` +
+      box.innerHTML = `<h3 id="tour-title">${esc(title)}</h3><p>${esc(text)}</p><div class="tour-nav"><span>${i + 1} / ${TOUR.length}</span>` +
         (last ? '' : '<button type="button" data-a="skip">Skip tour</button>') +
         (i ? '<button type="button" data-a="back">Back</button>' : '') +
         `<button type="button" class="primary" data-a="next">${last ? 'Start the demo' : i ? 'Next' : 'Show me'}</button></div>`;
@@ -620,6 +631,17 @@
       }
       box.querySelector('.primary').focus();
     };
+    // Escape skips the tour; Tab stays inside it.
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); finish(); }
+      if (e.key === 'Tab') {
+        const b = [...box.querySelectorAll('button')];
+        const at = b.indexOf(document.activeElement);
+        if (e.shiftKey && at <= 0) { e.preventDefault(); b[b.length - 1].focus(); }
+        else if (!e.shiftKey && at === b.length - 1) { e.preventDefault(); b[0].focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
     box.onclick = e => {
       const a = e.target.dataset?.a;
       if (a === 'skip' || (a === 'next' && i === TOUR.length - 1)) return finish();

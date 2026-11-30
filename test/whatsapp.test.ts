@@ -37,3 +37,28 @@ describe('WhatsApp chat export', () => {
     for (const m of msgs) expect(decide(inspect(m, p)).verdict).toBe('scam');
   });
 });
+
+// Found by dropping real-looking exports into the dashboard (round 6).
+describe('WhatsApp exports from both phones', () => {
+  it('drops system lines, the encryption notice, deleted and edited marks, and splits by day', () => {
+    const iphone = [
+      '‎[24/11/26, 10:02:11] Sunita Aunty: ‎Messages and calls are end-to-end encrypted. No one outside of this chat can read them.',
+      '[24/11/26, 10:05:00] Sunita Aunty: Good morning ji',
+      '‎[25/11/26, 08:00:13] Sunita Aunty: ‎This message was deleted.',
+      '[25/11/26, 08:01:00] Sunita Aunty: Papa ji, mera naya number hai, 5000 bhej do, kisi ko mat batana <This message was edited>',
+    ].join('\n');
+    const ms = messagesFromExport(iphone, 'chat', 'chat.txt', 'Papa');
+    expect(ms.map(m => m.text)).toEqual(['Good morning ji', 'Papa ji, mera naya number hai, 5000 bhej do, kisi ko mat batana']);
+    expect(ms[1]?.date).toMatch(/^25\/11\/26/);
+  });
+
+  it('does not glue an Android group notice onto the message before it', () => {
+    const android = ['20/11/2026, 18:05 - Neha: Done 👍', '20/11/2026, 18:09 - Rahul Sharma added Sunita Sharma', '20/11/2026, 18:10 - Neha left'].join('\n');
+    expect(messagesFromExport(android, 'g', 'g.txt', 'Papa').map(m => m.text)).toEqual(['Done 👍']);
+  });
+
+  it('recognises an export whose first message is a long forward', () => {
+    const lines = ['28/11/26, 9:00 am - Rahul: *PM KISAN YOJANA 2026*', ...Array.from({ length: 9 }, (_, i) => `line ${i} of the forward`), 'http://pmkisan-status.top/check', '28/11/26, 9:05 am - Papa: ok'];
+    expect(isWhatsAppExport(lines.join('\n'))).toBe(true);
+  });
+});
