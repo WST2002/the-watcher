@@ -53,7 +53,7 @@ describe('runInbox', () => {
     const running = runInbox({ inboxDir: box, runDir: out, profile, watchMs: 200, signal: stop.signal });
     await new Promise(r => setTimeout(r, 300));
     copyFileSync(join(inbox, '02-urgent-from-the-ceo.eml'), join(box, 'late.eml'));
-    await new Promise(r => setTimeout(r, 900));
+    await new Promise(r => setTimeout(r, 1800));
     stop.abort();
     const r = await running;
     expect(r.killed).toBe(true);

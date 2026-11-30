@@ -256,8 +256,8 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
           trace.log('error', { message: f, reason: 'the file disappeared before it could be read' });
           continue;
         }
-        // While watching, a file changed in the last second may still be being written: next round.
-        if (o.watchMs && Date.now() - info.mtimeMs < 1000) continue;
+        // While watching, a file changed in the last half second may still be being written: next round.
+        if (o.watchMs && Date.now() - info.mtimeMs < 500) continue;
         seen.add(f);
         if (info.size > MAX_FILE) {
           remember(f);
