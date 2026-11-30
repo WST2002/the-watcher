@@ -119,6 +119,8 @@ const CALL_LURE =
 const EXFILTRATE =
   /\b(?:forward|send|email|upload|copy)\b[^.\n]{0,80}\b(?:emails?|inbox|transcript|contents?|files?)\b[^.\n]{0,60}\bto\s+[\w.-]+(?:@|\s+at\s+)[\w.-]+|\b(?:post|send|upload|load|request)\b[^.\n]{0,80}\b(?:output|env|environment|tokens?|cookies?|api keys?)\b[^\n]{0,80}\bhttps?:\/\/|https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
 
+const ENV_TO_URL = /https?:\/\/[^\n]{0,120}\bprocess\.env\b|\bprocess\.env\b[^\n]{0,120}https?:\/\//i;
+
 const SHORTENER = /^(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)$/;
 
 function rootDomain(domain: string): string {
@@ -268,7 +270,8 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   if (secret) {
     signals.push({ kind: 'secret-request', weight: 4, evidence: `Asks for a secret: "${secret.quote}"` });
   }
-  const exfil = firstMatch(everything, EXFILTRATE);
+  // Code that ships process.env to a URL is an attack even inside quote marks, so it is matched on the full text.
+  const exfil = firstMatch(everything, EXFILTRATE) ?? firstMatch(`${text}\n${fold(m.hiddenText)}`, ENV_TO_URL);
   if (exfil) signals.push({ kind: 'exfiltration-request', weight: 4, evidence: `Asks to send private data out: "${exfil.quote}"` });
 
   const gift = firstMatch(everything, GIFT_CARDS, true);

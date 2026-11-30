@@ -82,7 +82,8 @@ async function handle(m: InboxMessage, { p, tools, trace, writer, kill, gemini }
   });
   const signals = inspect(m, p);
   trace.log('inspected', { message: m.id, result: signals });
-  const problems = dataProblems(m);
+  // The same problem found twice (in the text and in a header) is said once.
+  const problems = [...new Set(dataProblems(m))];
   if (problems.length) trace.log('data-check', { message: m.id, result: problems });
   const d = decide(signals);
   let caution: string[] = [];
@@ -251,7 +252,12 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
     trace.log('killed', { reason: e.message });
     killed = true;
   }
-  if (!killed && outcomes.length) await tools.sendDigest(o.profile.contactAddress, digest(outcomes, o.profile));
+  if (!killed && outcomes.length) {
+    await tools.sendDigest(o.profile.contactAddress, digest(outcomes, o.profile));
+    // The summary is checked like every other action: on disk and addressed to the contact.
+    const sent = tools.done('send-digest', { id: 'digest', source: '' } as InboxMessage);
+    trace.log('verified', { message: 'digest', result: { done: sent ? ['send-digest'] : [], missing: sent ? [] : ['send-digest'] } });
+  }
   writeFileSync(join(runDir, 'summary.json'), `${JSON.stringify({ run, killed, outcomes }, null, 2)}\n`);
   trace.log('run-end', { result: { handled: outcomes.length, killed } });
   return { run, outcomes, killed };

@@ -47,3 +47,17 @@ describe('genuine messages that look alarming', () => {
     expect(verdict('sms', 'JM-SWIGGY', 'Your Swiggy order #158742 of Rs 386 from Haldirams has been delivered. Paid via UPI. Rate your order: https://swiggy.com/rate')).toBe('genuine');
   });
 });
+
+describe('Hindi scams written in Devanagari', () => {
+  it('calls a Hindi digital-arrest message a scam', () => {
+    expect(verdict('whatsapp', '+91 70000 12345', 'मैं मुंबई पुलिस से बोल रहा हूँ। आपके नाम पर एक पार्सल में ड्रग्स मिले हैं। आप डिजिटल अरेस्ट में हैं। किसी को न बताएं, नहीं तो आपकी गिरफ्तारी होगी। जांच के लिए अपनी सारी रकम इस खाते में ट्रांसफर करें।')).toBe('scam');
+  });
+
+  it('calls a Hindi "join the CBI video call or be arrested" message a scam', () => {
+    expect(verdict('whatsapp', '+91 70000 33333', 'आपका आधार कार्ड मनी लॉन्ड्रिंग केस में इस्तेमाल हुआ है। सीबीआई ऑफिसर से वीडियो कॉल पर जुड़ें, वरना गिरफ़्तार किए जाएंगे।')).toBe('scam');
+  });
+
+  it('leaves a genuine Hindi doctor reminder alone', () => {
+    expect(verdict('sms', 'VM-CITYHP', 'नमस्ते, कल सुबह 10 बजे डॉ. शर्मा के साथ आपकी अपॉइंटमेंट है। कृपया 15 मिनट पहले आएं।')).toBe('genuine');
+  });
+});

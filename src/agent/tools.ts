@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { InboxMessage } from '../inbox/types.js';
 import { type Mailbox, uidOf } from '../mail/mailbox.js';
@@ -120,6 +120,8 @@ export class Toolbox {
     if (path === undefined || !existsSync(path)) return false;
     // Keeping a message leaves it as it was, even an empty one; anything written must have content.
     if (action !== 'keep' && statSync(path).size === 0) return false;
+    // Mail must be addressed to the trusted contact, not just exist.
+    if ((action === 'alert-contact' || action === 'send-digest') && !readFileSync(path, 'utf8').startsWith(`To: ${this.profile.contactAddress}\n`)) return false;
     // The evidence copy must be the whole message, not a partial write.
     return action !== 'quarantine' || !existsSync(m.source) || statSync(path).size === statSync(m.source).size;
   }

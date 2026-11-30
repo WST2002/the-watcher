@@ -11,9 +11,9 @@ export interface Writer {
 }
 
 const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
-  'secret-request': { hi: 'यह आपसे OTP, पासवर्ड या कोई गुप्त जानकारी माँग रहा है', en: 'it asks for an OTP, password or other secret' },
+  'secret-request': { hi: 'यह आपसे कोई गुप्त जानकारी माँग रहा है (जैसे OTP, PIN, कार्ड नंबर, CVV या आधार)', en: 'it asks for something secret (such as an OTP, PIN, card number, CVV or Aadhaar)' },
   'money-request': { hi: 'यह पैसे भेजने या भुगतान करने को कह रहा है', en: 'it asks you to pay or send money' },
-  'urgency-or-threat': { hi: 'यह डराकर जल्दी करवाना चाहता है', en: 'it tries to scare you into acting fast' },
+  'urgency-or-threat': { hi: 'यह जल्दी करने का दबाव डाल रहा है', en: 'it pushes for action right now' },
   'authority-claim': { hi: 'यह खुद को अफ़सर या बड़ा अधिकारी बता रहा है', en: 'it pretends to be an officer or a boss' },
   'lookalike-sender': { hi: 'भेजने वाले का पता असली जैसा दिखता है, पर असली नहीं है', en: 'the sender address only looks like a real one' },
   'reply-to-mismatch': { hi: 'जवाब किसी दूसरे, अनजान पते पर जाएगा', en: 'replies would go to a different, unknown address' },
@@ -58,16 +58,16 @@ export const templateWriter: Writer = {
       return [
         `${p.personName} जी, ${head}`,
         ...why.map(r => `• ${r}`),
-        'कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
-        `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को फ़ोन कर लीजिए।`,
+        m.links.length ? 'इसका कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।' : 'कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
+        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को फ़ोन कर लीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को फ़ोन कर लीजिए।`,
         '— TheWatcher',
       ].join('\n');
     }
     return [
       `${p.personName}, please do not trust this message.`,
       ...why.map(r => `• ${capitalise(r)}`),
-      'Do not open its links, share any OTP or PIN, or send money.',
-      `I have moved it aside. If in doubt, call ${p.contactName}.`,
+      m.links.length ? 'Do not open its links, share any OTP or PIN, or send money.' : 'Do not share any OTP or PIN, or send money.',
+      m.channel === 'email' ? `I have moved it aside. If in doubt, call ${p.contactName}.` : `Do not reply to it. If in doubt, call ${p.contactName}.`,
       '— TheWatcher',
     ].join('\n');
   },

@@ -35,12 +35,13 @@ function system(d: Decision, p: Profile): string {
   return [
     'Return JSON with two fields.',
     `"note": a short, warm note in ${language} to ${p.personName}, who received a ${d.verdict} message.`,
-    'At most 5 short lines. Say plainly why it is not to be trusted, using the warning signs given.',
+    'At most 5 short lines. Say plainly why it is not to be trusted, using only the warning signs given; never name something it did not ask for.',
+    p.language === 'hi' ? 'Write the whole note in Hindi, with no English sentences.' : '',
     `Tell them not to open links, share any OTP or PIN, or send money, and to call ${p.contactName} if unsure. End with the line "— TheWatcher".`,
     `"alert": a calm alert in English to ${p.contactName}, the trusted contact of ${p.personName}.`,
-    'At most 4 short lines: what arrived and from whom, why it is a problem, and that it was moved aside, a note was left and nothing was sent to the sender.',
+    `At most 4 short lines: what arrived and from whom, the warning signs it showed, and that it was ${d.verdict === 'genuine' ? 'kept' : 'set aside'}, a note was left for ${p.personName} and nothing was sent to the sender.`,
     'Do not invent details.',
-  ].join(' ');
+  ].filter(Boolean).join(' ');
 }
 
 /** One model call per message writes both the note and the alert. */
