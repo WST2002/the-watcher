@@ -73,14 +73,16 @@ export const templateWriter: Writer = {
       return [
         `${p.personName} जी, ${head}`,
         ...why.map(r => `• ${r}`),
+        ...tips(d, 'hi'),
         m.links.length ? 'इसका कोई लिंक मत खोलिए, कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।' : 'कोई OTP या PIN मत बताइए, और पैसे मत भेजिए।',
-        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को उनके पहले से सेव किए नंबर पर फ़ोन कर लीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को उनके पहले से सेव किए नंबर पर फ़ोन कर लीजिए।`,
-        '— TheWatcher',
+        m.channel === 'email' ? `मैंने इसे अलग रख दिया है। शक हो तो ${p.contactName} को अपने फ़ोन में पहले से जो नंबर है, उसी पर फ़ोन कीजिए।` : `इसका जवाब मत दीजिए। शक हो तो ${p.contactName} को अपने फ़ोन में पहले से जो नंबर है, उसी पर फ़ोन कीजिए।`,
+        '— आपका रखवाला, TheWatcher',
       ].join('\n');
     }
     return [
       `${p.personName}, please do not trust this message.`,
       ...why.map(r => `• ${capitalise(r)}`),
+      ...tips(d, 'en'),
       m.links.length ? 'Do not open its links, share any OTP or PIN, or send money.' : 'Do not share any OTP or PIN, or send money.',
       m.channel === 'email' ? `I have moved it aside. If in doubt, call ${p.contactName} on the number you already have saved.` : `Do not reply to it. If in doubt, call ${p.contactName} on the number you already have saved.`,
       '— TheWatcher',
@@ -95,6 +97,18 @@ export const templateWriter: Writer = {
     ].join('\n');
   },
 };
+
+/** One firm, plain instruction for the scams that scare people most. */
+function tips(d: Decision, lang: 'hi' | 'en'): string[] {
+  const k = new Set(d.signals.map(s => s.kind));
+  const out: string[] = [];
+  if (k.has('new-number-impersonation') || k.has('emergency-story')) {
+    out.push(lang === 'hi' ? 'घबराइए मत। जिनका नाम लिया गया है, उन्हें उनके पुराने नंबर पर खुद फ़ोन करके पूछ लीजिए। पैसे मत भेजिए।' : 'Do not panic. Call the person it names on the number you already have, and ask them yourself. Do not send money.');
+  }
+  if (k.has('prize-bait')) out.push(lang === 'hi' ? 'असली इनाम या लॉटरी के लिए कभी पैसे नहीं देने पड़ते।' : 'A real prize or lottery never asks you to pay first.');
+  if (k.has('call-lure')) out.push(lang === 'hi' ? 'इसमें दिए नंबर पर फ़ोन मत कीजिए। बिजली, बैंक या पुलिस ऐसे संदेश नहीं भेजते।' : 'Do not call the number it gives. Banks, power companies and the police do not send messages like this.');
+  return out;
+}
 
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);

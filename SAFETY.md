@@ -57,7 +57,7 @@ left alone), `test/reviewer.test.ts` (the model can raise but not lower).
 
 Three ways, all checked before every step and every tool call:
 
-1. The red **STOP** button on the dashboard (`npm run watch`). It aborts the run and
+1. The red **STOP** button on the dashboard (`npm run watch`), pressed twice: the first press asks. It aborts the run and
    writes a `KILL` file, so a restart stays stopped until the file is removed.
 2. A file named `KILL` in the runs folder (`runs/KILL`).
 3. Ctrl+C in the terminal.

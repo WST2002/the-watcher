@@ -71,6 +71,9 @@ and every step lands in an append-only trace.
 
 ![TheWatcher dashboard: every message checked live, with evidence, verdict and actions](docs/dashboard.png)
 
+The dashboard is in English and is meant for whoever sets TheWatcher up for the family; the
+protected person only ever reads the note, written in their own language.
+
 **Meet Protemon**, TheWatcher's little guardian. On the dashboard it shows what the agent is
 doing right now: watching, reading, thinking, red eyes and a raised shield on a scam, a green
 tick when a message is safe, asleep after STOP.
@@ -136,7 +139,7 @@ Open <http://127.0.0.1:4317>. A short tour points out each part of the screen; p
 the demo** and TheWatcher checks the sample inbox (made-up messages, labelled DEMO), then keeps
 watching it. Try your own message with **Add a message**: paste the text or drop a file (a saved
 `.eml`, a WhatsApp export, an Instagram `message_1.json`, a saved web page). Click **See what
-TheWatcher wrote** on any card. Press the red **STOP** and everything halts at once, including
+TheWatcher wrote** on any card. Press the red **STOP** twice (the first press asks, so a stray click cannot switch the protection off) and everything halts at once, including
 a model call in flight (STOP and Ctrl+C cancel it; a `runs/KILL` file made by hand is seen at the next step); it leaves `runs/KILL` so nothing restarts by accident (delete it to run
 again). `npm start` does the same in the terminal, without the dashboard, and `npm run replay`
 prints the last run as a timeline. Port 4317 busy? `npm run watch -- --port 4357`.

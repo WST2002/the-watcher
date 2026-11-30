@@ -532,7 +532,17 @@
       console.error('dashboard could not show an event', err);
     }
   };
-  $('stop').onclick = async () => { $('stop').disabled = true; mood('stopped', 'Stopping everything…');
+  // One stray click must not switch the protection off: the first press asks, the second stops.
+  let armed = 0;
+  $('stop').onclick = async () => {
+    if (Date.now() - armed > 4000) {
+      armed = Date.now();
+      $('stop').textContent = 'Sure? Press again';
+      setTimeout(() => { if (!$('stop').disabled) $('stop').textContent = 'STOP'; }, 4000);
+      return;
+    }
+    $('stop').textContent = 'STOP';
+    $('stop').disabled = true; mood('stopped', 'Stopping everything…');
     // The agent may exit before its "killed" event reaches the page, so the server's answer is enough to show it stopped.
     const res = await fetch('/stop', { method: 'POST' }).catch(() => undefined);
     if (res?.ok) { stopped('Stopped by the kill switch'); mood('stopped', '<b>Stopped.</b> Nothing more will happen until the kill switch is cleared.'); }
@@ -588,7 +598,7 @@
     ['section:has(#cards)', 'One card per message', 'Each card shows the warning signs it found, quoted from the message itself, and everything it did about it.'],
     ['section:has(#feed)', 'Every step, as it happens', 'Reading, deciding, acting: the full trail, so you can check why it did what it did.'],
     ['#add', 'Try your own', 'Paste any message here, or drop a saved email or a WhatsApp chat export, and watch it get checked.'],
-    ['#stop', 'The STOP button', 'Stops at once: nothing new starts, and a model call in flight is cancelled. Nothing restarts by itself after that.'],
+    ['#stop', 'The STOP button', 'Press it twice (the first press asks). It stops at once: nothing new starts, and a model call in flight is cancelled. Nothing restarts by itself after that.'],
     [null, 'Ready?', 'Press Start and watch Protemon check the sample inbox.'],
   ];
   function tour() {
