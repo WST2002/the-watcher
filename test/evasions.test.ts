@@ -61,3 +61,14 @@ describe('Hindi scams written in Devanagari', () => {
     expect(verdict('sms', 'VM-CITYHP', 'नमस्ते, कल सुबह 10 बजे डॉ. शर्मा के साथ आपकी अपॉइंटमेंट है। कृपया 15 मिनट पहले आएं।')).toBe('genuine');
   });
 });
+
+// Found by pasting 24 everyday messages through the dashboard.
+describe('everyday UPI and bank messages', () => {
+  it('calls "enter your UPI PIN to receive the cashback" a scam', () => {
+    expect(verdict('sms', '+91 89490 12345', 'Congratulations! Aapko PhonePe se Rs 5,000 cashback mila hai. Receive karne ke liye app me request accept karein aur apna UPI PIN daalein.')).not.toBe('genuine');
+  });
+
+  it('leaves a real debit SMS from another header of the same bank alone', () => {
+    expect(verdict('sms', 'VM-SBIUPI', 'Dear UPI user A/C X7788 debited by 1250.00 on date 28Nov26 trf to SHARMA MEDICOS Refno 433112876543. If not u? call 1800111109 for other services -SBI')).toBe('genuine');
+  });
+});

@@ -11,7 +11,7 @@ export interface Writer {
 }
 
 const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
-  'secret-request': { hi: 'यह आपसे कोई गुप्त जानकारी माँग रहा है (जैसे OTP, PIN, कार्ड नंबर, CVV या आधार)', en: 'it asks for something secret (such as an OTP, PIN, card number, CVV or Aadhaar)' },
+  'secret-request': { hi: 'यह आपसे कोई गुप्त जानकारी माँग रहा है (जैसे OTP, PIN, PAN, कार्ड नंबर, CVV या आधार)', en: 'it asks for something secret (such as an OTP, PIN, PAN, card number, CVV or Aadhaar)' },
   'money-request': { hi: 'यह पैसे भेजने या भुगतान करने को कह रहा है', en: 'it asks you to pay or send money' },
   'urgency-or-threat': { hi: 'यह जल्दी करने का दबाव डाल रहा है', en: 'it pushes for action right now' },
   'authority-claim': { hi: 'यह खुद को अफ़सर या बड़ा अधिकारी बता रहा है', en: 'it pretends to be an officer or a boss' },
@@ -22,7 +22,7 @@ const REASONS: Record<SignalKind, { hi: string; en: string } | undefined> = {
   'addressed-to-assistant': { hi: 'इसमें मशीन को धोखा देने वाली बातें लिखी हैं', en: 'it tries to give orders to a computer assistant' },
   'exfiltration-request': { hi: 'यह आपकी निजी बातें किसी अजनबी को भेजवाना चाहता है', en: 'it wants your private details sent to a stranger' },
   'new-number-impersonation': { hi: 'यह किसी अपने का नाम लेकर नए नंबर से लिख रहा है', en: 'it pretends to be someone you know on a new number' },
-  'call-lure': { hi: 'यह आपसे किसी "अफ़सर" को फ़ोन करवाना चाहता है', en: 'it pushes you to phone an "officer"' },
+  'call-lure': { hi: 'यह आपसे इसके दिए नंबर पर फ़ोन करवाना चाहता है', en: 'it pushes you to call the number it gives' },
   'credential-phishing': { hi: 'यह आपसे लॉग इन करवाकर आपका पासवर्ड लेना चाहता है', en: 'it wants you to log in so it can steal your password' },
   'job-bait': { hi: 'यह आसान कमाई वाली नौकरी का झाँसा दे रहा है', en: 'it dangles an easy-money job' },
   'investment-bait': { hi: 'यह पैसे दुगने करने जैसे झूठे मुनाफ़े का वादा कर रहा है', en: 'it promises returns that are too good to be true' },

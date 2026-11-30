@@ -274,7 +274,7 @@
     <div class="speech" id="speech" aria-live="polite">Protemon is getting ready<span class="dots"><span></span><span></span><span></span></span></div>
     <div class="right">
       <span id="status" class="status">Watching the inbox</span>
-      <button id="stop" type="button" title="Stops every step at once, including a model call in flight">STOP</button>
+      <button id="stop" type="button" title="Stops at once: nothing new starts, and a model call in flight is cancelled">STOP</button>
     </div>
   </div>
 </header>
@@ -580,7 +580,7 @@
     ['section:has(#cards)', 'One card per message', 'Each card shows the warning signs it found, quoted from the message itself, and everything it did about it.'],
     ['section:has(#feed)', 'Every step, as it happens', 'Reading, deciding, acting: the full trail, so you can check why it did what it did.'],
     ['#add', 'Try your own', 'Paste any message here, or drop a saved email or a WhatsApp chat export, and watch it get checked.'],
-    ['#stop', 'The STOP button', 'Stops everything at once, even in the middle of a step. Nothing restarts by itself after that.'],
+    ['#stop', 'The STOP button', 'Stops at once: nothing new starts, and a model call in flight is cancelled. Nothing restarts by itself after that.'],
     [null, 'Ready?', 'Press Start and watch Protemon check the sample inbox.'],
   ];
   function tour() {

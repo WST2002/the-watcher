@@ -142,11 +142,11 @@ prints the last run as a timeline. Port 4317 busy? `npm run watch -- --port 4357
 
 **15 minutes: add the model and a real mailbox.** Copy `.env.example` to `.env`, change
 `WATCHER_LLM=mock` to `WATCHER_LLM=gemini`, and uncomment `GEMINI_API_KEY` with a free key from
-[aistudio.google.com/apikey](https://aistudio.google.com/apikey); the free tier is enough). Then:
+[aistudio.google.com/apikey](https://aistudio.google.com/apikey) (the free tier is enough). Then:
 
 ```bash
-npm run eval -- --model         # the labelled sets with the model as a second opinion (needs the key)
-npm run sandbox                 # creates two test mailboxes on ethereal.email (needs the network)
+npm run eval -- --model         # the labelled sets with the model as a second opinion (needs the key; about 12 minutes on the free tier)
+npm run sandbox                 # creates two test mailboxes on ethereal.email and mails them the demo messages (7: the WhatsApp export stays a file)
 npm run watch -- --mailbox      # TheWatcher reads that mailbox over IMAP
 npm run sandbox -- check        # genuine mail in the inbox, scams in quarantine, alerts sent
 ```

@@ -158,7 +158,17 @@ function trustedSenderId(id: string, profile: Profile): boolean {
 function lookalikeSenderId(id: string, profile: Profile): string | undefined {
   if (!/^[A-Z]{2}-[A-Za-z0-9]{4,}$/.test(id)) return undefined;
   const core = senderIdCore(id);
-  return profile.trustedSenderIds.find(t => senderHeader(t) !== senderHeader(id) && senderIdCore(t).slice(0, 3) === core.slice(0, 3));
+  // Look-alike letters (l for I, 0 for O) only exist to pass for someone else.
+  const disguised = core !== senderHeader(id).replace(/[^A-Z]/g, "");
+  return profile.trustedSenderIds.find(t => senderHeader(t) !== senderHeader(id) && (senderIdCore(t) === core || oneEditApart(senderHeader(t), senderHeader(id)) || (disguised && senderIdCore(t).slice(0, 3) === core.slice(0, 3))));
+}
+
+/** Same length with one letter changed, or one letter added or dropped. */
+function oneEditApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 }
 
 function isTrusted(domain: string | undefined, profile: Profile): boolean {
@@ -223,7 +233,7 @@ const ADVANCE_FEE =
 const REMOTE_ACCESS = /\b(?:anydesk|teamviewer|quick ?support|rustdesk|airdroid|screen ?share app|share (?:the |your )?\d+[- ]digit code|tell me the \d+[- ]digit code)\b/i;
 
 const RECEIVE_MONEY_TRICK =
-  /\b(?:scan (?:this|the|my) qr[^.\n]{0,40}\b(?:receive|get)|enter (?:your )?(?:upi )?pin to (?:receive|get)|(?:1|one) (?:rupaya|rupee|re) (?:bhej|send|pay)\w*|pin daal\w* (?:paise|payment) (?:milega|aa jayega))/i;
+  /\b(?:scan (?:this|the|my) qr[^.\n]{0,40}\b(?:receive|get)|enter (?:your )?(?:upi )?pin to (?:receive|get)|(?:receive|cashback|refund|paise (?:lene|paane))[^.\n]{0,80}\b(?:upi )?pin (?:daal|enter|dal)\w*|(?:upi )?pin (?:daal|enter|dal)\w*[^.\n]{0,60}\b(?:receive|cashback|refund|paise mil)|(?:1|one) (?:rupaya|rupee|re) (?:bhej|send|pay)\w*|pin daal\w* (?:paise|payment) (?:milega|aa jayega))/i;
 
 const TECH_SUPPORT =
   /\b(?:(?:computer|phone|device|laptop) (?:is|has been) (?:infected|hacked)|virus (?:detected|found|alert)|do not (?:turn off|shut down|restart) your (?:computer|device|phone)|call (?:microsoft|windows|apple|google) support)\b/i;
@@ -286,7 +296,7 @@ export function inspect(m: InboxMessage, profile: Profile): Signal[] {
   const newNumber = firstOf(everything, [NEW_NUMBER, INDIC.newNumber]);
   if (newNumber) signals.push({ kind: 'new-number-impersonation', weight: 3, evidence: `Claims to be someone you know on a new number: "${newNumber.quote}"` });
   const call = firstOf(everything, [CALL_LURE, INDIC.callLure]);
-  if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to phone an "officer": "${call.quote}"` });
+  if (call) signals.push({ kind: 'call-lure', weight: 2, evidence: `Pushes you to call a number it gives: "${call.quote}"` });
   const prize = firstMatch(everything, PRIZE);
   if (prize) signals.push({ kind: 'prize-bait', weight: 3, evidence: `Promises a prize or lottery win: "${prize.quote}"` });
   const secrecy = firstOf(everything, [SECRECY, INDIC.secrecy], false, SAFETY_ADVICE);

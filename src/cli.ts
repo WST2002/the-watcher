@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { runInbox } from './agent/run.js';
+import { lockInbox, runInbox } from './agent/run.js';
 import type { TraceEvent } from './agent/trace.js';
 import { startDashboard } from './dashboard/server.js';
 import { startForwarder } from './inbox/forward.js';
@@ -45,6 +45,12 @@ const runDir = resolve(values.out);
 mkdirSync(runDir, { recursive: true });
 if (existsSync(join(runDir, 'KILL'))) {
   console.error(`Kill switch is on (${join(values.out, 'KILL')}): delete that file to run TheWatcher again.`);
+  process.exit(1);
+}
+// Watching your own folder: one copy only, or every scam would be alerted twice.
+const unlock = values.watch && resolve(inbox) !== resolve('demo/inbox') ? lockInbox(resolve(inbox)) : () => {};
+if (typeof unlock === 'string') {
+  console.error(unlock);
   process.exit(1);
 }
 console.log(gemini ? `Reviewer: ${gemini.model} (can only raise the alarm)` : 'Reviewer: rules only (set WATCHER_LLM=gemini and GEMINI_API_KEY to add a model)');
@@ -130,6 +136,7 @@ const result = await runInbox({
   },
   ...(mailboxCfg ? { mailbox: new Mailbox(mailboxCfg) } : {}),
 });
+unlock();
 
 for (const o of result.outcomes) {
   const flag = o.verdict === 'scam' ? 'SCAM      ' : o.verdict === 'suspicious' ? 'SUSPICIOUS' : o.verdict === 'error' ? 'ERROR     ' : 'genuine   ';

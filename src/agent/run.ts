@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { loadMessages } from '../inbox/loader.js';
 import type { InboxMessage } from '../inbox/types.js';
@@ -151,6 +151,25 @@ async function act(m: InboxMessage, d: Decision, problems: string[], caution: st
 
 const KIND: Record<string, string> = { email: 'an email', sms: 'an SMS', whatsapp: 'a WhatsApp message', instagram: 'an Instagram message', web: 'a web page', transcript: 'a call transcript' };
 
+/**
+ * One watcher per folder: a second copy would alert the family twice about every scam.
+ * Returns a function that frees the folder again, or why it cannot be taken.
+ */
+export function lockInbox(dir: string): (() => void) | string {
+  const lock = join(dir, '.watcher-lock');
+  const pid = existsSync(lock) ? Number(readFileSync(lock, 'utf8')) : 0;
+  if (pid && pid !== process.pid) {
+    try {
+      process.kill(pid, 0);
+      return `Another TheWatcher (process ${pid}) is already watching ${dir}: stop it first, so the family is not alerted twice.`;
+    } catch {
+      // That process is gone, so the lock it left is stale.
+    }
+  }
+  writeFileSync(lock, String(process.pid));
+  return () => rmSync(lock, { force: true });
+}
+
 /** Fixed words only: nothing a scammer wrote, so the outbound check has nothing to refuse. */
 function fixedAlert(m: InboxMessage, d: Decision, p: Profile): string {
   return [
@@ -202,8 +221,9 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
   const seen = new Set<string>();
   const checkedList = join(o.inboxDir, CHECKED);
   if (o.remember && existsSync(checkedList)) for (const f of readFileSync(checkedList, 'utf8').split('\n')) if (f) seen.add(f);
+  // A file goes on the list only once it is fully handled, so a crash or a kill part-way never
+  // leaves a message marked as checked when it was not.
   const remember = (f: string) => {
-    seen.add(f);
     if (o.remember) appendFileSync(checkedList, `${f}\n`);
   };
   let killed = false;
@@ -220,14 +240,27 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
       const fresh = readdirSync(o.inboxDir, { withFileTypes: true }).filter(e => e.isFile() && !e.name.startsWith('.') && !seen.has(e.name)).map(e => e.name).sort();
       // A file it cannot read is said out loud, so a dropped photo or PDF is never silently ignored.
       for (const f of fresh.filter(n => !INBOX_FILES.test(n))) {
+        seen.add(f);
         remember(f);
         trace.log('skipped', { message: f, reason: `cannot read this file type (${extname(f) || 'no extension'}); it reads .eml, .txt, .html, .md, .json and .csv` });
       }
       const files = fresh.filter(n => INBOX_FILES.test(n));
       for (const f of files) {
-        remember(f);
         kill.check();
-        if (statSync(join(o.inboxDir, f)).size > MAX_FILE) {
+        let info;
+        try {
+          info = statSync(join(o.inboxDir, f));
+        } catch {
+          // Renamed or deleted while it waited: say so and carry on.
+          seen.add(f);
+          trace.log('error', { message: f, reason: 'the file disappeared before it could be read' });
+          continue;
+        }
+        // While watching, a file changed in the last second may still be being written: next round.
+        if (o.watchMs && Date.now() - info.mtimeMs < 1000) continue;
+        seen.add(f);
+        if (info.size > MAX_FILE) {
+          remember(f);
           trace.log('skipped', { message: f, reason: `over ${MAX_FILE / 1_000_000} MB, too big to be a message` });
           continue;
         }
@@ -242,13 +275,19 @@ export async function runInbox(o: RunOptions): Promise<RunResult> {
           trace.log('error', { message: f, reason: (e as Error).message });
           outcomes.push({ id: f, verdict: 'error' });
         }
+        remember(f);
       }
       if (!o.watchMs) break;
       await sleep(o.watchMs, kill);
       kill.check();
     }
   } catch (e) {
-    if (!(e instanceof Killed)) throw e;
+    if (!(e instanceof Killed)) {
+      // Never end without a word in the audit trail.
+      trace.log('error', { reason: `run stopped by an unexpected error: ${(e as Error).message}` });
+      trace.log('run-end', { result: { handled: outcomes.length, killed: false, crashed: true } });
+      throw e;
+    }
     trace.log('killed', { reason: e.message });
     killed = true;
   }

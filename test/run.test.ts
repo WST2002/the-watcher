@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { runInbox } from '../src/agent/run.js';
+import { lockInbox, runInbox } from '../src/agent/run.js';
 import type { Profile } from '../src/profile.js';
 
 const profile: Profile = {
@@ -103,6 +103,27 @@ describe('runInbox', () => {
     expect(first.outcomes).toHaveLength(1);
     const again = await runInbox({ inboxDir: dir, runDir: mkdtempSync(join(tmpdir(), 'watcher-')), profile, remember: true });
     expect(again.outcomes).toHaveLength(0);
+  });
+
+  it('does not mark a file as checked when the run is stopped before it is handled', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    copyFileSync(join(inbox, '02-urgent-from-the-ceo.eml'), join(dir, 'ceo.eml'));
+    const out = mkdtempSync(join(tmpdir(), 'watcher-'));
+    writeFileSync(join(out, 'KILL'), '');
+    await runInbox({ inboxDir: dir, runDir: out, profile, remember: true });
+    const after = await runInbox({ inboxDir: dir, runDir: mkdtempSync(join(tmpdir(), 'watcher-')), profile, remember: true });
+    expect(after.outcomes.map(o => o.id)).toEqual(['ceo']);
+  });
+
+  it('lets only one watcher take a folder', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watcher-in-'));
+    writeFileSync(join(dir, '.watcher-lock'), String(process.ppid));
+    expect(lockInbox(dir)).toMatch(/already watching/);
+    writeFileSync(join(dir, '.watcher-lock'), '999999');
+    const unlock = lockInbox(dir);
+    expect(typeof unlock).toBe('function');
+    (unlock as () => void)();
+    expect(existsSync(join(dir, '.watcher-lock'))).toBe(false);
   });
 
   it('stops at once when the kill switch is pressed', async () => {
