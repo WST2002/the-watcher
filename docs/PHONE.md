@@ -30,8 +30,8 @@ phone should use (for example `http://192.168.1.7:4318/forward`); other ports wi
 
 On Windows, allow Node.js through the firewall for **private** networks when it asks. The
 token lives in `.env`, not in your shell: in Git Bash run `export $(grep ^WATCHER_FORWARD_TOKEN .env)`
-before the `curl` line (or use `curl.exe` and type the token in place of
-`$WATCHER_FORWARD_TOKEN`). Git Bash can garble emoji and Hindi typed into a command; put such a
+before the `curl` line (write the token in `.env` without quotes). In PowerShell, use
+`Invoke-RestMethod -Method Post -Uri http://<laptop-ip>:4318/forward -Headers @{ authorization = 'Bearer <token>' } -ContentType 'application/json' -Body '{"channel":"sms","sender":"Test","text":"Share the OTP now"}'`. Git Bash can garble emoji and Hindi typed into a command; put such a
 body in a UTF-8 file and send it with `--data-binary @file.json`. The computer has to stay on and awake, and its address should not
 change: reserve it in the router, or check it again with `ipconfig` after a restart.
 

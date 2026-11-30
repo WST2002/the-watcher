@@ -15,7 +15,22 @@ export interface Profile {
 }
 
 export async function loadProfile(path: string): Promise<Profile> {
-  const p = JSON.parse(await readFile(path, 'utf8')) as Partial<Profile>;
+  // Plain words for the mistakes people make setting it up: a wrong path or a stray comma.
+  let raw: string;
+  try {
+    raw = await readFile(path, 'utf8');
+  } catch {
+    throw new Error(`Profile ${path}: file not found. Copy demo/profile.json there first (see "For your own family" in the README).`);
+  }
+  let p: Partial<Profile>;
+  try {
+    p = JSON.parse(raw) as Partial<Profile>;
+  } catch (e) {
+    throw new Error(`Profile ${path} is not valid JSON (${(e as Error).message}). Check for a missing quote or a comma after the last item.`);
+  }
+  if (p.language !== undefined && p.language !== 'hi' && p.language !== 'en') {
+    throw new Error(`Profile ${path}: language must be "hi" (Hindi) or "en" (English), not "${String(p.language)}".`);
+  }
   if (!p.personName || !p.contactName || !p.contactAddress) {
     throw new Error(`Profile ${path} is missing personName, contactName or contactAddress: add them to the JSON file`);
   }

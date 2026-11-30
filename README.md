@@ -98,8 +98,12 @@ the voice-over; the mailbox scene draws what the sandbox mail server held after 
 
 ## Run it in 2, 5 or 15 minutes
 
-You need Node.js 20.12 or newer. No API key is needed for the first two steps; `npm ci` needs
-the npm registry, nothing else needs the network.
+You need Node.js 20.12 or newer (the LTS installer from [nodejs.org](https://nodejs.org); check with
+`node -v`). No API key is needed for the first two steps; `npm ci` needs the npm registry, nothing
+else needs the network. On Windows, use **Git Bash** (it comes with
+[Git for Windows](https://git-scm.com/download/win)) for the commands below. No git? Download the
+ZIP from the green **Code** button on GitHub, unzip it and open a terminal in that folder.
+Every command runs in the `the-watcher` folder, after `npm ci` (otherwise `tsx` is not found).
 
 ```bash
 git clone https://github.com/WST2002/the-watcher.git
@@ -160,10 +164,12 @@ that captures mail and never delivers it. Any other mailbox works through the `M
 settings in `.env.example`; SMS, WhatsApp and Instagram from a phone are covered in
 [docs/PHONE.md](docs/PHONE.md).
 
-**For your own family**, copy `demo/profile.json` to a file of your own (names, language,
-trusted senders, the contact's address) and point TheWatcher at your own folder:
+**For your own family**, make your own profile (names, `language` "hi" or "en", trusted senders,
+the contact's address), a forwarder token, and point TheWatcher at your own folder:
 
 ```bash
+mkdir -p my && cp demo/profile.json my/profile.json        # then edit my/profile.json
+node -e "console.log('WATCHER_FORWARD_TOKEN=' + require('crypto').randomBytes(16).toString('hex'))" >> .env
 npm start -- --watch --profile my/profile.json --inbox my/inbox --forward --forward-host 0.0.0.0
 ```
 

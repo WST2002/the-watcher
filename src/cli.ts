@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { assertSandboxRecipient } from './agent/guard.js';
 import { lockInbox, runInbox } from './agent/run.js';
 import type { TraceEvent } from './agent/trace.js';
 import { startDashboard } from './dashboard/server.js';
@@ -36,7 +37,10 @@ if (values.mailbox && !mailboxCfg) {
   console.error('No mailbox in .env: run "npm run sandbox" to create a sandbox mailbox, or set MAILBOX_USER, MAILBOX_PASS and MAILBOX_IMAP_HOST.');
   process.exit(1);
 }
-const loaded = await loadProfile(resolve(values.profile));
+const loaded = await loadProfile(resolve(values.profile)).catch((e: Error) => {
+  console.error(e.message);
+  process.exit(1);
+});
 // With a real mailbox, alerts go to the trusted contact's real (sandbox) address.
 const profile = process.env.WATCHER_CONTACT_ADDRESS && mailboxCfg ? { ...loaded, contactAddress: process.env.WATCHER_CONTACT_ADDRESS } : loaded;
 const inbox = values.inbox ?? (mailboxCfg ? 'mailbox-inbox' : 'demo/inbox');
@@ -54,6 +58,12 @@ if (typeof unlock === 'string') {
   console.error(unlock);
   process.exit(1);
 }
+// Say now, not at the first scam, that a real address will be refused in this version.
+try {
+  assertSandboxRecipient(profile.contactAddress, profile.contactAddress);
+} catch {
+  console.warn(`Alerts to ${profile.contactAddress} will be refused: in this version alerts only go to a test mailbox (.test, .example, ethereal.email). Notes and the dashboard still work.`);
+}
 console.log(gemini ? `Reviewer: ${gemini.model} (can only raise the alarm)` : 'Reviewer: rules only (set WATCHER_LLM=gemini and GEMINI_API_KEY to add a model)');
 
 if (values.forward && !values.watch) {
@@ -61,7 +71,10 @@ if (values.forward && !values.watch) {
   process.exit(1);
 }
 if (values.forward && (process.env.WATCHER_FORWARD_TOKEN ?? '').length < 16) {
-  console.error('No forwarder token: set WATCHER_FORWARD_TOKEN in .env to a random value of 16+ characters, and put the same value in the phone app.');
+  const given = (process.env.WATCHER_FORWARD_TOKEN ?? '').length;
+  console.error(given
+    ? `Forwarder token too short (${given} characters, need 16 or more): set a longer WATCHER_FORWARD_TOKEN in .env, without quotes, and put the same value in the phone app.`
+    : 'No forwarder token: set WATCHER_FORWARD_TOKEN in .env to a random value of 16+ characters (no quotes), and put the same value in the phone app.');
   process.exit(1);
 }
 const stop = new AbortController();
