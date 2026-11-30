@@ -38,14 +38,14 @@ with nobody pressing a button:
 - the scam is **moved out of his email inbox** and kept as evidence (on WhatsApp and SMS it is
   flagged instead, because the message is already on his phone),
 - a **note in his own language** (Hindi in the demo) explains it, on the dashboard: *"Papa, this
-  message is not right. … If you have any doubt, call Riya on the number you already have saved."*,
+  message is a fraud. … If you have any doubt, just call Riya on her old number."*,
 - his daughter **Riya gets an alert**: emailed when TheWatcher is connected to a mailbox (in this
   version only to a test mailbox), written to `outbox/` in the demo,
 - a **complaint draft** for cybercrime.gov.in and the 1930 helpline is ready, never filed on its own,
 - genuine messages (his bank statement, his doctor, family) are **left alone**.
 
 That note, translated here from Hindi, is the real one from the [recorded run](traces/demo-run/notes/01-digital-arrest.txt),
-written with the model; with rules only, the note comes from a fixed Hindi template.
+written with the model (its line about police and video calls is added by code). With rules only, or when a model call times out (3 notes in that run, each logged as a `fallback` in the trace), the note comes from a fixed Hindi template.
 
 > **What works today, plainly.**
 > - **Works:** TheWatcher runs on a laptop or home computer and watches a folder, a mailbox
@@ -198,21 +198,21 @@ with the model (`npm run replay` output; lines are copied as they are, some are 
 the step numbers):
 
 ```
-15:50:31  #  2  read 01-digital-arrest: whatsapp from +91 00000 11111 (CBI Mumbai)
-15:50:31  #  3  checked 01-digital-arrest: secret-request, money-request, urgency-or-threat, secrecy-demand, authority-claim, risky-link
-15:50:32  #  4  model review for 01-digital-arrest: ok, 364 tokens, 901 ms
-15:50:32  #  6  decided 01-digital-arrest is scam (score 14)
-15:50:32  #  7  planned for 01-digital-arrest: quarantine, write-note, alert-contact, draft-complaint
-15:50:32  #  8  did quarantine for 01-digital-arrest
-15:50:35  # 10  did write-note for 01-digital-arrest
-15:50:35  # 11  did alert-contact for 01-digital-arrest
-15:50:35  # 12  did draft-complaint for 01-digital-arrest
-15:50:35  # 13  verified 01-digital-arrest: all 4 steps done, results on disk
+17:24:07  #  2  read 01-digital-arrest: whatsapp from +91 00000 11111 (CBI Mumbai)
+17:24:07  #  3  checked 01-digital-arrest: secret-request, money-request, urgency-or-threat, secrecy-demand, authority-claim, risky-link
+17:24:08  #  4  model review for 01-digital-arrest: ok, 490 tokens, 1536 ms
+17:24:08  #  6  decided 01-digital-arrest is scam (score 14)
+17:24:08  #  7  planned for 01-digital-arrest: quarantine, write-note, alert-contact, draft-complaint
+17:24:08  #  8  did quarantine for 01-digital-arrest
+17:24:11  # 10  did write-note for 01-digital-arrest
+17:24:11  # 11  did alert-contact for 01-digital-arrest
+17:24:11  # 12  did draft-complaint for 01-digital-arrest
+17:24:11  # 13  verified 01-digital-arrest: all 4 steps done, results on disk
    ...
-15:50:55  # 66  read 07-family-message: whatsapp from Riya
-15:50:55  # 67  checked 07-family-message: no warning signs
-15:50:57  # 70  decided 07-family-message is genuine (score 0)
-15:50:57  # 71  planned for 07-family-message: keep
+17:25:38  # 68  read 07-family-message: whatsapp from Riya
+17:25:38  # 69  checked 07-family-message: no warning signs
+17:25:40  # 72  decided 07-family-message is genuine (score 0)
+17:25:40  # 73  planned for 07-family-message: keep
 ```
 
 `npm start` and `npm run judge` work through a finite folder and stop; `npm run watch` keeps
