@@ -530,7 +530,7 @@
       const res = await fetch('/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const r = await res.json().catch(() => ({}));
       if (!res.ok) return say(`Not added: ${r.error || res.status}`, true);
-      say('Added. Protemon is checking it…');
+      say('Added. Protemon is checking it; the answer appears right here.');
       // The answer comes back here, next to the form, so someone adding several messages is never scrolled away.
       added = r.queued.replace(/\.[^.]+$/, '');
       return true;
