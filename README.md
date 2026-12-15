@@ -21,6 +21,12 @@
   <img src="https://img.shields.io/badge/API%20key-optional-orange" alt="API key optional">
 </p>
 
+<p align="center">
+  <b>Agentware 2026 finalist:</b> rank 64 of 519 teams, score 84.24 / 100 ·
+  <a href="docs/agentware-2026/finalist-certificate.pdf">Certificate</a> ·
+  <a href="https://agentwarehack.com/projects/aw530-thewatcher/">Judges' feedback</a>
+</p>
+
 ## 9:40 pm. Papa's phone buzzes.
 
 > **+91 00000 11111 (CBI Mumbai):** *This is CBI officer Rajesh Verma, Mumbai Cyber Cell. … You
